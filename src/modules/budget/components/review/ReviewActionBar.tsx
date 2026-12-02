@@ -79,13 +79,13 @@ export function ReviewActionBar({ mode, sendRows, boardRows, releaseRows, busy, 
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-row-border px-5 py-3.5">
         {mode === "leaders" ? (
           <>
             {releaseRows.length > 0 && (
               <Button
                 variant="outline"
-                className="border-amber-500/70 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                className="border-[#FEDF89] text-warn hover:bg-warn-bg hover:text-warn"
                 onClick={() => setAction("release")}
                 disabled={busy}
               >

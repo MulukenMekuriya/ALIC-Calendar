@@ -46,9 +46,9 @@ const STATUS: Record<ConsentRosterStatus, { label: string; tone: "ok" | "warn" |
 };
 
 const TONE = {
-  ok: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  warn: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
-  bad: "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200",
+  ok: "bg-ok-bg text-ok",
+  warn: "bg-warn-bg text-warn",
+  bad: "bg-bad-bg text-bad",
 };
 
 const needsForm = (r: ConsentRosterRow) => r.status !== "signed" && r.status !== "resign_due";
@@ -145,7 +145,7 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
     <Card>
       <CardHeader className="gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <CardTitle className="text-base">Families</CardTitle>
+          <CardTitle className="text-base">Households</CardTitle>
           <CardDescription>
             Who has signed, and who still needs to. Reminders go by email with a link to the form
             in My Church; families are also reminded automatically every Thursday evening.

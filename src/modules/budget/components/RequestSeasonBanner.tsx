@@ -20,20 +20,20 @@ interface RequestSeasonBannerProps {
 
 const TONE = {
   open: {
-    box: "border-violet-200 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/40",
-    icon: "text-violet-600 dark:text-violet-300",
+    box: "border-tint-border bg-tint",
+    icon: "text-primary",
   },
   urgent: {
-    box: "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40",
-    icon: "text-amber-600 dark:text-amber-300",
+    box: "border-[#FEDF89] bg-warn-bg",
+    icon: "text-warn",
   },
   closed: {
-    box: "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60",
-    icon: "text-slate-500 dark:text-slate-400",
+    box: "border-row-border bg-table-head",
+    icon: "text-muted-foreground",
   },
   upcoming: {
-    box: "border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/40",
-    icon: "text-sky-600 dark:text-sky-300",
+    box: "border-tint-border bg-tint",
+    icon: "text-primary",
   },
 } as const;
 
@@ -62,15 +62,15 @@ export function RequestSeasonBanner({
     <div
       role="status"
       className={cn(
-        "flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 rounded-xl border px-4 py-3 text-body sm:flex-row sm:items-center sm:justify-between",
         TONE[notice.tone].box,
       )}
     >
       <div className="flex items-start gap-3">
-        <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", TONE[notice.tone].icon)} />
-        <div className="space-y-0.5">
-          <p className="font-semibold leading-snug">{notice.title}</p>
-          <p className="text-sm text-muted-foreground">{notice.body}</p>
+        <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", TONE[notice.tone].icon)} />
+        <div className="space-y-0.5 text-sm">
+          <p className="font-semibold leading-snug text-foreground">{notice.title}</p>
+          <p className="text-text-secondary">{notice.body}</p>
         </div>
       </div>
       {(showStart || showView) && (

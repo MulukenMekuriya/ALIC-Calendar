@@ -83,7 +83,7 @@ import { FamilyMessagePreview } from "./FamilyMessagePreview";
 
 /** The families a message can go to, in the order the report uses. */
 const CHOICES: { key: FamilyFilter; label: string; bg: string; hint: string }[] = [
-  { key: "all", label: "All families", bg: "bg-foreground/50", hint: "Every family, whatever their status" },
+  { key: "all", label: "All households", bg: "bg-foreground/50", hint: "Every family, whatever their status" },
   ...FAMILIES.map((f) => ({ key: f.key, label: f.label, bg: f.bg, hint: f.hint })),
 ];
 
@@ -241,7 +241,7 @@ export function FamilyMessagesTab({ organizationId }: { organizationId: string |
                   "rounded-md border px-3 py-2.5 text-sm transition-opacity",
                   audience.isPlaceholderData && "opacity-60",
                   chosen && emails === 0
-                    ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                    ? "border-[#FEDF89] bg-[#FFFCF5] text-[#93370D]"
                     : "bg-muted/40",
                 )}
                 aria-live="polite"
@@ -322,7 +322,7 @@ export function FamilyMessagesTab({ organizationId }: { organizationId: string |
                 paragraphs.
               </p>
               {placeholderLeft && (
-                <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                <p className="text-xs font-medium text-warn">
                   Replace &ldquo;{PLACEHOLDER}&rdquo; with what you want to say.
                 </p>
               )}
@@ -466,7 +466,7 @@ function SentMessages({
                             )}
                             aria-hidden
                           />
-                          {m.family === "all" ? "All families" : FAMILY_BY_KEY[m.family]?.label ?? m.family}
+                          {m.family === "all" ? "All households" : FAMILY_BY_KEY[m.family]?.label ?? m.family}
                         </span>
                         <span className="block text-xs text-muted-foreground">
                           {plural(m.emails, "parent", "parents")} · {reachLabel(m.came_within_days)}
@@ -483,11 +483,11 @@ function SentMessages({
                         ) : m.failed > 0 ? (
                           <span className="text-sm">
                             {m.delivered} sent ·{" "}
-                            <span className="text-rose-700 dark:text-rose-400">{m.failed} failed</span>
+                            <span className="text-bad">{m.failed} failed</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-sm">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />
+                            <CheckCircle2 className="h-4 w-4 text-ok" aria-hidden />
                             All {m.delivered} sent
                           </span>
                         )}

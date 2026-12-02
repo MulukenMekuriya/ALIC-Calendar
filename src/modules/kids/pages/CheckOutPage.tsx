@@ -153,7 +153,7 @@ export default function CheckOutPage() {
     } catch (err) {
       setError(
         isDbError(err, "not_permitted_to_check_out")
-          ? "Your login cannot release children. Ask a Kids Ministry leader."
+          ? "Your login cannot release children. Ask a Children Ministry leader."
           : errorMessage(err)
       );
     } finally {
@@ -183,7 +183,7 @@ export default function CheckOutPage() {
         // Zero rows and no error means nothing was released. Never let anyone
         // walk away on the strength of a screen that looked like it worked.
         setError(
-          "Nothing was released. Do NOT hand the children over. Find a Kids Ministry leader."
+          "Nothing was released. Do NOT hand the children over. Find a Children Ministry leader."
         );
         return;
       }
@@ -191,9 +191,9 @@ export default function CheckOutPage() {
     } catch (err) {
       setError(
         isDbError(err, "restricted_pickup_attempt")
-          ? "This person may not collect this child. Find a Kids Ministry leader."
+          ? "This person may not collect this child. Find a Children Ministry leader."
           : isDbError(err, "override_requires_admin")
-            ? "Only a Kids Ministry lead can release without the code."
+            ? "Only a Children Ministry lead can release without the code."
             : errorMessage(err)
       );
     } finally {
@@ -213,11 +213,12 @@ export default function CheckOutPage() {
 
   return (
     <DashboardLayout>
-    <div className="mx-auto max-w-2xl space-y-4 p-4">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/kids")}>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="page-sub">Hand a child back to the person collecting them.</p>
+        <Button variant="outline" size="sm" onClick={() => navigate("/kids")}>
           <ArrowLeft className="h-4 w-4" />
-          Kids Ministry
+          Children Ministry
         </Button>
       </div>
 
@@ -232,8 +233,10 @@ export default function CheckOutPage() {
       ) : done ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <UserCheck className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-xl font-bold">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ok-bg text-ok">
+                <UserCheck className="h-5 w-5" />
+              </span>
               Collected
             </CardTitle>
             <CardDescription>
@@ -248,25 +251,29 @@ export default function CheckOutPage() {
                 works until everyone is collected.
               </p>
             )}
-            <Button onClick={reset}>Collect another</Button>
+            <Button className="h-14 w-full text-base font-bold sm:w-auto sm:px-8" onClick={reset}>
+              Collect another
+            </Button>
           </CardContent>
         </Card>
       ) : matches === null ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Collect a child</CardTitle>
+            <CardTitle className="text-xl font-bold">Collect a child</CardTitle>
             <CardDescription>
               Scan the parent's slip, or type the code from it.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Label htmlFor="pickup-code">Pickup code</Label>
+            <Label htmlFor="pickup-code" className="text-base font-bold text-foreground">
+              Pickup code
+            </Label>
             <Input
               id="pickup-code"
               ref={codeRef}
               value={code}
               autoComplete="off"
-              className="text-2xl font-mono tracking-[0.3em]"
+              className="h-auto rounded-[14px] border-2 border-primary/70 bg-white py-4 text-center font-mono text-4xl font-bold tracking-[0.22em] text-primary placeholder:font-semibold placeholder:text-muted-foreground/40 focus-visible:border-primary"
               placeholder="A1B2C3"
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => {
@@ -276,7 +283,7 @@ export default function CheckOutPage() {
             />
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button
-              className="w-full"
+              className="h-14 w-full text-base font-bold"
               disabled={busy || code.trim().length < 4}
               onClick={() => void lookUp()}
             >
@@ -287,7 +294,7 @@ export default function CheckOutPage() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Who is going home?</CardTitle>
+            <CardTitle className="text-xl font-bold">Who is going home?</CardTitle>
             <CardDescription>
               Untick a child staying in class. The code keeps working until
               everyone is collected.
@@ -299,7 +306,7 @@ export default function CheckOutPage() {
                 <ShieldAlert className="h-4 w-4" />
                 <AlertDescription>
                   There is a restriction on who may collect. Check carefully,
-                  and find a Kids Ministry leader if you are unsure.
+                  and find a Children Ministry leader if you are unsure.
                 </AlertDescription>
               </Alert>
             )}
@@ -308,9 +315,14 @@ export default function CheckOutPage() {
               {stillIn.map((m) => (
                 <label
                   key={m.check_in_id}
-                  className="flex items-center gap-3 rounded-md border p-3"
+                  className={`flex min-h-16 cursor-pointer items-center gap-3.5 rounded-xl border-2 px-4 py-3.5 ${
+                    selected.includes(m.check_in_id)
+                      ? "border-primary bg-[#F5F8FE]"
+                      : "border-border bg-white"
+                  }`}
                 >
                   <Checkbox
+                    className="h-6 w-6"
                     checked={selected.includes(m.check_in_id)}
                     onCheckedChange={(v) =>
                       setSelected((s) =>
@@ -321,20 +333,22 @@ export default function CheckOutPage() {
                     }
                   />
                   <span className="flex-1">
-                    <span className="font-medium">{m.child_name}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="text-lg font-bold text-foreground">{m.child_name}</span>
+                    <span className="block text-[13px] text-text-secondary">
                       {m.room_name} · tag {m.tag_number}
                     </span>
                   </span>
                   {m.has_restriction && (
-                    <Badge variant="destructive">Restricted</Badge>
+                    <Badge variant="bad">Restricted</Badge>
                   )}
                 </label>
               ))}
             </div>
 
             <div className="space-y-2">
-              <Label>Who is collecting them?</Label>
+              <Label className="text-[15px] font-semibold text-foreground">
+                Who is collecting them?
+              </Label>
               {candidates.length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   Nobody on file may collect all of these children together.
@@ -349,12 +363,15 @@ export default function CheckOutPage() {
                     setCollectorId(c.person_id);
                     setCollectorName("");
                   }}
-                  className={`w-full rounded-md border p-2 text-left text-sm ${
-                    collectorId === c.person_id ? "border-primary bg-muted/50" : ""
+                  aria-pressed={collectorId === c.person_id}
+                  className={`min-h-14 w-full rounded-xl border-2 px-4 py-3 text-left ${
+                    collectorId === c.person_id
+                      ? "border-primary bg-[#F5F8FE]"
+                      : "border-border bg-white hover:bg-muted/50"
                   }`}
                 >
-                  <span className="font-medium">{c.display_name}</span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="text-base font-semibold text-foreground">{c.display_name}</span>
+                  <span className="block text-[13px] text-text-secondary">
                     {c.relationship}
                     {c.dropped_off && (
                       /* Says WHY this one is already chosen. Two people in a
@@ -367,6 +384,7 @@ export default function CheckOutPage() {
                 </button>
               ))}
               <Input
+                className="h-14 text-base"
                 placeholder="Someone else — write their name"
                 value={collectorName}
                 onChange={(e) => {
@@ -383,11 +401,12 @@ export default function CheckOutPage() {
               </Alert>
             )}
 
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={reset}>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <Button variant="outline" className="h-14 text-base sm:w-32" onClick={reset}>
                 Cancel
               </Button>
               <Button
+                className="h-14 bg-[#067647] text-base font-bold hover:bg-[#067647]/90 sm:flex-1"
                 disabled={busy || selected.length === 0}
                 onClick={() => void release()}
               >

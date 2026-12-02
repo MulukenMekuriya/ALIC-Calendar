@@ -79,7 +79,7 @@ export const ATTENTION: { key: Attention; label: string; who: string; why: strin
     key: "no_status",
     label: "No membership status",
     who: "adults",
-    why: "Members, visitors and the Kids Ministry's family filter all read this.",
+    why: "Members, visitors and the Children Ministry's family filter all read this.",
   },
   {
     key: "duplicate",
@@ -91,7 +91,7 @@ export const ATTENTION: { key: Attention; label: string; who: string; why: strin
     key: "no_email",
     label: "No email address",
     who: "adults",
-    why: "Church and Kids Ministry emails cannot reach them.",
+    why: "Church and Children Ministry emails cannot reach them.",
   },
   {
     key: "no_phone",
@@ -107,7 +107,7 @@ export const ATTENTION: { key: Attention; label: string; who: string; why: strin
   },
   {
     key: "no_family",
-    label: "In no family",
+    label: "In no household",
     who: "people",
     why: "Nobody is linked to them, so a child cannot be collected.",
   },

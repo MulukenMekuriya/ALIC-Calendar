@@ -232,32 +232,25 @@ export default function GivingImportPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6 max-w-6xl">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/giving")}>
+      <div className="space-y-5 max-w-[1240px]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-[720px]">
+            <h1 className="sr-only">Import giving</h1>
+            <p className="page-sub">
+              A Stripe, PayPal, Zelle or Venmo export, or your own offering
+              spreadsheet. Re-importing the same file adds nothing.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate("/giving")}>
             <ArrowLeft className="h-4 w-4 mr-1" />
             Giving
           </Button>
         </div>
 
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Import giving</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            A Stripe, PayPal, Zelle or Venmo export, or your own offering
-            spreadsheet. Re-importing the same file adds nothing.
-          </p>
-        </div>
-
         {/* ---------------------------------------------------------------- */}
         {step === "upload" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Choose a file</CardTitle>
-              <CardDescription>
-                CSV, with a header row. Up to {MAX_ROWS.toLocaleString()} rows.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <div className="flex flex-wrap items-start gap-5">
+            <div className="min-w-0 flex-[2_1_520px]">
               <input
                 ref={fileInput}
                 type="file"
@@ -269,12 +262,42 @@ export default function GivingImportPage() {
                   e.target.value = "";
                 }}
               />
-              <Button onClick={() => fileInput.current?.click()}>
-                <Upload className="h-4 w-4 mr-1" />
-                Choose CSV
-              </Button>
-            </CardContent>
-          </Card>
+              <div className="flex flex-col items-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-[#98A2B3] bg-[#FCFCFD] px-6 py-10 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-tint text-primary">
+                  <Upload className="h-5 w-5" />
+                </span>
+                <h2 className="text-base font-semibold text-foreground">Choose a file</h2>
+                <p className="text-[13px] text-muted-foreground">
+                  CSV, with a header row. Up to {MAX_ROWS.toLocaleString()} rows.
+                </p>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {["Stripe", "PayPal", "Zelle", "Venmo", "Spreadsheet"].map((name) => (
+                    <Badge key={name} variant="neu">{name}</Badge>
+                  ))}
+                </div>
+                <Button className="mt-2" onClick={() => fileInput.current?.click()}>
+                  <Upload className="h-4 w-4 mr-1" />
+                  Choose CSV
+                </Button>
+              </div>
+            </div>
+
+            <Card className="min-w-0 flex-[1_1_300px] space-y-3 px-5 py-[18px]">
+              <h2 className="text-base font-semibold text-foreground">How it works</h2>
+              {[
+                "Choose the file, then check which column holds the date, the amount and — if the file has one — the donor.",
+                "Every row is checked before anything is written: who each gift matches, and which are already in the ledger.",
+                "Gifts with no clear donor are imported unmatched and wait on the Unmatched list for you to identify.",
+              ].map((text, index) => (
+                <div key={index} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-tint text-xs font-bold text-primary">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm leading-normal text-text-secondary">{text}</span>
+                </div>
+              ))}
+            </Card>
+          </div>
         )}
 
         {/* ---------------------------------------------------------------- */}
@@ -331,9 +354,9 @@ export default function GivingImportPage() {
                   </div>
                 </div>
 
-                <div className="rounded-md border divide-y">
+                <div className="rounded-lg border divide-y">
                   {headers.map((header) => (
-                    <div key={header} className="flex items-center gap-3 p-2.5">
+                    <div key={header} className="flex flex-col gap-2 p-2.5 sm:flex-row sm:items-center sm:gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium text-sm">{header}</div>
                         <div className="truncate text-xs text-muted-foreground">
@@ -349,7 +372,7 @@ export default function GivingImportPage() {
                           }))
                         }
                       >
-                        <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="w-full sm:w-56"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value={IGNORE}>Ignore</SelectItem>
                           {GIVING_TARGETS.map((target) => (
@@ -371,7 +394,7 @@ export default function GivingImportPage() {
                 )}
 
                 {stillMissing.length === 0 && locallyBad.length > 0 && (
-                  <p className="text-sm text-amber-700">
+                  <p className="text-sm text-warn">
                     {locallyBad.length} row{locallyBad.length === 1 ? "" : "s"} cannot
                     be read with this mapping. Carry on and you will see exactly
                     which.
@@ -380,7 +403,7 @@ export default function GivingImportPage() {
               </CardContent>
             </Card>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setStep("upload")}>Back</Button>
               <Button
                 onClick={runDryRun}
@@ -397,36 +420,36 @@ export default function GivingImportPage() {
         {step === "review" && (
           <>
             <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-              <Card><CardContent className="pt-5">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Will import</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums">{importable.length}</p>
-                <p className="text-xs text-muted-foreground">{formatMoney(importTotal)}</p>
-              </CardContent></Card>
-              <Card><CardContent className="pt-5">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Matched to a donor</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums">{willMatch}</p>
+              <Card className="px-[18px] py-4">
+                <p className="kpi-label">Will import</p>
+                <p className="kpi-num mt-1">{importable.length}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">{formatMoney(importTotal)}</p>
+              </Card>
+              <Card className="px-[18px] py-4">
+                <p className="kpi-label">Matched to a donor</p>
+                <p className="kpi-num mt-1">{willMatch}</p>
                 <p className="text-xs text-muted-foreground">
                   {importable.length - willMatch} will need identifying
                 </p>
-              </CardContent></Card>
-              <Card><CardContent className="pt-5">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Already imported</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums">{duplicates}</p>
+              </Card>
+              <Card className="px-[18px] py-4">
+                <p className="kpi-label">Already imported</p>
+                <p className="kpi-num mt-1">{duplicates}</p>
                 <p className="text-xs text-muted-foreground">skipped</p>
-              </CardContent></Card>
-              <Card><CardContent className="pt-5">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Unusable</p>
-                <p className={"mt-1 text-2xl font-bold tabular-nums " + (errored ? "text-destructive" : "")}>
+              </Card>
+              <Card className="px-[18px] py-4">
+                <p className="kpi-label">Unusable</p>
+                <p className={"kpi-num mt-1 " + (errored ? "text-bad" : "")}>
                   {errored}
                 </p>
                 <p className="text-xs text-muted-foreground">not imported</p>
-              </CardContent></Card>
+              </Card>
             </div>
 
-            <Card>
-              <CardContent className="p-0">
+            <Card className="overflow-hidden">
+              <CardContent className="p-0 max-md:p-3">
                 <div className="overflow-x-auto max-h-[28rem]">
-                  <Table>
+                  <Table className="stack-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-12">#</TableHead>
@@ -443,41 +466,41 @@ export default function GivingImportPage() {
                           key={row.row_number}
                           className={row.error || row.is_duplicate ? "opacity-70" : undefined}
                         >
-                          <TableCell className="text-xs text-muted-foreground">
-                            {row.row_number}
+                          <TableCell data-label="#" className="text-xs text-muted-foreground tabular-nums">
+                            <span className="md:hidden">Row </span>{row.row_number}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap">
+                          <TableCell data-label="Date" className="whitespace-nowrap">
                             {row.received_on ?? "—"}
                           </TableCell>
-                          <TableCell className="text-right whitespace-nowrap">
+                          <TableCell data-label="Amount" className="text-right font-semibold whitespace-nowrap tabular-nums">
                             {row.amount_cents === null ? "—" : formatMoney(row.amount_cents)}
                           </TableCell>
-                          <TableCell className="max-w-[14rem] truncate">
+                          <TableCell data-label="From the file" className="max-w-[14rem] truncate max-md:max-w-none">
                             {row.donor_name ?? <span className="text-muted-foreground">no name</span>}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Matched to">
                             {row.matched_person_id ? (
                               <span>
                                 {row.matched_name}
-                                <Badge variant="secondary" className="ml-1.5">
+                                <Badge variant="info" className="ml-1.5">
                                   {row.match_confidence}
                                 </Badge>
                               </span>
                             ) : row.match_confidence === "ambiguous" ? (
-                              <Badge variant="outline" className="text-amber-700">
+                              <Badge variant="warn">
                                 more than one match
                               </Badge>
                             ) : (
                               <span className="text-muted-foreground">—</span>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Outcome">
                             {row.error ? (
                               <span className="text-destructive text-sm">{row.error}</span>
                             ) : row.is_duplicate ? (
-                              <Badge variant="secondary">already in the ledger</Badge>
+                              <Badge variant="neu">already in the ledger</Badge>
                             ) : (
-                              <Badge variant="outline" className="text-emerald-700">
+                              <Badge variant="ok">
                                 will import
                               </Badge>
                             )}
@@ -490,7 +513,7 @@ export default function GivingImportPage() {
               </CardContent>
             </Card>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setStep("map")}>Back to mapping</Button>
               <Button
                 onClick={runCommit}
@@ -509,7 +532,7 @@ export default function GivingImportPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                <CheckCircle2 className="h-5 w-5 text-ok" />
                 Imported
               </CardTitle>
               <CardDescription>
@@ -521,7 +544,7 @@ export default function GivingImportPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {result.unmatched > 0 && (
-                <p className="text-sm text-amber-700">
+                <p className="text-sm text-warn">
                   {result.unmatched} gift{result.unmatched === 1 ? "" : "s"} arrived
                   without a donor. They are waiting on the Unmatched list.
                 </p>

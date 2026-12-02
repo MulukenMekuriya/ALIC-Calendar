@@ -16,17 +16,19 @@
  */
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Badge } from "@/shared/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/components/ui/table";
 import { Switch } from "@/shared/components/ui/switch";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import {
@@ -164,19 +166,42 @@ export function ClassroomsTab({ organizationId, canManage }: ClassroomsTabProps)
   }
 
   return (
-    <div className="space-y-4">
-      <Alert>
-        <Info className="h-4 w-4" />
-        <AlertDescription>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="page-sub max-w-[720px]">
           Check-in puts a child in the room that teaches their school grade. If
           a child has no grade on file, their age is used instead and the
           check-in is flagged so you can move them.
-        </AlertDescription>
-      </Alert>
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="classroom-sort" className="shrink-0 text-[13px]">
+            Sort by
+          </Label>
+          <Select
+            value={sort}
+            onValueChange={(v) => setSort(v as ClassroomSort)}
+          >
+            <SelectTrigger id="classroom-sort" className="h-9 w-[7.5rem]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="order">Order</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="grade">Grade</SelectItem>
+            </SelectContent>
+          </Select>
+          {canManage && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" />
+              Add classroom
+            </Button>
+          )}
+        </div>
+      </div>
 
       {ungraded.length > 0 && (
-        <Alert>
-          <Info className="h-4 w-4" />
+        <Alert className="border-[#FEDF89] bg-[#FFFCF5] text-warn">
+          <Info className="h-4 w-4 !text-warn" />
           <AlertDescription>
             {ungraded.length} classroom{ungraded.length === 1 ? " has" : "s have"} no
             grade set, so check-in cannot send anyone there automatically:{" "}
@@ -185,82 +210,49 @@ export function ClassroomsTab({ organizationId, canManage }: ClassroomsTabProps)
         </Alert>
       )}
 
-      <Card>
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <CardTitle>Children's classrooms</CardTitle>
-            <CardDescription>
-              {classrooms.length} room{classrooms.length === 1 ? "" : "s"} accept
-              children at check-in.
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="classroom-sort" className="text-xs shrink-0">
-              Sort by
-            </Label>
-            <Select
-              value={sort}
-              onValueChange={(v) => setSort(v as ClassroomSort)}
-            >
-              <SelectTrigger id="classroom-sort" className="h-9 w-[7.5rem]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="order">Order</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
-                <SelectItem value="grade">Grade</SelectItem>
-              </SelectContent>
-            </Select>
-            {canManage && (
-              <Button size="sm" onClick={() => setCreating(true)}>
-                <Plus className="h-4 w-4" />
-                Add classroom
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {classrooms.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No classrooms yet. Add one to start.
-            </p>
-          )}
-          {classrooms.map((room) => (
-            <RoomRow
-              key={room.room_id}
-              room={room}
-              grades={grades}
-              teachers={(teachers ?? []).filter((t) => t.room_id === room.room_id)}
-              canManage={canManage}
-              onEdit={() => setEditing(room)}
-              onRetire={() => setRetiring(room)}
-              onStaff={() => setStaffing(room)}
-            />
-          ))}
-        </CardContent>
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-row-border px-5 py-3.5">
+          <h2 className="text-base font-semibold">Children's classrooms</h2>
+          <span className="text-[13px] text-muted-foreground">
+            {classrooms.length} room{classrooms.length === 1 ? "" : "s"} accept
+            children at check-in
+          </span>
+        </div>
+        {classrooms.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-muted-foreground">
+            No classrooms yet. Add one to start.
+          </p>
+        ) : (
+          <RoomTable
+            rooms={classrooms}
+            grades={grades}
+            teachers={teachers ?? []}
+            canManage={canManage}
+            onEdit={setEditing}
+            onRetire={setRetiring}
+            onStaff={setStaffing}
+          />
+        )}
       </Card>
 
       {others.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Other rooms</CardTitle>
-            <CardDescription>
-              Not offered at check-in. These belong to the main calendar — a room
-              that is not a children's space should stay here.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {others.map((room) => (
-              <RoomRow
-                key={room.room_id}
-                room={room}
-                grades={grades}
-                teachers={[]}
-                canManage={canManage}
-                onEdit={() => setEditing(room)}
-              />
-            ))}
-          </CardContent>
+        <Card className="overflow-hidden">
+          <div className="border-b border-row-border px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-text-secondary">
+              Other rooms · not offered at check-in
+            </h2>
+            <p className="text-[13px] text-muted-foreground">
+              These belong to the main calendar — a room that is not a
+              children's space should stay here.
+            </p>
+          </div>
+          <RoomTable
+            rooms={others}
+            grades={grades}
+            teachers={[]}
+            canManage={canManage}
+            onEdit={setEditing}
+          />
         </Card>
       )}
 
@@ -334,6 +326,54 @@ export function ClassroomsTab({ organizationId, canManage }: ClassroomsTabProps)
   );
 }
 
+function RoomTable({
+  rooms,
+  grades,
+  teachers,
+  canManage,
+  onEdit,
+  onRetire,
+  onStaff,
+}: {
+  rooms: ClassroomRow[];
+  grades: SchoolGrade[];
+  teachers: ClassroomTeacher[];
+  canManage: boolean;
+  onEdit: (room: ClassroomRow) => void;
+  onRetire?: (room: ClassroomRow) => void;
+  onStaff?: (room: ClassroomRow) => void;
+}) {
+  return (
+    <Table className="stack-table">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Room</TableHead>
+          <TableHead>Grade</TableHead>
+          {onStaff && <TableHead>At the door</TableHead>}
+          <TableHead>Capacity</TableHead>
+          <TableHead>Per volunteer</TableHead>
+          <TableHead>Label</TableHead>
+          {canManage && <TableHead className="w-0" />}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rooms.map((room) => (
+          <RoomRow
+            key={room.room_id}
+            room={room}
+            grades={grades}
+            teachers={teachers.filter((t) => t.room_id === room.room_id)}
+            canManage={canManage}
+            onEdit={() => onEdit(room)}
+            onRetire={onRetire ? () => onRetire(room) : undefined}
+            onStaff={onStaff ? () => onStaff(room) : undefined}
+          />
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 function RoomRow({
   room,
   grades,
@@ -359,38 +399,79 @@ function RoomRow({
   );
 
   return (
-    <div className="rounded-md border p-3 space-y-2">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="font-medium truncate">{room.room_name}</p>
-          <p className="text-xs text-muted-foreground truncate">
-            {grade ? grade.display_name : "No grade set"}
-            {room.config?.capacity ? ` · up to ${room.config.capacity}` : ""}
-            {room.config?.ratio_children_per_volunteer
-              ? ` · 1 volunteer per ${room.config.ratio_children_per_volunteer}`
-              : ""}
-          </p>
-        </div>
-        {room.config?.label_room_name &&
-          room.config.label_room_name !== room.room_name && (
-            <Badge variant="outline" className="shrink-0 font-mono text-xs">
-              {room.config.label_room_name}
+    <TableRow>
+      <TableCell data-label="Room" className="font-semibold text-foreground">
+        {room.room_name}
+      </TableCell>
+      <TableCell data-label="Grade">
+        {grade ? (
+          grade.display_name
+        ) : (
+          <span className="text-muted-foreground">No grade set</span>
+        )}
+      </TableCell>
+      {onStaff && (
+        <TableCell data-label="At the door">
+          {ordered.length === 0 ? (
+            <Badge
+              variant="warn"
+              title="Pick-up happens at this door, so someone should be named here."
+            >
+              No teacher named
             </Badge>
+          ) : (
+            <span className="flex flex-wrap gap-x-1.5">
+              {ordered.map((t, i) => (
+                <span key={t.id}>
+                  {t.display_name}
+                  {t.is_lead && (
+                    <span className="text-muted-foreground"> · lead</span>
+                  )}
+                  {i < ordered.length - 1 && ","}
+                </span>
+              ))}
+            </span>
           )}
-        {canManage && (
-          <>
+        </TableCell>
+      )}
+      <TableCell data-label="Capacity" className="tabular-nums">
+        {room.config?.capacity ?? (
+          <span className="text-muted-foreground">No limit</span>
+        )}
+      </TableCell>
+      <TableCell data-label="Per volunteer" className="tabular-nums">
+        {room.config?.ratio_children_per_volunteer ?? (
+          <span className="text-muted-foreground">No target</span>
+        )}
+      </TableCell>
+      <TableCell data-label="Label" className="font-mono text-xs">
+        {room.config?.label_room_name || (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </TableCell>
+      {canManage && (
+        <TableCell data-label="" className="whitespace-nowrap text-right">
+          <span className="inline-flex gap-1">
             {onStaff && (
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
                 title="Teachers"
+                aria-label="Teachers"
                 onClick={onStaff}
               >
                 <UserPlus className="h-4 w-4" />
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              title="Edit"
+              aria-label="Edit"
+              onClick={onEdit}
+            >
               <Pencil className="h-4 w-4" />
             </Button>
             {onRetire && (
@@ -399,38 +480,16 @@ function RoomRow({
                 size="icon"
                 className="h-8 w-8 text-muted-foreground"
                 title="Remove from check-in"
+                aria-label="Remove from check-in"
                 onClick={onRetire}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
             )}
-          </>
-        )}
-      </div>
-
-      {onStaff && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {ordered.length === 0 ? (
-            <span className="text-xs text-muted-foreground">
-              No teacher assigned — pick-up happens at this door, so someone
-              should be named here.
-            </span>
-          ) : (
-            ordered.map((t) => (
-              <Badge
-                key={t.id}
-                variant={t.is_lead ? "default" : "secondary"}
-                className="gap-1 font-normal"
-              >
-                {t.display_name}
-                {t.is_lead && " · lead"}
-              </Badge>
-            ))
-          )}
-        </div>
+          </span>
+        </TableCell>
       )}
-
-    </div>
+    </TableRow>
   );
 }
 

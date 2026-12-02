@@ -15,9 +15,7 @@
 import { useState } from "react";
 import {
   Card,
-  CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
@@ -101,35 +99,39 @@ export function ProfileBackfillCard({
 
   return (
     <>
-      <Card className={memberCount === 0 ? "border-primary" : undefined}>
-        <CardHeader className="flex-row items-start justify-between space-y-0 gap-4">
-          <div>
-            <CardTitle className="text-base">
-              {memberCount === 0
-                ? "Start your directory from existing logins"
-                : "Set up members from logins"}
-            </CardTitle>
-            <CardDescription>
-              {memberCount === 0
-                ? "People can already sign in, but none of them has a member record yet. This creates one for each, so they appear in the directory and can be added to ministries and classrooms."
-                : "Create member records for anyone who can sign in but is not yet in the directory."}
-            </CardDescription>
-          </div>
-          <Button
-            variant={memberCount === 0 ? "default" : "outline"}
-            size="sm"
-            className="shrink-0"
-            onClick={loadPreview}
-            disabled={loading || !organizationId}
-          >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <UserPlus className="h-4 w-4" />
-            )}
-            Review
-          </Button>
-        </CardHeader>
+      <Card
+        className={
+          memberCount === 0
+            ? "flex h-full flex-wrap items-center gap-3.5 max-sm:items-start border-primary px-[18px] py-3.5 shadow-none"
+            : "flex h-full flex-wrap items-center gap-3.5 max-sm:items-start bg-table-head px-[18px] py-3.5 shadow-none"
+        }
+      >
+        <div className="min-w-0 flex-[1_1_220px] space-y-0.5">
+          <CardTitle className="text-sm font-semibold">
+            {memberCount === 0
+              ? "Start your directory from existing logins"
+              : "Set up members from logins"}
+          </CardTitle>
+          <CardDescription className="text-[13px] text-text-secondary">
+            {memberCount === 0
+              ? "People can already sign in, but none of them has a member record yet. This creates one for each, so they appear in the directory and can be added to ministries and classrooms."
+              : "Create member records for anyone who can sign in but is not yet in the directory."}
+          </CardDescription>
+        </div>
+        <Button
+          variant={memberCount === 0 ? "default" : "outline"}
+          size="sm"
+          className="shrink-0"
+          onClick={loadPreview}
+          disabled={loading || !organizationId}
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <UserPlus className="h-4 w-4" />
+          )}
+          Review
+        </Button>
       </Card>
 
       <Dialog

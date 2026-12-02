@@ -13,7 +13,6 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
-import { Separator } from "@/shared/components/ui/separator";
 import {
   Card,
   CardContent,
@@ -22,21 +21,15 @@ import {
 } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
 import {
-  DollarSign,
-  Calendar,
-  User,
-  Building2,
-  FileText,
-  Clock,
   CheckCircle,
-  TrendingUp,
-  CalendarDays,
   XCircle,
   Undo2,
   Edit,
   ShieldCheck,
   Send,
+  Check,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { AllocationRequestStatusBadge, CarriedOverBadge } from "./AllocationRequestStatusBadge";
 import type {
@@ -44,6 +37,58 @@ import type {
   BudgetBreakdownItem,
 } from "../types";
 import { getPeriodLabel, PERIOD_AMOUNT_CATEGORY } from "../types";
+
+/**
+ * The approval path, for display only: where this request sits on the way to
+ * the Board's final approval. Statuses off the path (draft, denied,
+ * cancelled) show no path.
+ */
+const APPROVAL_PATH: { label: string; statuses: string[] }[] = [
+  { label: "Submitted", statuses: ["pending"] },
+  { label: "Under review", statuses: ["under_review"] },
+  { label: "Conditional approval", statuses: ["conditionally_approved"] },
+  { label: "Board review", statuses: ["board_review"] },
+  { label: "Final approval", statuses: ["approved", "partially_approved"] },
+];
+
+function ApprovalPath({ status }: { status: string }) {
+  const at = APPROVAL_PATH.findIndex((s) => s.statuses.includes(status));
+  if (at < 0) return null;
+  const finished = at === APPROVAL_PATH.length - 1;
+  return (
+    <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0" aria-label="Approval path">
+      {APPROVAL_PATH.map((step, k) => {
+        const done = k < at || (finished && k === at);
+        const now = k === at && !finished;
+        return (
+          <li key={step.label} className="flex items-center gap-2" aria-current={now ? "step" : undefined}>
+            <span
+              className={cn(
+                "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold",
+                done
+                  ? "bg-[#12B76A] text-white"
+                  : now
+                  ? "border-2 border-primary text-primary"
+                  : "border-2 border-input text-muted-foreground"
+              )}
+            >
+              {done ? <Check className="h-3.5 w-3.5" /> : k + 1}
+            </span>
+            <span
+              className={cn(
+                "text-[13px]",
+                now ? "font-bold text-foreground" : "font-medium text-text-secondary"
+              )}
+            >
+              {step.label}
+            </span>
+            {k < APPROVAL_PATH.length - 1 && <span className="text-input">→</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 // Month labels for display
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -149,156 +194,87 @@ export function AllocationRequestDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={`max-h-[90vh] overflow-y-auto ${hasMonthlyItems ? "sm:max-w-[95vw] lg:max-w-[1200px]" : "sm:max-w-[700px]"}`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <DollarSign className="h-6 w-6 text-primary" />
-            Budget Request Details
+        <DialogHeader className="space-y-1 text-left">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <AllocationRequestStatusBadge status={request.status} />
+            {request.carried_over_from && <CarriedOverBadge />}
+          </div>
+          <DialogTitle className="text-lg font-bold">
+            {request.ministry?.name || "Budget Request Details"}
           </DialogTitle>
-          <DialogDescription>
-            View the complete details of this budget request.
+          <DialogDescription className="text-[13px] text-text-secondary">
+            Budget Request Details · {periodTypeLabel} · Submitted{" "}
+            {format(new Date(request.created_at), "MMM d, yyyy")} · {request.requester_name}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Status and Amount Header - Enhanced */}
-          <Card className="border-2 bg-gradient-to-br from-primary/5 to-primary/10">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <AllocationRequestStatusBadge status={request.status} />
-                    {request.carried_over_from && <CarriedOverBadge />}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CalendarDays className="h-4 w-4" />
-                    {periodTypeLabel}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm text-muted-foreground mb-1">
-                    Requested Amount
-                  </p>
-                  <p className="text-3xl font-bold text-primary">
-                    $
-                    {Number(request.requested_amount).toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
-                  {splitOf(request).state !== "none" && (
-                    <div className="mt-3 pt-3 border-t space-y-2">
-                      <p className="text-xs text-muted-foreground mb-1">
-                        {splitOf(request).state === "proposed" ? "Proposed split (not yet the Board's decision)" : "Approved (Green)"}
-                      </p>
-                      <p className="text-xl font-semibold text-green-600">
-                        {formatReviewAmount(splitOf(request).green)}
-                      </p>
-                      <SplitChips request={request} showReason />
-                    </div>
-                  )}
-                </div>
+        <div className="space-y-5">
+          {/* Approval path */}
+          {APPROVAL_PATH.some((s) => s.statuses.includes(request.status)) && (
+            <section className="rounded-xl border bg-card px-5 py-4 shadow-xs">
+              <h3 className="mb-3 text-base font-semibold text-foreground">Approval path</h3>
+              <ApprovalPath status={request.status} />
+            </section>
+          )}
+
+          {/* Amount and details */}
+          <section className="rounded-xl border bg-card shadow-xs">
+            <div className="grid gap-4 border-b border-row-border px-5 py-4 sm:grid-cols-2">
+              <div>
+                <p className="kpi-label">Requested Amount</p>
+                <p className="kpi-num">
+                  $
+                  {Number(request.requested_amount).toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
               </div>
-            </CardContent>
-          </Card>
-
-          <Separator />
-
-          {/* Details Grid - Enhanced */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Building2 className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Ministry
-                    </p>
-                    <p className="font-semibold text-foreground mt-1">
-                      {request.ministry?.name || "-"}
-                    </p>
-                  </div>
+              {splitOf(request).state !== "none" && (
+                <div className="space-y-1">
+                  <p className="kpi-label">
+                    {splitOf(request).state === "proposed" ? "Proposed split (not yet the Board's decision)" : "Approved (Green)"}
+                  </p>
+                  <p className="kpi-num text-ok">
+                    {formatReviewAmount(splitOf(request).green)}
+                  </p>
+                  <SplitChips request={request} showReason />
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Calendar className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Fiscal Year
-                    </p>
-                    <p className="font-semibold text-foreground mt-1">
-                      {request.fiscal_year?.name || "-"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Requester
-                    </p>
-                    <p className="font-semibold text-foreground mt-1">
-                      {request.requester_name}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Clock className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Submitted
-                    </p>
-                    <p className="font-semibold text-foreground mt-1">
-                      {format(new Date(request.created_at), "MMM d, yyyy")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {format(new Date(request.created_at), "h:mm a")}
-                    </p>
-                  </div>
-                </div>
-
-                {request.reviewed_at && (
-                  <div className="flex items-start gap-3 sm:col-span-2">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <CheckCircle className="h-5 w-5 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        Reviewed
-                      </p>
-                      <p className="font-semibold text-foreground mt-1">
-                        {format(
-                          new Date(request.reviewed_at),
-                          "MMM d, yyyy 'at' h:mm a"
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Separator />
+              )}
+            </div>
+            <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 px-5 py-4 text-sm sm:grid-cols-[140px_1fr]">
+              <dt className="text-muted-foreground">Ministry</dt>
+              <dd className="m-0 font-semibold text-foreground">{request.ministry?.name || "-"}</dd>
+              <dt className="text-muted-foreground">Fiscal Year</dt>
+              <dd className="m-0 text-body">{request.fiscal_year?.name || "-"}</dd>
+              <dt className="text-muted-foreground">Requester</dt>
+              <dd className="m-0 text-body">{request.requester_name}</dd>
+              <dt className="text-muted-foreground">Submitted</dt>
+              <dd className="m-0 text-body">
+                {format(new Date(request.created_at), "MMM d, yyyy")}{" "}
+                <span className="text-muted-foreground">
+                  {format(new Date(request.created_at), "h:mm a")}
+                </span>
+              </dd>
+              {request.reviewed_at && (
+                <>
+                  <dt className="text-muted-foreground">Reviewed</dt>
+                  <dd className="m-0 text-body">
+                    {format(new Date(request.reviewed_at), "MMM d, yyyy 'at' h:mm a")}
+                  </dd>
+                </>
+              )}
+            </dl>
+          </section>
 
           {/* Justification - Enhanced */}
           <div>
-            <h4 className="font-semibold flex items-center gap-2 mb-3">
-              <FileText className="h-5 w-5 text-primary" />
+            <h4 className="mb-2 text-base font-semibold text-foreground">
               Justification
             </h4>
             <Card>
-              <CardContent className="pt-4">
-                <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+              <CardContent className="px-5 py-4">
+                <p className="text-body leading-relaxed whitespace-pre-wrap">
                   {request.justification}
                 </p>
               </CardContent>
@@ -308,28 +284,23 @@ export function AllocationRequestDetailDialog({
           {/* Period Breakdown - Beautiful Timeline View */}
           {periodAmounts.length > 0 && (
             <>
-              <Separator />
-              <div>
-                <h4 className="font-semibold flex items-center gap-2 mb-4">
-                  <CalendarDays className="h-5 w-5 text-primary" />
+                  <div>
+                <h4 className="mb-3 text-base font-semibold text-foreground">
                   {request.period_type === "quarterly"
                     ? "Quarterly Allocation"
                     : "Monthly Allocation"}
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {periodAmounts.map((item, index) => (
-                    <Card
-                      key={index}
-                      className="hover:shadow-md transition-shadow"
-                    >
-                      <CardContent className="p-4">
+                    <Card key={index}>
+                      <CardContent className="px-4 py-3">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <Badge variant="outline" className="text-xs">
+                            <Badge variant="neu">
                               {item.description}
                             </Badge>
                           </div>
-                          <p className="text-lg font-bold text-primary">
+                          <p className="text-lg font-bold tabular-nums text-foreground">
                             $
                             {Number(item.amount).toLocaleString("en-US", {
                               minimumFractionDigits: 0,
@@ -341,7 +312,7 @@ export function AllocationRequestDetailDialog({
                     </Card>
                   ))}
                 </div>
-                <div className="mt-4 p-4 bg-muted/50 rounded-lg">
+                <div className="mt-3 rounded-xl border bg-table-head px-4 py-3">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-muted-foreground">
                       Total{" "}
@@ -350,7 +321,7 @@ export function AllocationRequestDetailDialog({
                         : "Monthly"}{" "}
                       Amount
                     </span>
-                    <span className="text-xl font-bold text-primary">
+                    <span className="text-lg font-bold tabular-nums text-foreground">
                       $
                       {periodAmounts
                         .reduce((sum, item) => sum + Number(item.amount), 0)
@@ -368,38 +339,36 @@ export function AllocationRequestDetailDialog({
           {/* Monthly Budget Items - Spreadsheet View */}
           {monthlyBudgetItems.length > 0 && (
             <>
-              <Separator />
-              <div>
-                <h4 className="font-semibold flex items-center gap-2 mb-4">
-                  <CalendarDays className="h-5 w-5 text-primary" />
+                  <div>
+                <h4 className="mb-3 text-base font-semibold text-foreground">
                   Monthly Budget Breakdown
                 </h4>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto rounded-xl border bg-card">
                   <table className="w-full text-sm border-collapse min-w-[900px]">
                     <thead>
-                      <tr className="bg-muted/50">
-                        <th className="text-left p-2 font-semibold border-b">Justification</th>
-                        <th className="text-left p-2 font-semibold border-b">Acct #</th>
-                        <th className="text-left p-2 font-semibold border-b">Description</th>
-                        <th className="text-right p-2 font-semibold border-b">Budget</th>
+                      <tr className="bg-table-head text-xs text-text-secondary">
+                        <th className="text-left px-3 py-2.5 font-semibold border-b">Justification</th>
+                        <th className="text-left px-3 py-2.5 font-semibold border-b">Acct #</th>
+                        <th className="text-left px-3 py-2.5 font-semibold border-b">Description</th>
+                        <th className="text-right px-3 py-2.5 font-semibold border-b">Budget</th>
                         {MONTH_LABELS.map((month) => (
-                          <th key={month} className="text-center p-2 font-semibold border-b w-16">{month}</th>
+                          <th key={month} className="text-right px-2 py-2.5 font-semibold border-b w-16">{month}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {monthlyBudgetItems.map((item, index) => (
-                        <tr key={index} className="border-b hover:bg-muted/30">
-                          <td className="p-2 font-medium">{item.description}</td>
-                          <td className="p-2 text-muted-foreground">{item.monthly_data?.chart_of_accounts || "-"}</td>
-                          <td className="p-2 text-muted-foreground">{item.monthly_data?.description || "-"}</td>
-                          <td className="p-2 text-right font-semibold text-primary">
+                        <tr key={index} className="border-b border-row-border hover:bg-table-head">
+                          <td className="px-3 py-2.5 font-semibold text-foreground">{item.description}</td>
+                          <td className="px-3 py-2.5 font-mono text-xs text-text-secondary">{item.monthly_data?.chart_of_accounts || "-"}</td>
+                          <td className="px-3 py-2.5 text-text-secondary">{item.monthly_data?.description || "-"}</td>
+                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">
                             ${Number(item.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
                           </td>
                           {MONTH_KEYS.map((month) => {
                             const val = item.monthly_data?.[month] || 0;
                             return (
-                              <td key={month} className="p-2 text-center text-xs">
+                              <td key={month} className="px-2 py-2.5 text-right text-xs tabular-nums">
                                 {val > 0 ? `$${Number(val).toLocaleString()}` : "-"}
                               </td>
                             );
@@ -407,15 +376,15 @@ export function AllocationRequestDetailDialog({
                         </tr>
                       ))}
                       {/* Total row */}
-                      <tr className="bg-primary/5 font-semibold">
-                        <td className="p-2" colSpan={3}>Total</td>
-                        <td className="p-2 text-right text-primary">
+                      <tr className="bg-table-head font-bold text-foreground">
+                        <td className="px-3 py-2.5" colSpan={3}>Total</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
                           ${monthlyBudgetItems.reduce((sum, item) => sum + Number(item.amount), 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
                         </td>
                         {MONTH_KEYS.map((month) => {
                           const monthTotal = monthlyBudgetItems.reduce((sum, item) => sum + Number(item.monthly_data?.[month] || 0), 0);
                           return (
-                            <td key={month} className="p-2 text-center text-xs">
+                            <td key={month} className="px-2 py-2.5 text-right text-xs tabular-nums">
                               {monthTotal > 0 ? `$${monthTotal.toLocaleString()}` : "-"}
                             </td>
                           );
@@ -431,10 +400,8 @@ export function AllocationRequestDetailDialog({
           {/* Other Budget Breakdown */}
           {otherBreakdown.length > 0 && (
             <>
-              <Separator />
-              <div>
-                <h4 className="font-semibold flex items-center gap-2 mb-4">
-                  <TrendingUp className="h-5 w-5 text-primary" />
+                  <div>
+                <h4 className="mb-3 text-base font-semibold text-foreground">
                   Budget Breakdown by Category
                 </h4>
                 <Card>
@@ -453,7 +420,7 @@ export function AllocationRequestDetailDialog({
                               {item.description}
                             </p>
                           </div>
-                          <p className="text-lg font-bold text-primary ml-4">
+                          <p className="ml-4 font-semibold tabular-nums text-foreground">
                             $
                             {Number(item.amount).toLocaleString("en-US", {
                               minimumFractionDigits: 2,
@@ -466,7 +433,7 @@ export function AllocationRequestDetailDialog({
                         <span className="font-bold text-foreground">
                           Category Total
                         </span>
-                        <span className="text-lg font-bold text-primary">
+                        <span className="font-bold tabular-nums text-foreground">
                           $
                           {otherBreakdown
                             .reduce((sum, item) => sum + Number(item.amount), 0)
@@ -486,14 +453,12 @@ export function AllocationRequestDetailDialog({
           {/* Admin Notes - Enhanced */}
           {request.admin_notes && (
             <>
-              <Separator />
-              <div>
-                <h4 className="font-semibold flex items-center gap-2 mb-3">
-                  <FileText className="h-5 w-5 text-amber-600" />
+                  <div>
+                <h4 className="mb-2 text-base font-semibold text-foreground">
                   Admin Notes
                 </h4>
-                <Card className="border-amber-200 bg-amber-50/50">
-                  <CardContent className="pt-4">
+                <Card className="border-[#FEDF89] bg-warn-bg">
+                  <CardContent className="px-5 py-4">
                     <p className="text-foreground leading-relaxed">
                       {request.admin_notes}
                     </p>
@@ -506,22 +471,18 @@ export function AllocationRequestDetailDialog({
           {/* The Leadership Council's step */}
           {councilStep && (
             <>
-              <Separator />
-              <div className="flex flex-wrap gap-3 pt-2">
+                  <div className="flex flex-wrap gap-3 border-t border-row-border pt-4">
                 {onEdit && (
                   <Button variant="outline" className="flex-1" onClick={then(onEdit)}>
                     <Edit className="mr-2 h-4 w-4" />
                     Edit
                   </Button>
                 )}
-                <Button
-                  className="flex-1 bg-teal-600 hover:bg-teal-700"
-                  onClick={then(onConditionalApprove)}
-                >
+                <Button className="flex-1" onClick={then(onConditionalApprove)}>
                   <ShieldCheck className="mr-2 h-4 w-4" />
                   Conditional Approval
                 </Button>
-                <Button variant="destructive" className="flex-1" onClick={then(onDeny)}>
+                <Button variant="outline" className="flex-1 text-bad hover:bg-bad-bg hover:text-bad" onClick={then(onDeny)}>
                   <XCircle className="mr-2 h-4 w-4" />
                   Deny
                 </Button>
@@ -532,8 +493,7 @@ export function AllocationRequestDetailDialog({
           {/* Conditionally approved: still the Council's to adjust or send on */}
           {readyForBoard && (
             <>
-              <Separator />
-              <div className="flex flex-wrap gap-3 pt-2">
+                  <div className="flex flex-wrap gap-3 border-t border-row-border pt-4">
                 {onEdit && (
                   <Button variant="outline" className="flex-1" onClick={then(onEdit)}>
                     <Edit className="mr-2 h-4 w-4" />
@@ -541,15 +501,12 @@ export function AllocationRequestDetailDialog({
                   </Button>
                 )}
                 {onSendToBoard && (
-                  <Button
-                    className="flex-1 bg-purple-600 hover:bg-purple-700"
-                    onClick={then(onSendToBoard)}
-                  >
+                  <Button className="flex-1" onClick={then(onSendToBoard)}>
                     <Send className="mr-2 h-4 w-4" />
                     Send for Board Review
                   </Button>
                 )}
-                <Button variant="destructive" className="flex-1" onClick={then(onDeny)}>
+                <Button variant="outline" className="flex-1 text-bad hover:bg-bad-bg hover:text-bad" onClick={then(onDeny)}>
                   <XCircle className="mr-2 h-4 w-4" />
                   Deny
                 </Button>
@@ -560,12 +517,8 @@ export function AllocationRequestDetailDialog({
           {/* The Board's step */}
           {boardStep && (
             <>
-              <Separator />
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button
-                  className="flex-1 bg-green-600 hover:bg-green-700"
-                  onClick={then(onApprove)}
-                >
+                  <div className="flex flex-wrap gap-3 border-t border-row-border pt-4">
+                <Button className="flex-1" onClick={then(onApprove)}>
                   <CheckCircle className="mr-2 h-4 w-4" />
                   Final Approval
                 </Button>
@@ -573,7 +526,7 @@ export function AllocationRequestDetailDialog({
                   <Undo2 className="mr-2 h-4 w-4" />
                   Return to Council
                 </Button>
-                <Button variant="destructive" className="flex-1" onClick={then(onDeny)}>
+                <Button variant="outline" className="flex-1 text-bad hover:bg-bad-bg hover:text-bad" onClick={then(onDeny)}>
                   <XCircle className="mr-2 h-4 w-4" />
                   Deny
                 </Button>
@@ -585,10 +538,10 @@ export function AllocationRequestDetailDialog({
           {(request.status === "approved" || request.status === "partially_approved") &&
             (userRole === "admin" || userRole === "treasury" || userRole === "finance") && (
               <>
-                <Separator />
-                <div className="flex gap-3 pt-2">
+                      <div className="flex gap-3 border-t border-row-border pt-4">
                   <Button
-                    className="flex-1 bg-orange-600 hover:bg-orange-700"
+                    variant="outline"
+                    className="flex-1"
                     onClick={() => {
                       onOpenChange(false);
                       onRecallApproval?.();

@@ -1,17 +1,18 @@
 /**
- * A membership status, coloured the way the Kids Ministry colours a family:
- * members blue, regular attendees teal, visitors amber. Statuses that mean
- * someone has gone (inactive, moved, deceased) are muted; no status at all
- * says so, because that is the thing to fix.
+ * A membership status as a pill, in the directory's colours: members green,
+ * regular attendees blue, visitors amber. Statuses that mean someone has gone
+ * (inactive, moved, deceased) and no status at all are neutral grey.
  */
 
 import { cn } from "@/lib/utils";
 
 const TONE: Record<string, string> = {
-  member: "bg-primary/10 text-primary ring-primary/20",
-  regular_attendee: "bg-teal-500/10 text-teal-700 ring-teal-500/25 dark:text-teal-300",
-  visitor: "bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-300",
+  member: "bg-ok-bg text-ok",
+  regular_attendee: "bg-tint text-[hsl(var(--primary-hover))]",
+  visitor: "bg-warn-bg text-warn",
 };
+
+const PILL = "inline-flex items-center whitespace-nowrap rounded-full px-[9px] py-0.5 text-xs font-semibold";
 
 export function StatusBadge({
   code,
@@ -23,19 +24,7 @@ export function StatusBadge({
   className?: string;
 }) {
   if (!code || !name) {
-    return (
-      <span className={cn("text-xs italic text-muted-foreground", className)}>No status</span>
-    );
+    return <span className={cn(PILL, "bg-muted text-text-secondary", className)}>No status</span>;
   }
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
-        TONE[code] ?? "bg-muted text-muted-foreground ring-border",
-        className,
-      )}
-    >
-      {name}
-    </span>
-  );
+  return <span className={cn(PILL, TONE[code] ?? "bg-muted text-text-secondary", className)}>{name}</span>;
 }

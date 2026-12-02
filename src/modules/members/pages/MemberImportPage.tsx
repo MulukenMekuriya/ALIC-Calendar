@@ -6,7 +6,7 @@
  * commit on a batch that has not been dry-run.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Papa from "papaparse";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
@@ -18,7 +18,6 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
-import { Badge } from "@/shared/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -39,7 +38,7 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   ArrowLeft,
   Upload,
-  FileSpreadsheet,
+  Check,
   Loader2,
   CheckCircle2,
   AlertTriangle,
@@ -49,6 +48,7 @@ import {
   Download,
 } from "lucide-react";
 import { useToast } from "@/shared/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import {
@@ -231,25 +231,15 @@ export default function MemberImportPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-5 max-w-5xl">
-        <div className="flex items-start gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/members")}
-            aria-label="Back to members"
-          >
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="page-sub">
+            Import people from a spreadsheet. Nothing is saved until you approve the preview.
+          </p>
+          <Button variant="outline" onClick={() => navigate("/members")}>
             <ArrowLeft className="h-4 w-4" />
+            Back to members
           </Button>
-          <div className="p-2 rounded-xl bg-primary/10">
-            <FileSpreadsheet className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Import members</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Nothing is saved until you approve the preview.
-            </p>
-          </div>
         </div>
 
         <Steps current={step} />
@@ -265,7 +255,7 @@ export default function MemberImportPage() {
             </CardHeader>
             <CardContent>
               <div
-                className="rounded-lg border-2 border-dashed p-10 text-center cursor-pointer hover:bg-muted/40"
+                className="cursor-pointer rounded-xl border-2 border-dashed border-input bg-table-head p-10 text-center transition-colors hover:border-tint-border hover:bg-tint/50"
                 onClick={() => fileInput.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -354,7 +344,7 @@ export default function MemberImportPage() {
               </div>
 
               {!hasRequired && (
-                <p className="text-sm text-amber-700 flex items-center gap-2">
+                <p className="flex items-center gap-2 text-sm text-warn">
                   <AlertTriangle className="h-4 w-4" />
                   First name and last name must both be mapped.
                 </p>
@@ -376,10 +366,10 @@ export default function MemberImportPage() {
         {step === "preview" && summary && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Stat icon={<UserPlus className="h-4 w-4" />} label="New" value={summary.create} tone="text-green-700" />
-              <Stat icon={<RefreshCw className="h-4 w-4" />} label="Updates" value={summary.update} tone="text-blue-700" />
-              <Stat icon={<AlertTriangle className="h-4 w-4" />} label="Needs review" value={summary.conflict} tone="text-amber-700" />
-              <Stat icon={<XCircle className="h-4 w-4" />} label="Errors" value={summary.error} tone="text-red-700" />
+              <Stat icon={<UserPlus className="h-4 w-4" />} label="New" value={summary.create} tone="text-ok" />
+              <Stat icon={<RefreshCw className="h-4 w-4" />} label="Updates" value={summary.update} tone="text-primary" />
+              <Stat icon={<AlertTriangle className="h-4 w-4" />} label="Needs review" value={summary.conflict} tone="text-warn" />
+              <Stat icon={<XCircle className="h-4 w-4" />} label="Errors" value={summary.error} tone="text-bad" />
             </div>
 
             <Card>
@@ -392,11 +382,11 @@ export default function MemberImportPage() {
               </CardHeader>
               <CardContent>
                 <Tabs defaultValue="create">
-                  <TabsList>
-                    <TabsTrigger value="create">New ({summary.create ?? 0})</TabsTrigger>
-                    <TabsTrigger value="update">Updates ({summary.update ?? 0})</TabsTrigger>
-                    <TabsTrigger value="conflict">Review ({summary.conflict ?? 0})</TabsTrigger>
-                    <TabsTrigger value="error">Errors ({summary.error ?? 0})</TabsTrigger>
+                  <TabsList className="h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b bg-transparent p-0">
+                    <TabsTrigger className="rounded-none bg-transparent px-0.5 pb-3 pt-2.5 border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent text-muted-foreground font-semibold" value="create">New ({summary.create ?? 0})</TabsTrigger>
+                    <TabsTrigger className="rounded-none bg-transparent px-0.5 pb-3 pt-2.5 border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent text-muted-foreground font-semibold" value="update">Updates ({summary.update ?? 0})</TabsTrigger>
+                    <TabsTrigger className="rounded-none bg-transparent px-0.5 pb-3 pt-2.5 border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent text-muted-foreground font-semibold" value="conflict">Review ({summary.conflict ?? 0})</TabsTrigger>
+                    <TabsTrigger className="rounded-none bg-transparent px-0.5 pb-3 pt-2.5 border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent text-muted-foreground font-semibold" value="error">Errors ({summary.error ?? 0})</TabsTrigger>
                   </TabsList>
 
                   {(["create", "update", "conflict", "error"] as const).map((s) => (
@@ -432,7 +422,7 @@ export default function MemberImportPage() {
                                       </p>
                                     )}
                                     {r.errors?.length > 0 && (
-                                      <p className="text-xs text-red-600 mt-0.5">
+                                      <p className="mt-0.5 text-xs text-bad">
                                         {r.errors.join("; ")}
                                       </p>
                                     )}
@@ -496,7 +486,7 @@ export default function MemberImportPage() {
         {step === "done" && result && (
           <Card>
             <CardHeader className="text-center p-6">
-              <CheckCircle2 className="h-12 w-12 mx-auto text-green-600" />
+              <CheckCircle2 className="mx-auto h-12 w-12 text-ok" />
               <CardTitle className="mt-3 text-lg">Import complete</CardTitle>
               <CardDescription>
                 {result.created ?? 0} created · {result.updated ?? 0} updated ·{" "}
@@ -525,17 +515,42 @@ function Steps({ current }: { current: Step }) {
   ];
   const idx = steps.findIndex((s) => s.key === current);
   return (
-    <div className="flex items-center gap-2 text-xs">
-      {steps.map((s, i) => (
-        <div key={s.key} className="flex items-center gap-2">
-          <Badge variant={i <= idx ? "default" : "outline"}>{i + 1}</Badge>
-          <span className={i <= idx ? "font-medium" : "text-muted-foreground"}>
-            {s.label}
-          </span>
-          {i < steps.length - 1 && <span className="text-muted-foreground">›</span>}
-        </div>
-      ))}
-    </div>
+    <ol className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-5 py-3.5 shadow-xs">
+      {steps.map((s, i) => {
+        const done = i < idx || current === "done";
+        const now = i === idx && current !== "done";
+        return (
+          <Fragment key={s.key}>
+            <li className="flex items-center gap-2.5" aria-current={now ? "step" : undefined}>
+              <span
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
+                  done && "bg-primary text-primary-foreground",
+                  now && "border-2 border-primary text-primary",
+                  !done && !now && "border-2 border-input text-muted-foreground",
+                )}
+              >
+                {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : i + 1}
+              </span>
+              <span
+                className={cn(
+                  "text-sm font-semibold",
+                  now ? "text-primary" : done ? "text-foreground" : "font-medium text-muted-foreground",
+                )}
+              >
+                {s.label}
+              </span>
+            </li>
+            {i < steps.length - 1 && (
+              <li
+                aria-hidden
+                className={cn("hidden h-0.5 min-w-6 flex-1 sm:block", i < idx ? "bg-primary" : "bg-row-border")}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -551,14 +566,12 @@ function Stat({
   tone: string;
 }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {icon}
-          {label}
-        </div>
-        <div className={`mt-1 text-2xl font-semibold ${tone}`}>{value ?? 0}</div>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border bg-card px-4 py-3.5 shadow-xs">
+      <div className="kpi-label flex items-center gap-2 [&>svg]:text-muted-foreground">
+        {icon}
+        {label}
+      </div>
+      <div className={`mt-0.5 text-2xl font-bold tabular-nums ${tone}`}>{value ?? 0}</div>
+    </div>
   );
 }

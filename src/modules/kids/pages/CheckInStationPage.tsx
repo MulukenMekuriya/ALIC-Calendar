@@ -33,6 +33,8 @@ import {
   Play,
   DoorOpen,
   HeartPulse,
+  Check,
+  UserCheck,
 } from "lucide-react";
 import {
   Dialog,
@@ -55,6 +57,7 @@ import type { RoomPreference } from "../services/kidsStationService";
 import { consentService, type ScreenedChild } from "../services/consentService";
 import { errorMessage, isDbError } from "../services/rpcError";
 import { cn } from "@/lib/utils";
+import { householdLabel } from "../utils/householdLabel";
 import { usePersonPhotos, primaryPhotoUrl } from "@/modules/members/hooks";
 import { PersonAvatar } from "@/modules/members/components";
 
@@ -85,6 +88,10 @@ import type {
 } from "../types";
 
 const AUTO_RESET_MS = 20_000;
+
+/** The big touch targets in the desk's side column. */
+const STATION_ACTION =
+  "h-14 w-full justify-start gap-3 rounded-xl bg-white px-4 text-base";
 /** Wipe a family's details from a shared screen after this long with no input. */
 const FAMILY_IDLE_MS = 45_000;
 /**
@@ -481,13 +488,13 @@ export default function CheckInStationPage() {
   const explainCheckInError = (raw: string): string => {
     const known: Record<string, string> = {
       session_not_open:
-        "This service has been closed. Reopen it from the Kids Ministry page.",
+        "This service has been closed. Reopen it from the Children Ministry page.",
       session_not_found:
         "This service no longer exists. Go back and start check-in again.",
       outside_check_in_window:
         "Check-in is closed for this service right now.",
       no_open_classroom:
-        "No classroom is open. Someone needs to open one on the Kids Ministry page.",
+        "No classroom is open. Someone needs to open one on the Children Ministry page.",
       no_classrooms_configured:
         "No classrooms are set up yet. An admin needs to mark which rooms take children.",
       not_permitted_to_check_in: "You do not have permission to check children in.",
@@ -692,7 +699,7 @@ export default function CheckInStationPage() {
           type: "BLOCKING_ERROR",
           message:
             declined[0]?.refusal_message ??
-            "These children cannot be checked in right now. Please see a Kids Ministry leader.",
+            "These children cannot be checked in right now. Please see a Children Ministry leader.",
         });
         return;
       }
@@ -887,7 +894,7 @@ export default function CheckInStationPage() {
               "for one of these children, and no override can clear that. " +
               "Do not hand them over."
             : "These children were NOT released. Do not hand them over. " +
-              "Please get the Kids Ministry lead.",
+              "Please get the Children Ministry lead.",
         });
         return;
       }
@@ -899,9 +906,9 @@ export default function CheckInStationPage() {
       dispatch({
         type: "BLOCKING_ERROR",
         message: isDbError(err, "override_requires_admin")
-          ? "Only a Kids Ministry lead can override a pick-up."
+          ? "Only a Children Ministry lead can override a pick-up."
           : "These children were NOT released. Do not hand them over. " +
-            "Please get the Kids Ministry lead.",
+            "Please get the Children Ministry lead.",
       });
     } finally {
       setBusy(false);
@@ -949,29 +956,46 @@ export default function CheckInStationPage() {
   /* ------------------------------------------------------------- rendering */
   return (
     <div
-      className="fixed inset-0 bg-background flex flex-col overflow-hidden"
+      className="fixed inset-0 flex flex-col overflow-hidden bg-page"
       onPointerDown={resetIdle}
       onKeyDown={resetIdle}
     >
-      <header className="flex items-center justify-between px-6 py-3 border-b shrink-0">
-        <div className="flex items-center gap-3">
-          <Baby className="h-6 w-6 text-primary" />
-          <div>
-            <p className="font-semibold leading-tight">ALIC Kids Check-In</p>
-            <p className="text-xs text-muted-foreground">
+      <header className="flex shrink-0 items-center justify-between gap-3 bg-navy px-4 py-3 text-white md:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10">
+            <Baby className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold leading-tight">ALIC Kids Check-In</p>
+            <p className="truncate text-[13px] text-[#AEB8CC]">
               {session ? session.service_label : "Not started"}
               {profile?.full_name ? ` · ${profile.full_name}` : ""}
             </p>
           </div>
+          {session && (
+            <span
+              className={cn(
+                "ml-1 hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold sm:inline-block",
+                sessionClosed ? "bg-[#B54708]" : "bg-[#067647]"
+              )}
+            >
+              {sessionClosed ? "Service ended" : "Check-in open"}
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           {!online && (
             <Badge variant="destructive" className="gap-1">
               <WifiOff className="h-3 w-3" />
               OFFLINE
             </Badge>
           )}
-          <Button variant="ghost" size="sm" onClick={() => navigate("/members")}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-[#AEB8CC] hover:bg-white/10 hover:text-white"
+            onClick={() => navigate("/members")}
+          >
             <ArrowLeft className="h-4 w-4 mr-1" />
             Exit
           </Button>
@@ -984,7 +1008,7 @@ export default function CheckInStationPage() {
         </div>
       )}
 
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="flex-1 overflow-y-auto p-4 md:p-6">
         {/* ------------------------------------------------- not started yet */}
         {!session && (
           <Centered title="Start check-in">
@@ -1010,33 +1034,38 @@ export default function CheckInStationPage() {
 
         {/* --------------------------------------------------------- lookup */}
         {session && !showRooms && (ctx.state === "idle" || ctx.state === "searching") && (
-          <div className="max-w-3xl mx-auto">
+          <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0">
             {/* The service is over but children are still in rooms. The desk
                 used to go completely dark here; now it says which half of the
                 job is still available. */}
             {sessionClosed && (
-              <div className="mb-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4">
+              <div className="mb-4 rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-[#93370D]">
                 <p className="font-semibold flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-amber-600" />
+                  <AlertTriangle className="h-5 w-5 text-warn" />
                   This service has ended
                 </p>
                 <p className="text-sm mt-1">
                   You can still check children out, open a classroom and see the
                   safety card. To check anyone new in, reopen the service from
-                  the Kids Ministry page.
+                  the Children Ministry page.
                 </p>
               </div>
             )}
 
+            <label htmlFor="station-search" className="mb-2 block text-lg font-bold text-foreground">
+              Find a household
+            </label>
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
               <Input
+                id="station-search"
                 ref={searchInput}
-                className="pl-14 h-16 text-xl"
+                className="h-16 rounded-xl border-2 border-primary/70 bg-white pl-14 text-xl focus-visible:border-primary"
                 placeholder={
                   sessionClosed
                     ? "Check-in is closed — you can still check out"
-                    : "Phone number, family name or child's name"
+                    : "Phone number, parent's or child's name"
                 }
                 value={ctx.query}
                 disabled={!online || sessionClosed}
@@ -1048,7 +1077,7 @@ export default function CheckInStationPage() {
               {households.map((h) => (
                 <button
                   key={h.household_id}
-                  className="w-full text-left rounded-lg border p-4 hover:bg-muted/50"
+                  className="w-full rounded-xl border-2 border-border bg-white px-4 py-3.5 text-left transition hover:border-primary hover:bg-[#F5F8FE]"
                   onClick={() => {
                     // New family, new attempt: the previous key must never be
                     // reused, or check_in_children replays the finished batch.
@@ -1056,11 +1085,11 @@ export default function CheckInStationPage() {
                     dispatch({ type: "HOUSEHOLD_SELECTED", household: h });
                   }}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-medium">{h.household_name}</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-base font-bold text-foreground">{h.household_name}</span>
                     <span className="text-sm text-muted-foreground">{h.masked_phone}</span>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="mt-0.5 text-[13px] text-text-secondary">
                     {h.children.length} {h.children.length === 1 ? "child" : "children"}
                   </p>
                 </button>
@@ -1103,23 +1132,28 @@ export default function CheckInStationPage() {
                 lobby is wide enough to show all four, which is why it never
                 surfaced there.
             */}
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            </div>
+            <div className="flex flex-col gap-3 lg:border-l lg:border-border lg:pl-5">
+              <p className="text-[13px] font-medium text-text-secondary">Not on file? Leaving?</p>
               <Button
                 variant="outline"
                 size="lg"
-                disabled={!online}
-                onClick={() => dispatch({ type: "CHECKOUT_STARTED" })}
+                className={STATION_ACTION}
+                disabled={!online || sessionClosed}
+                onClick={() => setAddingVisitor(true)}
               >
-                Check out a child
+                <UserPlus className="h-5 w-5" />
+                Visiting family — add them
               </Button>
               <Button
                 variant="outline"
                 size="lg"
-                disabled={!online || sessionClosed}
-                onClick={() => setAddingVisitor(true)}
+                className={STATION_ACTION}
+                disabled={!online}
+                onClick={() => dispatch({ type: "CHECKOUT_STARTED" })}
               >
-                <UserPlus className="h-4 w-4 mr-1" />
-                Visiting family
+                <UserCheck className="h-5 w-5" />
+                Check out a child
               </Button>
               {/* Available on a CLOSED session too: losing the slip is a
                   problem that surfaces at pickup, which is exactly when the
@@ -1127,19 +1161,21 @@ export default function CheckInStationPage() {
               <Button
                 variant="outline"
                 size="lg"
+                className={STATION_ACTION}
                 disabled={!online}
                 onClick={() => setReprinting(true)}
               >
-                <Printer className="h-4 w-4 mr-1" />
+                <Printer className="h-5 w-5" />
                 Lost slip
               </Button>
               <Button
                 variant="outline"
                 size="lg"
+                className={STATION_ACTION}
                 disabled={!online}
                 onClick={() => setShowRooms(true)}
               >
-                <DoorOpen className="h-4 w-4 mr-1" />
+                <DoorOpen className="h-5 w-5" />
                 My room
               </Button>
             </div>
@@ -1157,18 +1193,22 @@ export default function CheckInStationPage() {
 
         {/* ------------------------------------------------ select children */}
         {(ctx.state === "selecting" || ctx.state === "confirming") && ctx.household && (
-          <div className="max-w-3xl mx-auto">
-            <h2 className="text-2xl font-semibold">{ctx.household.household_name}</h2>
-            <p className="text-muted-foreground text-sm mt-1">
-              Tap a child to include or exclude them.
-            </p>
+          <div className="mx-auto max-w-4xl">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                {householdLabel(adults, ctx.household.household_name)}
+              </h2>
+              <p className="text-sm text-text-secondary">
+                Tap a child to include or leave them out
+              </p>
+            </div>
 
             {/* Recorded against every check-in, and shown again at the door.
                 It answers the one question a volunteer actually asks when
                 releasing a child: is this the person who brought them? */}
             {adults.length > 0 && (
-              <div className="mt-4 rounded-lg border bg-muted/30 p-3">
-                <p className="text-sm font-medium mb-2">Who is dropping off?</p>
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-semibold text-body">Who is dropping off?</p>
                 <div className="flex flex-wrap gap-2">
                   {adults.map((a) => {
                     const chosen = droppedOffBy === a.person_id;
@@ -1177,16 +1217,17 @@ export default function CheckInStationPage() {
                         key={a.person_id}
                         type="button"
                         onClick={() => setDroppedOffBy(chosen ? null : a.person_id)}
+                        aria-pressed={chosen}
                         className={cn(
-                          "rounded-full border-2 px-3 py-1.5 text-sm transition",
+                          "min-h-11 rounded-[10px] border px-4 py-2.5 text-[15px] font-semibold transition",
                           chosen
-                            ? "border-primary bg-primary/10 font-medium"
-                            : "border-muted bg-background"
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-input bg-white text-body hover:bg-muted"
                         )}
                       >
                         {a.display_name}
                         {a.masked_phone && (
-                          <span className="text-muted-foreground"> · {a.masked_phone}</span>
+                          <span className={chosen ? "font-medium text-white/80" : "font-medium text-muted-foreground"}> · {a.masked_phone}</span>
                         )}
                       </button>
                     );
@@ -1202,7 +1243,7 @@ export default function CheckInStationPage() {
               </div>
             )}
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
               {ctx.household.children.map((c) => {
                 const selected = ctx.selectedChildIds.includes(c.child_person_id);
                 const blocked = c.already_checked_in || c.needs_staff;
@@ -1211,13 +1252,15 @@ export default function CheckInStationPage() {
                     key={c.child_person_id}
                     disabled={blocked}
                     onClick={() => dispatch({ type: "CHILD_TOGGLED", childId: c.child_person_id })}
-                    className={`rounded-lg border p-4 text-left transition ${
+                    aria-pressed={selected}
+                    className={cn(
+                      "rounded-2xl border-2 bg-white px-5 py-4 text-left transition",
                       blocked
-                        ? "opacity-60 cursor-not-allowed"
+                        ? "cursor-not-allowed border-border opacity-60"
                         : selected
-                          ? "border-primary bg-primary/5"
-                          : ""
-                    }`}
+                          ? "border-primary bg-[#F5F8FE]"
+                          : "border-border opacity-80"
+                    )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-3">
@@ -1226,15 +1269,23 @@ export default function CheckInStationPage() {
                           name={c.child_display_name}
                           size="md"
                         />
-                        <span className="truncate text-lg font-medium">
+                        <span className="truncate text-2xl font-bold text-foreground">
                           {c.child_display_name}
                         </span>
                       </span>
-                      {selected && !blocked && (
-                        <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
+                      {!blocked && (
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+                            selected ? "bg-primary text-primary-foreground" : "bg-muted text-transparent"
+                          )}
+                        >
+                          <Check className="h-5 w-5" />
+                        </span>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-1.5">
                       {/* The GRADE, because that is what places them. Showing
                           the age band here meant a Pre-K child read
                           "Elementary" and was then correctly sent to Joy A,
@@ -1244,7 +1295,8 @@ export default function CheckInStationPage() {
                           genuinely does fall back to it. */}
                       {openRooms.length > 0 && selected && (
                         <select
-                          className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-sm"
+                          aria-label={`Room for ${c.child_display_name}`}
+                          className="mt-2 min-h-11 w-full rounded-lg border border-input bg-white px-3 py-2 text-sm"
                           value={
                             ctx.roomOverrides[c.child_person_id] ??
                             roomPrefs[c.child_person_id]?.room_id ??
@@ -1303,20 +1355,20 @@ export default function CheckInStationPage() {
                         /* It moved up with the school year. Worth a glance
                            from a volunteer who knows the child, because
                            nobody re-checked the placement — the calendar did. */
-                        <Badge variant="outline" className="border-amber-400">
+                        <Badge variant="warn">
                           Moved up — please confirm
                         </Badge>
                       )}
                       {(c.grade_name ?? c.age_band_code) && (
-                        <Badge variant="outline" className="capitalize">
+                        <Badge variant="neu" className="capitalize">
                           {c.grade_name ?? c.age_band_code}
                         </Badge>
                       )}
-                      {c.already_checked_in && <Badge variant="secondary">Already checked in</Badge>}
+                      {c.already_checked_in && <Badge variant="info">Already checked in</Badge>}
                       {/* Signalled, never explained — a queue of parents can
                           see this screen. */}
                       {c.needs_staff && (
-                        <Badge variant="destructive" className="gap-1">
+                        <Badge variant="bad" className="gap-1">
                           <ShieldAlert className="h-3 w-3" />
                           See a volunteer
                         </Badge>
@@ -1329,11 +1381,11 @@ export default function CheckInStationPage() {
 
             {ctx.error && <p className="mt-4 text-sm text-destructive text-center">{ctx.error}</p>}
 
-            <div className="mt-8 flex gap-3">
+            <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row">
               <Button
                 variant="outline"
                 size="lg"
-                className="flex-1"
+                className="h-14 text-base sm:flex-1"
                 onClick={() => {
                   dispatch({ type: "RESET" });
                   setResults([]);
@@ -1343,7 +1395,7 @@ export default function CheckInStationPage() {
               </Button>
               <Button
                 size="lg"
-                className="flex-[2] h-16 text-lg"
+                className="h-16 rounded-xl text-lg font-bold sm:flex-[2]"
                 disabled={ctx.selectedChildIds.length === 0 || busy || !online}
                 onClick={() => {
                   if (ctx.state !== "selecting") return;
@@ -1358,8 +1410,11 @@ export default function CheckInStationPage() {
                 }}
               >
                 {busy && <Loader2 className="h-5 w-5 mr-2 animate-spin" />}
-                Check in {ctx.selectedChildIds.length}{" "}
-                {ctx.selectedChildIds.length === 1 ? "child" : "children"}
+                {ctx.selectedChildIds.length === 0
+                  ? "Tap at least one child"
+                  : `Check in ${ctx.selectedChildIds.length} ${
+                      ctx.selectedChildIds.length === 1 ? "child" : "children"
+                    }`}
               </Button>
             </div>
           </div>
@@ -1371,7 +1426,7 @@ export default function CheckInStationPage() {
             <p className="text-sm text-muted-foreground">Pickup code</p>
             {/* Always on screen, large: if the printer is dead the volunteer
                 writes it on a paper ticket and keeps moving. */}
-            <div className="text-6xl font-mono font-black tracking-[0.3em] my-4">
+            <div className="my-4 rounded-2xl border-2 border-primary bg-white px-6 py-4 font-mono text-5xl font-black tracking-[0.3em] text-foreground sm:text-6xl">
               {ctx.pickupCode}
             </div>
 
@@ -1381,7 +1436,7 @@ export default function CheckInStationPage() {
                   {c.child_name}
                   <span className="text-muted-foreground"> · {c.room_name}</span>
                   {c.allergy_label && (
-                    <Badge variant="destructive" className="ml-2">
+                    <Badge variant="bad" className="ml-2">
                       {c.allergy_label}
                     </Badge>
                   )}
@@ -1391,7 +1446,7 @@ export default function CheckInStationPage() {
                        at the desk, which is the only moment it is easy to
                        fix. Outline rather than destructive: nothing has gone
                        wrong and nobody is in trouble. */
-                    <Badge variant="outline" className="ml-2">
+                    <Badge variant="warn" className="ml-2">
                       Consent form still needed
                     </Badge>
                   )}
@@ -1402,7 +1457,8 @@ export default function CheckInStationPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="ml-1 h-7"
+                      className="ml-1 h-9 w-9 p-0"
+                      aria-label={`Safety card for ${c.child_name}`}
                       onClick={() => void openSafetyCard(c.check_in_id)}
                     >
                       <HeartPulse className="h-4 w-4" />
@@ -1418,8 +1474,8 @@ export default function CheckInStationPage() {
                 row instead of an exception. Amber, not red: the other children
                 are checked in and this screen is still a success. */}
             {ctx.refused.length > 0 && (
-              <div className="mt-6 w-full max-w-md rounded-md border-2 border-amber-500 p-4 text-left">
-                <p className="flex items-center gap-2 font-semibold text-amber-700 dark:text-amber-500">
+              <div className="mt-6 w-full max-w-md rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-left">
+                <p className="flex items-center gap-2 font-semibold text-warn">
                   <AlertTriangle className="h-5 w-5 shrink-0" />
                   {ctx.refused.length === 1
                     ? "One child was not checked in"
@@ -1444,16 +1500,17 @@ export default function CheckInStationPage() {
             )}
 
             {printNote && (
-              <p className="mt-4 text-amber-700 flex items-center gap-2 text-sm">
+              <p className="mt-4 flex items-center gap-2 text-sm text-warn">
                 <AlertTriangle className="h-4 w-4" />
                 {printNote}
               </p>
             )}
 
-            <div className="flex gap-3 mt-8">
+            <div className="mt-8 flex w-full max-w-md flex-col-reverse gap-3 sm:flex-row">
               <Button
                 variant="outline"
                 size="lg"
+                className="h-14 text-base sm:flex-1"
                 onClick={() => {
                   if (ctx.pickupCode && ctx.pickupToken) {
                     void doPrint(
@@ -1475,6 +1532,7 @@ export default function CheckInStationPage() {
               </Button>
               <Button
                 size="lg"
+                className="h-14 text-base font-bold sm:flex-1"
                 onClick={() => {
                   dispatch({ type: "RESET" });
                   setResults([]);
@@ -1492,7 +1550,7 @@ export default function CheckInStationPage() {
           <Centered title="Scan or enter the pickup code">
             <Input
               autoFocus
-              className="h-16 text-2xl text-center font-mono tracking-widest max-w-sm"
+              className="h-16 max-w-sm rounded-xl border-2 border-primary/70 bg-white text-center font-mono text-2xl tracking-widest"
               placeholder="ABC-123"
               value={ctx.checkoutInput}
               onChange={(e) => dispatch({ type: "CHECKOUT_INPUT", value: e.target.value })}
@@ -1503,11 +1561,11 @@ export default function CheckInStationPage() {
               }}
             />
             {ctx.error && <p className="mt-3 text-destructive text-sm">{ctx.error}</p>}
-            <div className="flex gap-3 mt-6">
-              <Button variant="outline" size="lg" onClick={() => dispatch({ type: "RESET" })}>
+            <div className="mt-6 flex w-full max-w-sm gap-3">
+              <Button variant="outline" size="lg" className="h-14 flex-1 text-base" onClick={() => dispatch({ type: "RESET" })}>
                 Cancel
               </Button>
-              <Button size="lg" onClick={doCheckoutLookup} disabled={busy}>
+              <Button size="lg" className="h-14 flex-1 text-base font-bold" onClick={doCheckoutLookup} disabled={busy}>
                 {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
                 Find
               </Button>
@@ -1517,7 +1575,7 @@ export default function CheckInStationPage() {
 
         {ctx.state === "checkout_confirm" && (
           <div className="max-w-2xl mx-auto">
-            <h2 className="text-2xl font-semibold text-center">
+            <h2 className="text-center text-2xl font-bold tracking-tight">
               Who is collecting?
             </h2>
 
@@ -1537,8 +1595,8 @@ export default function CheckInStationPage() {
                       }
                       aria-pressed={picked}
                       className={cn(
-                        "w-full flex items-center gap-3 rounded-lg border-2 p-3 text-left transition",
-                        picked ? "border-primary bg-primary/5" : "border-muted opacity-60"
+                        "flex w-full items-center gap-3 rounded-xl border-2 bg-white p-3.5 text-left transition",
+                        picked ? "border-primary bg-[#F5F8FE]" : "border-border opacity-60"
                       )}
                     >
                       <span
@@ -1589,7 +1647,7 @@ export default function CheckInStationPage() {
                 was a coin flip on tag number. */}
             {(ctx.checkoutMatches.some((m) => m.has_restriction) ||
               ctx.pickupCandidates.some((c) => c.child_has_restriction)) && (
-              <div className="mb-4 rounded-lg border-2 border-destructive bg-destructive/10 p-4">
+              <div className="mb-4 rounded-xl border border-[#FECDCA] bg-bad-bg p-4 text-[#912018]">
                 <p className="font-semibold flex items-center gap-2">
                   <ShieldAlert className="h-5 w-5 text-destructive" />
                   Check this person's ID carefully
@@ -1597,7 +1655,7 @@ export default function CheckInStationPage() {
                 <p className="text-sm mt-1">
                   There is a pickup restriction on file for this family. If the
                   person collecting is not listed below, do not release the
-                  children — get the Kids Ministry lead.
+                  children — get the Children Ministry lead.
                 </p>
               </div>
             )}
@@ -1608,11 +1666,12 @@ export default function CheckInStationPage() {
                 return (
                   <button
                     key={candidate.person_id}
+                    aria-pressed={chosen}
                     className={
-                      "w-full rounded-lg border p-4 text-left transition-colors " +
+                      "w-full rounded-xl border-2 bg-white p-4 text-left transition-colors " +
                       (chosen
-                        ? "border-primary bg-primary/10"
-                        : "hover:bg-muted/50")
+                        ? "border-primary bg-[#F5F8FE]"
+                        : "border-border hover:bg-muted/50")
                     }
                     onClick={() => {
                       dispatch({
@@ -1638,10 +1697,10 @@ export default function CheckInStationPage() {
                   which is exactly the escalation wanted. */}
               <div
                 className={
-                  "rounded-lg border p-4 " +
+                  "rounded-xl border-2 bg-white p-4 " +
                   (ctx.collectorPersonId === null && ctx.collectorName
-                    ? "border-primary bg-primary/10"
-                    : "")
+                    ? "border-primary bg-[#F5F8FE]"
+                    : "border-border")
                 }
               >
                 <label className="text-sm font-medium">
@@ -1668,17 +1727,18 @@ export default function CheckInStationPage() {
               <p className="text-destructive text-sm mt-3">{ctx.error}</p>
             )}
 
-            <div className="flex gap-3 mt-6">
+            <div className="mt-6 flex gap-3">
               <Button
                 variant="outline"
                 size="lg"
+                className="h-14 text-base"
                 onClick={() => dispatch({ type: "RESET" })}
               >
                 Cancel
               </Button>
               <Button
                 size="lg"
-                className="flex-1"
+                className="h-14 flex-1 truncate text-base font-bold"
                 onClick={() => void doCheckout()}
                 disabled={busy || !ctx.collectorName?.trim()}
               >
@@ -1695,13 +1755,13 @@ export default function CheckInStationPage() {
           );
           return (
             <Centered title="Released">
-              <CheckCircle2 className="h-16 w-16 text-green-600" />
+              <CheckCircle2 className="h-16 w-16 text-ok" />
 
               {/* The parent is about to walk away. If siblings are still in
                   other rooms, the one thing they must not do is throw the slip
                   away — it is the only thing that releases the others. */}
               {staying.length > 0 && (
-                <div className="mt-6 w-full max-w-md rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-left">
+                <div className="mt-6 w-full max-w-md rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-left text-[#93370D]">
                   <p className="font-semibold">
                     Keep the pickup slip — {staying.length}{" "}
                     {staying.length === 1 ? "child is" : "children are"} still in class
@@ -1719,7 +1779,7 @@ export default function CheckInStationPage() {
                 </div>
               )}
 
-              <Button size="lg" className="mt-6" onClick={() => dispatch({ type: "RESET" })}>
+              <Button size="lg" className="mt-6 h-14 w-full max-w-xs text-base font-bold" onClick={() => dispatch({ type: "RESET" })}>
                 Done
               </Button>
             </Centered>
@@ -1738,7 +1798,7 @@ export default function CheckInStationPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              <AlertTriangle className="h-5 w-5 text-warn" />
               That room is full
             </DialogTitle>
             <DialogDescription>
@@ -1853,7 +1913,7 @@ export default function CheckInStationPage() {
                 .map((m) => m.child_name)
                 .join(", ")} to{" "}
               <strong>{ctx.collectorName}</strong>. This is recorded against
-              your name and appears on the Kids Ministry exceptions report.
+              your name and appears on the Children Ministry exceptions report.
             </DialogDescription>
           </DialogHeader>
 
@@ -2097,7 +2157,7 @@ function SafetyRow({
 function Centered({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="h-full flex flex-col items-center justify-center text-center">
-      <h2 className="text-2xl font-semibold mb-4">{title}</h2>
+      <h2 className="mb-4 text-2xl font-bold tracking-tight text-foreground">{title}</h2>
       {children}
 
     </div>

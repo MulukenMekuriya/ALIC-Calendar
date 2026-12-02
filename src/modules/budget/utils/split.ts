@@ -158,22 +158,22 @@ export function splitHeadline(request: SplitSubject): string | null {
 
 export const SPLIT_COLORS = {
   green: {
-    text: "text-emerald-700 dark:text-emerald-400",
-    bg: "bg-emerald-50 dark:bg-emerald-950/40",
-    border: "border-emerald-300 dark:border-emerald-800",
-    dot: "bg-emerald-500",
+    text: "text-ok",
+    bg: "bg-ok-bg",
+    border: "border-[#ABEFC6]",
+    dot: "bg-[#12B76A]",
   },
   yellow: {
-    text: "text-amber-700 dark:text-amber-400",
-    bg: "bg-amber-50 dark:bg-amber-950/40",
-    border: "border-amber-300 dark:border-amber-800",
-    dot: "bg-amber-400",
+    text: "text-warn",
+    bg: "bg-warn-bg",
+    border: "border-[#FEDF89]",
+    dot: "bg-[#F79009]",
   },
   red: {
-    text: "text-red-700 dark:text-red-400",
-    bg: "bg-red-50 dark:bg-red-950/40",
-    border: "border-red-300 dark:border-red-800",
-    dot: "bg-red-500",
+    text: "text-bad",
+    bg: "bg-bad-bg",
+    border: "border-[#FECDCA]",
+    dot: "bg-[#D92D20]",
   },
 } as const;
 

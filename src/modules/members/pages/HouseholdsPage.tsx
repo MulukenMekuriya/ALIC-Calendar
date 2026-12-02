@@ -20,9 +20,6 @@ import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -56,6 +53,7 @@ import {
   Loader2,
   Baby,
   Plus,
+  ChevronRight,
   Star,
   UserRound,
   AlertTriangle,
@@ -110,72 +108,62 @@ export default function HouseholdsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2">
-              <Home className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Families</h1>
-              <p className="text-sm text-muted-foreground">
-                {currentOrganization?.name ?? "Households and who is in them"}
-              </p>
-            </div>
-          </div>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <p className="page-sub max-w-2xl">
+            Households and who is in them
+            {currentOrganization?.name ? ` at ${currentOrganization.name}` : ""}. Check-in, pick-up
+            permissions and giving statements all work by household.
+          </p>
           {canWrite && (
             <Button onClick={() => navigate("/members/new")}>
               <Plus className="h-4 w-4" />
-              Register a family
+              Register a household
             </Button>
           )}
         </div>
 
-
-
         {(strandedChildren ?? []).length > 0 && (
-          <Card className="border-amber-400 bg-amber-50/60">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
-                {strandedChildren!.length}{" "}
-                {strandedChildren!.length === 1 ? "child has" : "children have"}{" "}
-                no adult on file
-              </CardTitle>
-              <CardDescription>
-                The check-in desk can only find them by typing the child's own
-                name, checkout has nobody to offer, and no pickup code can be
-                texted. Add a parent to their family, or move them to the family
-                the parent is in.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {strandedChildren!.slice(0, 8).map((c) => (
-                <button
-                  key={c.person_id}
-                  className="flex w-full items-center gap-2 rounded-md border bg-background p-2.5 text-left hover:bg-muted/50"
-                  onClick={() => navigate(`/members/${c.person_id}`)}
-                >
-                  <Baby className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{c.child_name}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {c.has_household
-                        ? `In "${c.household_name}", which has no adult on it`
-                        : "On no family record at all"}
-                      {c.added_by ? ` · added by ${c.added_by}` : ""} ·{" "}
-                      {c.added_on}
-                    </p>
-                  </div>
-                </button>
-              ))}
-              {strandedChildren!.length > 8 && (
-                <p className="text-xs text-muted-foreground">
-                  and {strandedChildren!.length - 8} more.
+          <section className="overflow-hidden rounded-xl border border-[#FEDF89] bg-warn-bg">
+            <div className="flex gap-2.5 px-[18px] py-3.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
+              <div className="space-y-0.5">
+                <h2 className="font-semibold text-[#93370D]">
+                  {strandedChildren!.length}{" "}
+                  {strandedChildren!.length === 1 ? "child has" : "children have"} no adult on file
+                </h2>
+                <p className="text-[13px] text-warn">
+                  The check-in desk can only find them by typing the child's own name, checkout has
+                  nobody to offer, and no pickup code can be texted. Add a parent to their household,
+                  or move them to the household the parent is in.
                 </p>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+            </div>
+            {strandedChildren!.slice(0, 8).map((c) => (
+              <button
+                key={c.person_id}
+                className="flex w-full items-center gap-3 border-t border-[#FEDF89] bg-[#FFFCF5] px-[18px] py-2.5 text-left transition-colors hover:bg-white"
+                onClick={() => navigate(`/members/${c.person_id}`)}
+              >
+                <Baby className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-foreground">{c.child_name}</span>
+                  <span className="block truncate text-xs text-[#93370D]">
+                    {c.has_household
+                      ? `In "${c.household_name}", which has no adult on it`
+                      : "On no household record at all"}
+                    {c.added_by ? ` · added by ${c.added_by}` : ""} · {c.added_on}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+              </button>
+            ))}
+            {strandedChildren!.length > 8 && (
+              <p className="border-t border-[#FEDF89] px-[18px] py-2.5 text-xs text-[#93370D]">
+                and {strandedChildren!.length - 8} more.
+              </p>
+            )}
+          </section>
         )}
 
         {isLoading ? (
@@ -193,9 +181,9 @@ export default function HouseholdsPage() {
           <Card>
             <CardContent className="py-12 text-center space-y-2">
               <Home className="h-10 w-10 mx-auto text-muted-foreground" />
-              <p className="font-medium">No families yet</p>
+              <p className="font-semibold">No households yet</p>
               <p className="text-sm text-muted-foreground">
-                Registering a family creates one. Importing a spreadsheet with a
+                Registering a household creates one. Importing a spreadsheet with a
                 family column creates them too.
               </p>
             </CardContent>
@@ -242,7 +230,7 @@ function FamiliesError({
     <Card className="border-destructive/30 bg-destructive/5">
       <CardContent className="py-10 text-center space-y-3">
         <AlertTriangle className="h-9 w-9 mx-auto text-destructive" />
-        <p className="font-medium">Could not load families</p>
+        <p className="font-semibold">Could not load households</p>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
           {denied
             ? "Your account can read the member directory but is not permitted to list households. Ask an administrator for the Members viewer grant."
@@ -296,7 +284,7 @@ function HouseholdSheet({
       <Sheet open={!!householdId} onOpenChange={(o) => !o && onClose()}>
         <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>{data?.name ?? "Family"}</SheetTitle>
+            <SheetTitle>{householdLabel(adults.map((m) => m.preferred_name || m.first_name), data?.name)}</SheetTitle>
             <SheetDescription>
               {[data?.address_line1, data?.city, data?.state]
                 .filter(Boolean)
@@ -316,7 +304,7 @@ function HouseholdSheet({
                 </p>
                 {adults.length === 0 && (
                   <p className="text-sm text-muted-foreground">
-                    No adults in this family. Nobody can be authorised to
+                    No adults in this household. Nobody can be authorised to
                     collect a child here.
                   </p>
                 )}
@@ -393,7 +381,7 @@ function HouseholdSheet({
                 {children.length === 0 && (
                   <p className="text-sm text-muted-foreground">
                     No children on file. A child has to be here before they can
-                    be checked in to Kids Ministry.
+                    be checked in to Children Ministry.
                   </p>
                 )}
                 {children.map((m) => (
@@ -497,7 +485,7 @@ function AddChildDialog({
         <DialogHeader>
           <DialogTitle>Add a child</DialogTitle>
           <DialogDescription>
-            They get their own member record, and every adult in this family is
+            They get their own member record, and every adult in this household is
             automatically made a parent and authorised to collect them.
           </DialogDescription>
         </DialogHeader>
@@ -507,13 +495,13 @@ function AddChildDialog({
             <div className="rounded-md border border-amber-400 bg-amber-50 p-3 space-y-1">
               <p className="text-sm font-medium flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
-                This family has no adult on it
+                This household has no adult on it
               </p>
               <p className="text-xs text-muted-foreground">
                 A child added here gets no parent and nobody authorised to
                 collect them, so the check-in desk will only find them by their
                 own name and checkout will have nobody to offer. Add the parent
-                to this family first — or check whether the family already
+                to this household first — or check whether the household already
                 exists under the parent's name.
               </p>
             </div>
@@ -708,7 +696,7 @@ function AddChildDialog({
                       }
                     : {}),
                 });
-                toast.success(`${form.first_name} added to the family`);
+                toast.success(`${form.first_name} added to the household`);
                 reset();
                 onClose();
                 onAdded();
@@ -731,4 +719,17 @@ function AddChildDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * A household is named by its parents ("Selam & Dawit's household"), never
+ * "the X family": given name + father's name means nobody shares a surname.
+ * Falls back to the record's own name, then to plain "Household".
+ */
+function householdLabel(adultNames: string[], recordName: string | null | undefined): string {
+  const names = adultNames.filter(Boolean);
+  if (names.length === 1) return `${names[0]}'s household`;
+  if (names.length === 2) return `${names[0]} & ${names[1]}'s household`;
+  if (names.length > 2) return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}'s household`;
+  return recordName || "Household";
 }

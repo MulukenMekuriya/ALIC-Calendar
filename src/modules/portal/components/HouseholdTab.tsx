@@ -44,6 +44,7 @@ import { Home, MapPin, Pencil, Phone, UserPlus } from "lucide-react";
 import { useMyHouseholdDetail } from "../hooks";
 import { HouseholdDialog } from "./HouseholdDialog";
 import { ChildDialog } from "./ChildDialog";
+import { householdLabel } from "../utils/householdLabel";
 import type { HouseholdMemberRow } from "../types";
 
 interface HouseholdTabProps {
@@ -74,6 +75,14 @@ export function HouseholdTab({ household, organizationId, enabled = true }: Hous
    */
   const editable = details?.find((h) => h.i_can_edit);
 
+  // Named by its adults, never "the X family". The roster spans every
+  // household the member is in, so with more than one there are no names to
+  // tell them apart by and each is just "Household".
+  const title =
+    (details?.length ?? 0) === 1
+      ? householdLabel((household ?? []).filter((m) => !m.is_child).map((m) => m.display_name))
+      : "Household";
+
   return (
     <div className="space-y-4">
       {(details ?? []).map((detail) => {
@@ -92,7 +101,7 @@ export function HouseholdTab({ household, organizationId, enabled = true }: Hous
               <div className="min-w-0">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Home className="h-4 w-4" />
-                  {detail.name}
+                  {title}
                 </CardTitle>
                 <CardDescription>
                   The address the church writes to and the number it rings. To
@@ -161,7 +170,7 @@ export function HouseholdTab({ household, organizationId, enabled = true }: Hous
               that right.
             </p>
           ) : (
-            <Table>
+            <Table className="stack-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -172,24 +181,26 @@ export function HouseholdTab({ household, organizationId, enabled = true }: Hous
               <TableBody>
                 {household!.map((person) => (
                   <TableRow key={person.person_id}>
-                    <TableCell>
+                    <TableCell data-label="Name">
                       <span className="font-medium">{person.display_name}</span>
-                      {person.is_me && <Badge className="ml-2">you</Badge>}
+                      {person.is_me && <Badge variant="info" className="ml-2">you</Badge>}
                       {person.is_child && (
-                        <Badge variant="secondary" className="ml-2">
+                        <Badge variant="neu" className="ml-2">
                           child
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="capitalize">
-                      {person.household_role ?? "—"}
-                      {person.is_primary_contact && (
-                        <span className="block text-xs text-muted-foreground">
-                          primary contact
-                        </span>
-                      )}
+                    <TableCell data-label="Role" className="capitalize">
+                      <span>
+                        {person.household_role ?? "—"}
+                        {person.is_primary_contact && (
+                          <span className="block text-xs text-muted-foreground">
+                            primary contact
+                          </span>
+                        )}
+                      </span>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell data-label="Contact" className="text-sm text-muted-foreground">
                       {person.phone ?? person.email ?? "—"}
                     </TableCell>
                   </TableRow>

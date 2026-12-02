@@ -323,9 +323,9 @@ export function ConsentSheet({
                   </SelectContent>
                 </Select>
                 {signers.length === 0 && (
-                  <p className="text-xs text-amber-700 dark:text-amber-500">
+                  <p className="text-xs text-warn">
                     We have no parent or guardian on file for this family, so the form
-                    cannot be signed yet. Please see a Kids Ministry leader.
+                    cannot be signed yet. Please see a Children Ministry leader.
                   </p>
                 )}
               </div>
@@ -364,7 +364,7 @@ export function ConsentSheet({
                  * without one. Amber and specific, not a grey footnote: this
                  * is the one moment the address can still be captured.
                  */
-                <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs dark:border-amber-800 dark:bg-amber-950/40">
+                <div className="rounded-lg border border-[#FEDF89] bg-[#FFFCF5] p-3 text-xs text-[#93370D]">
                   <p className="font-medium">
                     We have no email address for this family
                   </p>
@@ -377,7 +377,7 @@ export function ConsentSheet({
               )}
 
               {unanswered.length > 0 && (
-                <p className="text-xs text-amber-700 dark:text-amber-500">
+                <p className="text-xs text-warn">
                   Still to answer: {unanswered.map((u) => u.heading).join("; ")}
                 </p>
               )}

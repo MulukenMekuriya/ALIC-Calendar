@@ -7,13 +7,7 @@
  */
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import {
   Table,
   TableBody,
@@ -115,10 +109,10 @@ export function BatchesTab({ organizationId, canWrite, onViewBatch }: BatchesTab
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Counting batches</h2>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[720px]">
+          <h2 className="sr-only">Counting batches</h2>
+          <p className="page-sub">
             Open one per counting session or per processor payout, enter the
             gifts, then post it to freeze the amounts.
           </p>
@@ -131,7 +125,7 @@ export function BatchesTab({ organizationId, canWrite, onViewBatch }: BatchesTab
         )}
       </div>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -143,12 +137,13 @@ export function BatchesTab({ organizationId, canWrite, onViewBatch }: BatchesTab
               No batches yet.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="overflow-x-auto max-md:p-3">
+              <Table className="stack-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Batch</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Gifts</TableHead>
                     <TableHead className="text-right">Counted</TableHead>
                     <TableHead className="text-right">Entered</TableHead>
                     <TableHead className="text-right">Variance</TableHead>
@@ -158,65 +153,89 @@ export function BatchesTab({ organizationId, canWrite, onViewBatch }: BatchesTab
                 </TableHeader>
                 <TableBody>
                   {batches!.map((batch) => (
-                    <TableRow key={batch.id}>
-                      <TableCell>
+                    <TableRow
+                      key={batch.id}
+                      className={batch.status === "open" ? "bg-tint/40" : undefined}
+                    >
+                      <TableCell data-label="Batch">
                         <button
                           className="text-left hover:underline"
                           onClick={() => onViewBatch(batch.id)}
                         >
-                          <span className="block font-medium">{batch.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {SOURCE_LABELS[batch.source] ?? batch.source} ·{" "}
-                            {batch.gift_count} gift{batch.gift_count === 1 ? "" : "s"}
+                          <span className="block font-semibold text-foreground">{batch.name}</span>
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {SOURCE_LABELS[batch.source] ?? batch.source}
                             {batch.unmatched_count > 0 && ` · ${batch.unmatched_count} unmatched`}
                           </span>
                         </button>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap">{batch.received_on}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
+                      <TableCell data-label="Date" className="whitespace-nowrap">
+                        {batch.received_on}
+                      </TableCell>
+                      <TableCell data-label="Gifts" className="text-right tabular-nums">
+                        {batch.gift_count}
+                      </TableCell>
+                      <TableCell data-label="Counted" className="text-right whitespace-nowrap tabular-nums">
                         {batch.expected_total_cents === null ? (
                           <span className="text-muted-foreground">not counted</span>
                         ) : (
                           formatMoney(batch.expected_total_cents)
                         )}
                       </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
+                      <TableCell
+                        data-label="Entered"
+                        className="text-right font-semibold text-foreground whitespace-nowrap tabular-nums"
+                      >
                         {formatMoney(batch.entered_total_cents)}
                       </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
+                      <TableCell data-label="Variance" className="text-right whitespace-nowrap tabular-nums">
                         {batch.variance_cents === null ? (
                           <span className="text-muted-foreground">—</span>
                         ) : batch.variance_cents === 0 ? (
-                          <span className="inline-flex items-center text-emerald-600">
+                          <span className="inline-flex items-center font-medium text-ok">
                             <Check className="h-3.5 w-3.5 mr-1" />
                             balanced
                           </span>
                         ) : (
-                          <span className="inline-flex items-center font-medium text-destructive">
+                          <span className="inline-flex items-center font-semibold text-bad">
                             <AlertTriangle className="h-3.5 w-3.5 mr-1" />
                             {batch.variance_cents > 0 ? "+" : ""}
                             {formatMoney(batch.variance_cents)}
                           </span>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         {batch.status === "posted" ? (
-                          <Badge variant="secondary" className="whitespace-nowrap">
+                          <Badge variant="ok" className="whitespace-nowrap">
                             <Lock className="h-3 w-3 mr-1" />
-                            posted
+                            Posted
                           </Badge>
                         ) : (
-                          <Badge variant="outline">open</Badge>
+                          <Badge variant="warn">Open</Badge>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell
+                        data-label=""
+                        className={
+                          (canWrite && batch.status === "open") ||
+                          (batch.status === "posted" && batch.posted_by_name)
+                            ? undefined
+                            : "max-md:hidden"
+                        }
+                      >
                         {canWrite && batch.status === "open" && (
-                          <div className="flex gap-1.5">
-                            <Button variant="outline" size="sm" onClick={() => setAddingTo(batch)}>
+                          <div className="flex justify-end gap-1.5 max-md:w-full max-md:pt-1 md:justify-start">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="max-md:flex-1"
+                              onClick={() => setAddingTo(batch)}
+                            >
                               Add gift
                             </Button>
                             <Button
                               size="sm"
+                              className="max-md:flex-1"
                               onClick={() => post(batch)}
                               disabled={postBatch.isPending || batch.gift_count === 0}
                             >

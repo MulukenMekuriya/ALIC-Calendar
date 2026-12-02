@@ -103,7 +103,7 @@ export function PickupPermissionsCard({
   return (
     <>
       <Card className={restricted.length > 0 ? "border-destructive" : undefined}>
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 border-b border-row-border px-[18px] py-3.5">
           <CardTitle className="text-base flex items-center gap-2">
             <ShieldCheck className="h-4 w-4" />
             Pick-up
@@ -114,7 +114,7 @@ export function PickupPermissionsCard({
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-5 px-[18px] py-3.5">
           {nameOnly.length > 0 && (
             <Alert>
               <Info className="h-4 w-4" />

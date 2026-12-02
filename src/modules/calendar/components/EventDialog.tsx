@@ -927,18 +927,19 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
   const approvedEvents = eventsForDate.filter((e) => e.status === "approved");
   const draftEvents = eventsForDate.filter((e) => e.status === "draft");
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      draft: "bg-gray-500",
-      pending_review: "bg-amber-500",
-      approved: "bg-green-500",
-      rejected: "bg-red-500",
-      published: "bg-blue-500",
+  const getStatusVariant = (status: string) => {
+    const variants: Record<string, "neu" | "warn" | "ok" | "bad" | "info"> = {
+      draft: "neu",
+      pending_review: "warn",
+      approved: "ok",
+      rejected: "bad",
+      published: "info",
     };
-    return colors[status] || "bg-gray-500";
+    return variants[status] || "neu";
   };
 
   const getStatusLabel = (status: string) => {
+    if (status === "pending_review") return "Pending";
     return status.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
@@ -949,8 +950,8 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
       <div
         onClick={() => onEventSelect && onEventSelect(evt.id)}
         className={cn(
-          "p-3 rounded-lg border-l-4 cursor-pointer hover:bg-accent transition-colors group",
-          "bg-background shadow-sm hover:shadow-md"
+          "p-3 rounded-[10px] border border-border border-l-4 cursor-pointer transition-colors group",
+          "bg-card shadow-xs hover:bg-tint/40"
         )}
         style={{
           borderLeftColor: evt.room?.color || "#888",
@@ -962,10 +963,8 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
               {evt.title}
             </h4>
             <Badge
-              className={cn(
-                "text-[9px] h-auto py-0.5 px-1.5 text-white shrink-0",
-                getStatusColor(evt.status)
-              )}
+              variant={getStatusVariant(evt.status)}
+              className="h-auto shrink-0 px-1.5 py-0 text-[10px]"
             >
               {getStatusLabel(evt.status)}
             </Badge>
@@ -1042,12 +1041,12 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
           {/* Left side - Event Form */}
           <div className="flex flex-col h-full max-h-[calc(90vh-2rem)]">
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 text-white">
-              <DialogTitle className="text-xl font-semibold">
-                {eventId ? "Edit Event" : "Create Event"}
+            <div className="border-b border-row-border px-6 py-5 pr-12">
+              <DialogTitle className="text-lg font-bold text-foreground">
+                {eventId ? "Edit event" : "Create event"}
               </DialogTitle>
-              <div className="flex items-center gap-2 mt-2 text-blue-100 text-sm">
-                <Calendar className="h-4 w-4" />
+              <div className="mt-1 flex items-center gap-2 text-[13px] text-text-secondary">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
                 <span>{filterDate ? format(filterDate, "EEEE, MMMM d, yyyy") : "Select a date"}</span>
               </div>
             </div>
@@ -1057,16 +1056,16 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
 
             <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
               <ScrollArea className="flex-1">
-                <div className="p-6 space-y-5">
+                <div className="space-y-4 px-6 py-5">
                 {validationError && (
-                  <Alert variant="destructive" className="rounded-xl">
+                  <Alert variant="destructive" className="rounded-[10px]">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>{validationError}</AlertDescription>
                   </Alert>
                 )}
 
                 {roomConflict.hasConflict && (
-                  <Alert variant="destructive" className="rounded-xl">
+                  <Alert variant="destructive" className="rounded-[10px]">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
                       This room is already booked for "{roomConflict.conflictingEvent?.title}"
@@ -1079,18 +1078,18 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                 )}
 
                 {!isAdmin && !eventId && (
-                  <Alert className="rounded-xl bg-blue-50 border-blue-200">
-                    <Info className="h-4 w-4 text-blue-600" />
-                    <AlertDescription className="text-blue-800">
+                  <Alert className="rounded-[10px] border-tint-border bg-tint">
+                    <Info className="h-4 w-4 text-primary" />
+                    <AlertDescription className="text-[hsl(var(--primary-hover))]">
                       Your event will be automatically submitted for admin review after creation.
                     </AlertDescription>
                   </Alert>
                 )}
 
                 {!isAdmin && event && (event.status === 'draft' || event.status === 'pending_review') && (
-                  <Alert className="rounded-xl bg-blue-50 border-blue-200">
-                    <Info className="h-4 w-4 text-blue-600" />
-                    <AlertDescription className="text-blue-800">
+                  <Alert className="rounded-[10px] border-tint-border bg-tint">
+                    <Info className="h-4 w-4 text-primary" />
+                    <AlertDescription className="text-[hsl(var(--primary-hover))]">
                       Any changes will be automatically submitted for admin review.
                     </AlertDescription>
                   </Alert>
@@ -1098,7 +1097,7 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
 
                 {/* Title */}
                 <div className="space-y-2">
-                  <Label htmlFor="title" className="text-sm font-medium text-slate-700">Title</Label>
+                  <Label htmlFor="title" className="text-[13px] font-semibold text-body">Title *</Label>
                   <Input
                     id="title"
                     value={formData.title}
@@ -1107,13 +1106,12 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                     maxLength={200}
                     required
                     placeholder="Enter event title..."
-                    className="h-11 border-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 rounded-xl"
                   />
                 </div>
 
                 {/* Description */}
                 <div className="space-y-2">
-                  <Label htmlFor="description" className="text-sm font-medium text-slate-700">Description</Label>
+                  <Label htmlFor="description" className="text-[13px] font-semibold text-body">Description</Label>
                   <Textarea
                     id="description"
                     value={formData.description}
@@ -1121,19 +1119,20 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                     disabled={!canEdit || loading}
                     maxLength={1000}
                     placeholder="Add a description..."
-                    className="min-h-[80px] resize-none border-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 rounded-xl"
+                    className="min-h-[80px] resize-none rounded-lg"
                   />
                 </div>
 
-                {/* Room Selection */}
-                <div className="space-y-2">
-                  <Label htmlFor="room" className="text-sm font-medium text-slate-700">Room</Label>
+                {/* Room + times */}
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="room" className="text-[13px] font-semibold text-body">Room *</Label>
                   <Select
                     value={formData.room_id}
                     onValueChange={(value) => setFormData({ ...formData, room_id: value })}
                     disabled={!canEdit || loading}
                   >
-                    <SelectTrigger className="h-11 border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
+                    <SelectTrigger id="room" className="h-10 rounded-lg">
                       <SelectValue placeholder="Select a room" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1146,11 +1145,8 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                   </Select>
                 </div>
 
-                {/* Time Section */}
-                <div className="bg-gradient-to-br from-slate-50 to-gray-100 rounded-2xl p-5 border border-slate-200/60">
-                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="starts_at" className="text-sm font-medium text-slate-600">Start Time</Label>
+                      <Label htmlFor="starts_at" className="text-[13px] font-semibold text-body">Starts *</Label>
                       <Input
                         id="starts_at"
                         type="datetime-local"
@@ -1158,13 +1154,12 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                         onChange={(e) => handleStartTimeChange(e.target.value)}
                         disabled={!canEdit || loading}
                         required
-                        className="h-11 bg-white border-slate-200 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="ends_at" className={cn("text-sm font-medium", validationError ? "text-destructive" : "text-slate-600")}>
-                        End Time
+                      <Label htmlFor="ends_at" className={cn("text-[13px] font-semibold", validationError ? "text-destructive" : "text-body")}>
+                        Ends *
                       </Label>
                       <Input
                         id="ends_at"
@@ -1172,14 +1167,10 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                         value={formData.ends_at}
                         onChange={(e) => setFormData({ ...formData, ends_at: e.target.value })}
                         disabled={!canEdit || loading}
-                        className={cn(
-                          "h-11 bg-white border-slate-200 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400",
-                          validationError && "border-destructive"
-                        )}
+                        className={cn(validationError && "border-destructive")}
                         required
                       />
                     </div>
-                  </div>
                 </div>
 
                 {/* Recurrence Selector */}
@@ -1192,13 +1183,13 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
               </ScrollArea>
 
               {/* Fixed Action Buttons Footer */}
-              <div className="flex-shrink-0 border-t bg-slate-50 px-6 py-4 space-y-3">
+              <div className="flex-shrink-0 space-y-3 border-t border-row-border px-6 py-4">
                 {canEdit && (
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <Button
                       type="button"
                       variant="outline"
-                      className="flex-1"
+                      className="flex-1 sm:flex-none"
                       onClick={() => onOpenChange(false)}
                       disabled={loading}
                     >
@@ -1207,8 +1198,8 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                     {eventId && event && (isAdmin || event.created_by === user?.id) && (
                       <Button
                         type="button"
-                        variant="destructive"
-                        className="flex-1"
+                        variant="outline"
+                        className="flex-1 text-bad hover:bg-bad-bg hover:text-bad sm:flex-none"
                         onClick={handleDelete}
                         disabled={loading}
                       >
@@ -1217,37 +1208,37 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                     )}
                     <Button
                       type="submit"
-                      className="flex-1 bg-blue-600 hover:bg-blue-700"
+                      className="flex-1 sm:flex-none"
                       disabled={loading || !!validationError || roomConflict.hasConflict}
                     >
                       {eventId
                         ? (!isAdmin && event && (event.status === 'draft' || event.status === 'pending_review')
-                            ? "Update & Submit"
+                            ? "Update & submit"
                             : "Update")
-                        : (!isAdmin ? "Create & Submit" : "Create")
+                        : (!isAdmin ? "Create & submit" : "Create")
                       }
                     </Button>
                   </div>
                 )}
 
                 {isAdmin && event && event.status === "pending_review" && (
-                  <div className="flex gap-3">
+                  <div className="flex gap-2 sm:justify-end">
                     <Button
                       type="button"
-                      className="flex-1 bg-green-600 hover:bg-green-700"
-                      onClick={() => handleStatusChange("approved")}
-                      disabled={loading}
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      className="flex-1"
+                      variant="outline"
+                      className="flex-1 sm:flex-none"
                       onClick={() => setRejectionDialogOpen(true)}
                       disabled={loading}
                     >
                       Reject
+                    </Button>
+                    <Button
+                      type="button"
+                      className="flex-1 bg-ok hover:bg-ok/90 sm:flex-none"
+                      onClick={() => handleStatusChange("approved")}
+                      disabled={loading}
+                    >
+                      Approve
                     </Button>
                   </div>
                 )}
@@ -1255,11 +1246,11 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
                 {isAdmin && event && event.status === "approved" && (
                   <Button
                     type="button"
-                    className="w-full bg-blue-600 hover:bg-blue-700"
+                    className="w-full"
                     onClick={() => handleStatusChange("published")}
                     disabled={loading}
                   >
-                    Publish Event
+                    Publish event
                   </Button>
                 )}
               </div>
@@ -1267,10 +1258,10 @@ const EventDialog = ({ open, onOpenChange, eventId, initialDate, onSuccess, allE
           </div>
 
           {/* Right side - Event Sidebar */}
-          <div className="hidden lg:flex lg:flex-col border-l bg-slate-50/50">
-            <div className="p-5 border-b bg-white">
-              <h3 className="text-lg font-semibold text-slate-800">Events</h3>
-              <p className="text-sm text-slate-500 mt-1">
+          <div className="hidden border-l border-row-border bg-page lg:flex lg:flex-col">
+            <div className="border-b border-row-border bg-card px-5 py-5">
+              <h3 className="text-base font-semibold text-foreground">Events that day</h3>
+              <p className="mt-1 text-[13px] text-text-secondary">
                 {format(filterDate, "MMMM d, yyyy")}
               </p>
             </div>

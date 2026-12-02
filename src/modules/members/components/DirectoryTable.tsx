@@ -189,7 +189,7 @@ export function DirectoryTable({
     const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
     return (
       <TableHead
-        className={className}
+        className={cn("whitespace-nowrap", className)}
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
       >
         <button
@@ -205,22 +205,22 @@ export function DirectoryTable({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="overflow-hidden rounded-xl border bg-card shadow-xs max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none">
       {/* Filters ------------------------------------------------------- */}
-      <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap items-center gap-2 border-b border-row-border px-4 py-3 max-md:border-0 max-md:px-0 max-md:pt-0">
+        <div className="relative min-w-0 flex-[1_1_300px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Search by name, family, email or phone"
+            placeholder="Search by name, household, email or phone"
             value={filters.search}
             onChange={(e) => set({ search: e.target.value })}
             aria-label="Search the directory"
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:flex-wrap md:items-center">
           <Select value={filters.status} onValueChange={(v) => set({ status: v })}>
-            <SelectTrigger className="sm:w-44" aria-label="Membership status">
+            <SelectTrigger className="md:w-40" aria-label="Membership status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -235,7 +235,7 @@ export function DirectoryTable({
             </SelectContent>
           </Select>
           <Select value={filters.type} onValueChange={(v) => set({ type: v as DirectoryFilters["type"] })}>
-            <SelectTrigger className="sm:w-36" aria-label="Adults or children">
+            <SelectTrigger className="md:w-32" aria-label="Adults or children">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -248,7 +248,7 @@ export function DirectoryTable({
             value={filters.attention}
             onValueChange={(v) => set({ attention: v as DirectoryFilters["attention"] })}
           >
-            <SelectTrigger className="col-span-2 sm:w-56" aria-label="Needs attention">
+            <SelectTrigger className="col-span-2 md:w-56" aria-label="Needs attention">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -261,18 +261,18 @@ export function DirectoryTable({
               ))}
             </SelectContent>
           </Select>
-          <div className="col-span-2 flex items-center justify-between gap-2 sm:justify-start">
+          <div className="col-span-2 flex items-center justify-between gap-3 md:justify-start">
             <div className="flex items-center gap-2 px-1">
               <Checkbox
                 id="include-inactive"
                 checked={filters.includeInactive}
                 onCheckedChange={(v) => set({ includeInactive: v === true })}
               />
-              <Label htmlFor="include-inactive" className="whitespace-nowrap text-sm font-normal">
+              <Label htmlFor="include-inactive" className="whitespace-nowrap text-sm font-normal text-body">
                 Include inactive
               </Label>
             </div>
-            <Button variant="outline" size="sm" onClick={exportRows} disabled={shown.length === 0}>
+            <Button variant="outline" onClick={exportRows} disabled={shown.length === 0}>
               <Download className="h-4 w-4" />
               Export
             </Button>
@@ -281,15 +281,24 @@ export function DirectoryTable({
       </div>
 
       {/* What is showing, and what is ticked ------------------------------- */}
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="text-muted-foreground">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-row-border px-4 py-2 text-[13px] max-md:border-0 max-md:px-0">
+        <span className="flex items-center gap-2 text-text-secondary">
+          {/* Phones hide the table header, so its "select the page" box is here. */}
+          {canWrite && !isLoading && shown.length > 0 && (
+            <Checkbox
+              className="md:hidden"
+              checked={pageAllSelected}
+              onCheckedChange={togglePage}
+              aria-label="Select this page"
+            />
+          )}
           {isLoading ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading the directory…
             </span>
           ) : (
-            <>
-              <span className="font-medium text-foreground">{shown.length.toLocaleString("en-US")}</span>{" "}
+            <span>
+              <span className="font-semibold text-foreground">{shown.length.toLocaleString("en-US")}</span>{" "}
               {shown.length === 1 ? "person" : "people"}
               {filtered && (
                 <Button
@@ -301,12 +310,14 @@ export function DirectoryTable({
                   Clear filters
                 </Button>
               )}
-            </>
+            </span>
           )}
         </span>
         {canWrite && selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/50 px-2 py-1">
-            <span className="px-1 font-medium">{selected.size.toLocaleString("en-US")} selected</span>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-tint-border bg-tint px-2 py-1">
+            <span className="px-1 font-semibold text-[hsl(var(--primary-hover))]">
+              {selected.size.toLocaleString("en-US")} selected
+            </span>
             {pageAllSelected && !allShownSelected && (
               <Button
                 variant="link"
@@ -330,108 +341,107 @@ export function DirectoryTable({
 
       {/* The table --------------------------------------------------------- */}
       {!isLoading && shown.length === 0 ? (
-        <div className="rounded-md border py-16 text-center">
+        <div className="py-16 text-center max-md:rounded-xl max-md:border max-md:bg-card">
           <UserRound className="mx-auto h-10 w-10 text-muted-foreground/50" />
           <p className="mt-3 text-sm text-muted-foreground">Nobody matches these filters.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
+        <Table className="stack-table md:min-w-[900px]">
+          <TableHeader>
+            <TableRow>
+              {canWrite && (
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={pageAllSelected}
+                    onCheckedChange={togglePage}
+                    aria-label="Select everyone on this page"
+                  />
+                </TableHead>
+              )}
+              {sortHead("name", "Name", "min-w-[14rem]")}
+              {sortHead("status", "Membership")}
+              {sortHead("family", "Household")}
+              <TableHead>Phone</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead className="whitespace-nowrap">Age / grade</TableHead>
+              {sortHead("added", "Added")}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pageRows.map((p) => (
+              <TableRow
+                key={p.id}
+                className={cn("cursor-pointer", selected.has(p.id) && "bg-tint/60")}
+                onClick={() => navigate(`/members/${p.id}`)}
+              >
                 {canWrite && (
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={pageAllSelected}
-                      onCheckedChange={togglePage}
-                      aria-label="Select everyone on this page"
-                    />
-                  </TableHead>
-                )}
-                {sortHead("name", "Name", "min-w-[14rem]")}
-                {sortHead("status", "Membership")}
-                {sortHead("family", "Family", "hidden md:table-cell")}
-                <TableHead className="hidden lg:table-cell">Phone</TableHead>
-                <TableHead className="hidden xl:table-cell">Email</TableHead>
-                <TableHead className="hidden sm:table-cell">Age / grade</TableHead>
-                {sortHead("added", "Added", "hidden 2xl:table-cell")}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pageRows.map((p) => (
-                <TableRow
-                  key={p.id}
-                  className={cn("cursor-pointer", selected.has(p.id) && "bg-primary/5")}
-                  onClick={() => navigate(`/members/${p.id}`)}
-                >
-                  {canWrite && (
-                    <TableCell onClick={(e) => e.stopPropagation()}>
+                  <TableCell data-label="" onClick={(e) => e.stopPropagation()}>
+                    {/* Wrapped so the phone card layout keeps the checkbox
+                        (stack-table hides a cell whose direct child is one):
+                        bulk select must work on phones too, as on main. */}
+                    <span className="flex">
                       <Checkbox
                         checked={selected.has(p.id)}
                         onCheckedChange={() => toggle(p.id)}
                         aria-label={`Select ${personName(p)}`}
                       />
-                    </TableCell>
-                  )}
-                  <TableCell>
-                    <span className="flex items-center gap-2.5">
-                      <PersonAvatar url={primaryPhotoUrl(photos, p.id)} name={personName(p)} size="sm" />
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 font-medium">
-                          {personName(p)}
-                          {p.is_child && <Baby className="h-3.5 w-3.5 text-muted-foreground" aria-label="Child" />}
-                          {!p.is_active && (
-                            <span className="rounded bg-muted px-1.5 text-[11px] font-normal text-muted-foreground">
-                              Inactive
-                            </span>
-                          )}
-                          {duplicates.has(p.id) && (
-                            <span className="rounded bg-amber-100 px-1.5 text-[11px] font-normal text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                              Possible duplicate
-                            </span>
-                          )}
-                        </span>
-                        {/* On narrow screens the family moves under the name. */}
-                        {p.household_name && (
-                          <span className="block text-xs text-muted-foreground md:hidden">{p.household_name}</span>
+                    </span>
+                  </TableCell>
+                )}
+                <TableCell data-label="Name" className="stack-title">
+                  <span className="flex items-center gap-2.5">
+                    <PersonAvatar url={primaryPhotoUrl(photos, p.id)} name={personName(p)} size="sm" />
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
+                        {personName(p)}
+                        {p.is_child && <Baby className="h-3.5 w-3.5 text-muted-foreground" aria-label="Child" />}
+                        {!p.is_active && (
+                          <span className="rounded-full bg-muted px-2 text-[11px] font-semibold text-text-secondary">
+                            Inactive
+                          </span>
+                        )}
+                        {duplicates.has(p.id) && (
+                          <span className="rounded-full bg-warn-bg px-2 text-[11px] font-semibold text-warn">
+                            Possible duplicate
+                          </span>
                         )}
                       </span>
                     </span>
-                  </TableCell>
-                  <TableCell>
-                    {/* A child rarely has a status of their own; their family's
-                        is what counts, so a blank is not a gap to flag. */}
-                    {p.is_child && !p.membership_code ? (
-                      <span className="text-muted-foreground">—</span>
-                    ) : (
-                      <StatusBadge code={p.membership_code} name={p.membership_name} />
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {p.household_name ?? <span className="italic">No family</span>}
-                  </TableCell>
-                  <TableCell className="hidden whitespace-nowrap tabular-nums text-muted-foreground lg:table-cell">
-                    {formatPhone(p.phone) || "—"}
-                  </TableCell>
-                  <TableCell className="hidden max-w-[16rem] truncate text-muted-foreground xl:table-cell">
-                    {p.email ?? "—"}
-                  </TableCell>
-                  <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
-                    {ageOrGrade(p) || "—"}
-                  </TableCell>
-                  <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">
-                    {added(p.created_at)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  </span>
+                </TableCell>
+                <TableCell data-label="Membership">
+                  {/* A child rarely has a status of their own; their family's
+                      is what counts, so a blank is not a gap to flag. */}
+                  {p.is_child && !p.membership_code ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <StatusBadge code={p.membership_code} name={p.membership_name} />
+                  )}
+                </TableCell>
+                <TableCell data-label="Household">
+                  {p.household_name ?? <span className="italic text-muted-foreground">No household</span>}
+                </TableCell>
+                <TableCell data-label="Phone" className="whitespace-nowrap tabular-nums">
+                  {formatPhone(p.phone) || "—"}
+                </TableCell>
+                <TableCell data-label="Email" className="max-w-[16rem] truncate text-text-secondary">
+                  {p.email ?? "—"}
+                </TableCell>
+                <TableCell data-label="Age / grade" className="whitespace-nowrap">
+                  {ageOrGrade(p) || "—"}
+                </TableCell>
+                <TableCell data-label="Added" className="whitespace-nowrap text-muted-foreground">
+                  {added(p.created_at)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
 
       {/* Pages ------------------------------------------------------------- */}
       {shown.length > 0 && (
-        <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 px-4 py-3 text-[13px] text-text-secondary sm:flex-row sm:items-center sm:justify-between max-md:px-0">
           <div className="flex items-center gap-2">
             <span>Rows</span>
             <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
@@ -464,7 +474,6 @@ export function DirectoryTable({
           </div>
         </div>
       )}
-
       <BulkStatusDialog
         open={bulkOpen}
         onOpenChange={setBulkOpen}
@@ -557,7 +566,7 @@ function BulkStatusDialog({
               {children > 0 && (
                 <li className="text-muted-foreground">
                   {children.toLocaleString("en-US")} {children === 1 ? "is a child" : "are children"}; children
-                  usually take their family&rsquo;s status
+                  usually take their household&rsquo;s status
                 </li>
               )}
             </ul>

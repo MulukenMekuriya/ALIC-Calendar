@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Card } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
@@ -11,10 +11,12 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useToast } from "@/shared/hooks/use-toast";
-import { UserPlus, Shield, UserCog, Pencil, Trash2 } from "lucide-react";
+import { UserPlus, Shield, Pencil, Trash2 } from "lucide-react";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
 import { errorMessage } from "@/shared/lib/errorMessage";
 import { EVERYONE, filterRoster, holdsAJob, rankByRole } from "../utils/roster";
+import { useAuth } from "@/shared/contexts/AuthContext";
+import { ModuleGrantsPanel } from "@/modules/members/components/ModuleGrantsPanel";
 
 /**
  * Every public.app_role tier, most privileged first.
@@ -26,7 +28,7 @@ import { EVERYONE, filterRoster, holdsAJob, rankByRole } from "../utils/roster";
  * app_role is EXCLUSIVE — public.user_organizations has
  * UNIQUE(user_id, organization_id) — so picking one here replaces whatever the
  * person held in this branch. Anything additive (kids volunteer, members admin)
- * is a module grant instead, set from Members -> Manage access, and is not
+ * is a module grant instead, set from "Manage access" on this page, and is not
  * affected by anything on this screen.
  */
 const APP_ROLES = [
@@ -119,6 +121,26 @@ const MinistrySelect = ({
 const roleLabel = (role?: string | null) =>
   APP_ROLES.find((r) => r.value === role)?.label ?? "Member";
 
+/** Badge colour per tier, as in the design: admin red, board amber, staff blue, member grey. */
+const ROLE_BADGE: Record<string, "bad" | "warn" | "info" | "neu"> = {
+  admin: "bad",
+  board: "warn",
+  treasury: "info",
+  finance: "info",
+  contributor: "info",
+  member: "neu",
+};
+
+/** Up to two initials for the avatar dot. */
+const initials = (name?: string | null) =>
+  (name ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
 const RoleBadge = ({
   role,
   className,
@@ -126,7 +148,7 @@ const RoleBadge = ({
   role?: string | null;
   className?: string;
 }) => (
-  <Badge variant={role === "admin" ? "default" : "secondary"} className={className}>
+  <Badge variant={ROLE_BADGE[role ?? ""] ?? "neu"} className={className}>
     {role === "admin" && <Shield className="h-3 w-3 mr-1" />}
     {roleLabel(role)}
   </Badge>
@@ -135,6 +157,7 @@ const RoleBadge = ({
 const Users = () => {
   const { toast } = useToast();
   const { currentOrganization } = useOrganization();
+  const { isAdmin } = useAuth();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isEditUserOpen, setIsEditUserOpen] = useState(false);
   const [newUser, setNewUser] = useState({ email: "", password: "", full_name: "", ministry_name: "", role: "member" });
@@ -393,287 +416,257 @@ const Users = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">User Management</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage users and roles</p>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="page-sub max-w-[680px]">
+            Who can sign in to the church office and what their role lets them do.{" "}
+            <span className="font-medium text-body">
+              Users ({staff.length} staff
+              {members.length > 0 && ` \u00b7 ${members.length} ${members.length === 1 ? "member" : "members"}`})
+            </span>
+          </p>
+          <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
+            <DialogTrigger asChild>
+              <Button className="w-full sm:w-auto">
+                <UserPlus className="h-4 w-4" />
+                Add User
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add New User</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleAddUser} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="full_name">Full Name *</Label>
+                  <Input
+                    id="full_name"
+                    value={newUser.full_name}
+                    onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password *</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={newUser.password}
+                    onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                    required
+                    minLength={6}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ministry_name">Ministry</Label>
+                  <MinistrySelect
+                    id="ministry_name"
+                    value={newUser.ministry_name}
+                    ministries={ministries}
+                    onChange={(name) => setNewUser({ ...newUser, ministry_name: name })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="role">Role *</Label>
+                  <Select
+                    value={newUser.role}
+                    onValueChange={(value) => setNewUser({ ...newUser, role: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {APP_ROLES.map((r) => (
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="submit" className="w-full">Create User</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
 
-        <Card>
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-6">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                <UserCog className="h-4 w-4 sm:h-5 sm:w-5" />
-                Users ({staff.length} staff
-                {members.length > 0 && ` \u00b7 ${members.length} ${members.length === 1 ? "member" : "members"}`})
-              </CardTitle>
-              <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
-                <DialogTrigger asChild>
-                  <Button size="sm" className="w-full sm:w-auto">
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Add User
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New User</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleAddUser} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="full_name">Full Name *</Label>
-                      <Input
-                        id="full_name"
-                        value={newUser.full_name}
-                        onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email *</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={newUser.email}
-                        onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password">Password *</Label>
-                      <Input
-                        id="password"
-                        type="password"
-                        value={newUser.password}
-                        onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                        required
-                        minLength={6}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="ministry_name">Ministry</Label>
-                      <MinistrySelect
-                        id="ministry_name"
-                        value={newUser.ministry_name}
-                        ministries={ministries}
-                        onChange={(name) => setNewUser({ ...newUser, ministry_name: name })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="role">Role *</Label>
-                      <Select
-                        value={newUser.role}
-                        onValueChange={(value) => setNewUser({ ...newUser, role: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {APP_ROLES.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                              {r.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button type="submit" className="w-full">Create User</Button>
-                  </form>
-                </DialogContent>
-              </Dialog>
-
-              {/* Edit User Dialog */}
-              <Dialog open={isEditUserOpen} onOpenChange={setIsEditUserOpen}>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Edit User</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleEditUser} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_full_name">Full Name *</Label>
-                      <Input
-                        id="edit_full_name"
-                        value={editingUser?.full_name || ""}
-                        onChange={(e) => setEditingUser(editingUser ? { ...editingUser, full_name: e.target.value } : null)}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_email">Email (Read-only)</Label>
-                      <Input
-                        id="edit_email"
-                        type="email"
-                        value={editingUser?.email || ""}
-                        disabled
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_phone">Phone Number</Label>
-                      <Input
-                        id="edit_phone"
-                        value={editingUser?.phone_number || ""}
-                        onChange={(e) => setEditingUser(editingUser ? { ...editingUser, phone_number: e.target.value } : null)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_ministry">Ministry</Label>
-                      <MinistrySelect
-                        id="edit_ministry"
-                        value={editingUser?.ministry_name || ""}
-                        ministries={ministries}
-                        onChange={(name) => setEditingUser(editingUser ? { ...editingUser, ministry_name: name } : null)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_role">Role *</Label>
-                      <Select
-                        value={editingUser?.role || "contributor"}
-                        onValueChange={(value) => setEditingUser(editingUser ? { ...editingUser, role: value } : null)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {APP_ROLES.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                              {r.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button type="submit" className="w-full">Update User</Button>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row gap-2 mb-4">
+        <Dialog open={isEditUserOpen} onOpenChange={setIsEditUserOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit User</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleEditUser} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit_full_name">Full Name *</Label>
                 <Input
-                  placeholder="Search name, email or ministry"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="sm:max-w-xs"
+                  id="edit_full_name"
+                  value={editingUser?.full_name || ""}
+                  onChange={(e) => setEditingUser(editingUser ? { ...editingUser, full_name: e.target.value } : null)}
+                  required
                 />
               </div>
-              {usersError && (
-                <div className="text-sm text-destructive mb-4">
-                  Error loading users: {errorMessage(usersError, "Unknown error")}
-                </div>
-              )}
-              {visibleUsers.length === 0 ? (
-                <div className="text-center py-6 sm:py-8 text-sm sm:text-base text-muted-foreground">
-                  {usersError
-                    ? "Failed to load users."
-                    : search.trim()
-                      ? "Nobody matches that search."
-                      : members.length > 0
-                        ? "Nobody here has a role yet. Show members to find someone to promote."
-                        : "No users found. Add users using the 'Add User' button above."}
-                </div>
-              ) : (
-                <>
-                  {/* Mobile Card View */}
-                  <div className="md:hidden space-y-3">
-                    {visibleUsers.map((user) => (
-                      <div key={user.id} className="border rounded-lg p-3 space-y-3 bg-card">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm truncate">{user.full_name}</p>
-                            <p className="text-xs text-muted-foreground truncate mt-0.5">{user.email}</p>
-                          </div>
-                          <RoleBadge
-                            role={user.user_roles?.[0]?.role}
-                            className="text-xs shrink-0"
+              <div className="space-y-2">
+                <Label htmlFor="edit_email">Email (Read-only)</Label>
+                <Input
+                  id="edit_email"
+                  type="email"
+                  value={editingUser?.email || ""}
+                  disabled
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_phone">Phone Number</Label>
+                <Input
+                  id="edit_phone"
+                  value={editingUser?.phone_number || ""}
+                  onChange={(e) => setEditingUser(editingUser ? { ...editingUser, phone_number: e.target.value } : null)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_ministry">Ministry</Label>
+                <MinistrySelect
+                  id="edit_ministry"
+                  value={editingUser?.ministry_name || ""}
+                  ministries={ministries}
+                  onChange={(name) => setEditingUser(editingUser ? { ...editingUser, ministry_name: name } : null)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_role">Role *</Label>
+                <Select
+                  value={editingUser?.role || "contributor"}
+                  onValueChange={(value) => setEditingUser(editingUser ? { ...editingUser, role: value } : null)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {APP_ROLES.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>
+                        {r.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full">Update User</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Module grants (kids volunteer, members admin, …): additive access
+            that sits beside the exclusive role this page sets. Moved here
+            from People > Directory; same panel, same admin-only check. */}
+        <ModuleGrantsPanel organizationId={currentOrganization?.id} canGrant={isAdmin} />
+
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-row-border px-4 py-3">
+            <Input
+              placeholder="Search name, email or ministry"
+              aria-label="Search users"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="min-w-0 flex-[1_1_280px]"
+            />
+            {members.length > 0 && !search.trim() && (
+              <Button
+                variant="outline"
+                aria-pressed={showMembers}
+                onClick={() => setShowMembers((v) => !v)}
+                className={showMembers ? "border-tint-border bg-tint text-primary hover:bg-tint" : undefined}
+              >
+                {showMembers ? "Hide members" : `Show members (${members.length})`}
+              </Button>
+            )}
+          </div>
+          {usersError && (
+            <div className="border-b border-row-border bg-bad-bg px-4 py-3 text-sm text-bad">
+              Error loading users: {errorMessage(usersError, "Unknown error")}
+            </div>
+          )}
+          {visibleUsers.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+              {usersError
+                ? "Failed to load users."
+                : search.trim()
+                  ? "Nobody matches that search."
+                  : members.length > 0
+                    ? "Nobody here has a role yet. Show members to find someone to promote."
+                    : "No users found. Add users using the 'Add User' button above."}
+            </div>
+          ) : (
+            <div className="p-3 md:p-0 md:overflow-x-auto">
+              <Table className="stack-table md:min-w-[880px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>Ministry</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleUsers.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell data-label="Name">
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            data-initials={initials(user.full_name)}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tint text-xs font-semibold text-primary before:content-[attr(data-initials)]"
                           />
-                        </div>
-                        {(user.phone_number || user.ministry_name) && (
-                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            {user.phone_number && <span>{user.phone_number}</span>}
-                            {user.ministry_name && <span>{user.ministry_name}</span>}
-                          </div>
-                        )}
-                        <div className="flex gap-2 pt-1">
+                          <span className="truncate font-semibold text-foreground">{user.full_name}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell data-label="Email" className="text-text-secondary break-all">
+                        {user.email}
+                      </TableCell>
+                      <TableCell data-label="Phone">{user.phone_number || "\u2014"}</TableCell>
+                      <TableCell data-label="Ministry">{user.ministry_name || "\u2014"}</TableCell>
+                      <TableCell data-label="Role">
+                        <RoleBadge role={user.user_roles?.[0]?.role} />
+                      </TableCell>
+                      <TableCell data-label="" className="text-right whitespace-nowrap">
+                        <div className="flex w-full justify-end gap-2">
                           <Button
                             size="sm"
                             variant="outline"
-                            className="flex-1 h-8 text-xs"
+                            className="flex-1 md:flex-none"
                             onClick={() => openEditDialog(user)}
                           >
-                            <Pencil className="h-3 w-3 mr-1.5" />
+                            <Pencil className="h-3.5 w-3.5" />
                             Edit
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
-                            className="flex-1 h-8 text-xs"
+                            className="flex-1 text-bad hover:text-bad md:flex-none"
                             onClick={() => handleDeleteUser(user.id, user.full_name)}
                           >
-                            <Trash2 className="h-3 w-3 mr-1.5 text-destructive" />
+                            <Trash2 className="h-3.5 w-3.5" />
                             Remove
                           </Button>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Desktop Table View */}
-                  <div className="hidden md:block">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Email</TableHead>
-                          <TableHead>Phone</TableHead>
-                          <TableHead>Ministry</TableHead>
-                          <TableHead>Role</TableHead>
-                          <TableHead>Action</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {visibleUsers.map((user) => (
-                          <TableRow key={user.id}>
-                            <TableCell className="font-medium">{user.full_name}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell>{user.phone_number || "-"}</TableCell>
-                            <TableCell>{user.ministry_name || "-"}</TableCell>
-                            <TableCell>
-                              <RoleBadge role={user.user_roles?.[0]?.role} />
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex gap-2">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => openEditDialog(user)}
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleDeleteUser(user.id, user.full_name)}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </>
-              )}
-              {members.length > 0 && !search.trim() && (
-                <div className="flex justify-center pt-4">
-                  <Button variant="outline" size="sm" onClick={() => setShowMembers((v) => !v)}>
-                    {showMembers
-                      ? "Hide members"
-                      : `Show members (${members.length})`}
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </Card>
       </div>
     </DashboardLayout>
   );

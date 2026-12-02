@@ -114,7 +114,7 @@ export function GroupsCard({ member, organizationId, canEdit }: GroupsCardProps)
 
   return (
     <Card>
-      <CardHeader className="pb-3 flex-row items-start justify-between space-y-0">
+      <CardHeader className="pb-3 flex-row items-start justify-between space-y-0 border-b border-row-border px-[18px] py-3.5">
         <div>
           <CardTitle className="text-base flex items-center gap-2">
             <BookOpen className="h-4 w-4" />
@@ -133,10 +133,10 @@ export function GroupsCard({ member, organizationId, canEdit }: GroupsCardProps)
           </Button>
         )}
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 px-[18px] py-3.5">
         {adding && (
           <div className="rounded-md border p-3 space-y-2">
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2">
               <Select value={groupId} onValueChange={setGroupId}>
                 <SelectTrigger aria-label="Group">
                   <SelectValue placeholder="Which group?" />

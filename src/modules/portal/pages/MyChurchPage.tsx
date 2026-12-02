@@ -53,7 +53,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
+import { TopBarTabsList, TopBarTabsTrigger } from "@/shared/components/layout/PageTabs";
 import {
   Table,
   TableBody,
@@ -66,7 +67,6 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Loader2,
-  UserRound,
   HandCoins,
   Info,
   Route,
@@ -99,13 +99,6 @@ import {
   useMyChildrenCheckIns,
   useMyUpcomingEvents,
 } from "../hooks";
-
-/**
- * Tab triggers tall enough to hit with a thumb, back to their normal height on
- * a pointer. py-3 over a 20px line box is the 44px a finger needs; the
- * primitive's py-1.5 gives 30, which is a coin toss between two tabs.
- */
-const TAB = "py-3 sm:py-1.5";
 
 export default function MyChurchPage() {
   const { user } = useAuth();
@@ -211,12 +204,9 @@ export default function MyChurchPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-primary/10">
-              <UserRound className="h-6 w-6 text-primary" />
-            </div>
+      <div className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
             {/*
               The greeting is keyed to the reader's own clock, and the standing
               of the person reading it sits directly under their name.
@@ -227,29 +217,29 @@ export default function MyChurchPage() {
               line on the page that says what this person is to the church.
             */}
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">
+              <h1 className="page-title">
                 {summary?.display_name
                   ? `${greeting(now)}, ${summary.display_name.split(" ")[0]}`
                   : "My Church"}
               </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              <div className="page-sub mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>{currentOrganization?.name ?? ""}</span>
                 {summary?.membership_status && (
                   <>
                     <span aria-hidden>·</span>
-                    <Badge variant="secondary">{summary.membership_status}</Badge>
+                    <Badge variant="info">{summary.membership_status}</Badge>
                   </>
                 )}
                 {summary?.member_since && (
                   <>
                     <span aria-hidden>·</span>
-                    <span>since {summary.member_since}</span>
+                    <span>Member since {summary.member_since}</span>
                   </>
                 )}
               </div>
             </div>
           </div>
-          <GiveButton />
+          <GiveButton className="w-full sm:w-auto" />
         </div>
 
         {!linked ? (
@@ -285,26 +275,23 @@ export default function MyChurchPage() {
         ) : (
           <Tabs value={tab} onValueChange={setTab}>
             {/*
-              Two full-width tabs per row on a phone, the ordinary strip from
-              sm up. It used to be one wrapping inline strip at every width,
-              which on a 375px screen packed six labels into three rows of
-              pills about thirty pixels tall — legible, but a thumb hits the
-              wrong one, and "My giving" sitting hard against "My children"
-              gives nothing away about where one stops.
+              The tabs live in the shell's top bar (pills on a phone, an
+              underline strip from md up). Only the list moves, through a
+              portal; the value and ?tab= sync are unchanged.
             */}
-            <TabsList className="grid w-full grid-cols-2 gap-1 h-auto p-1 sm:inline-flex sm:h-10 sm:w-auto sm:gap-0">
-              <TabsTrigger value="overview" className={TAB}>Overview</TabsTrigger>
-              <TabsTrigger value="household" className={TAB}>My household</TabsTrigger>
-              <TabsTrigger value="giving" className={TAB}>My giving</TabsTrigger>
-              <TabsTrigger value="children" className={TAB}>My children</TabsTrigger>
+            <TopBarTabsList aria-label="My Church">
+              <TopBarTabsTrigger value="overview">Overview</TopBarTabsTrigger>
+              <TopBarTabsTrigger value="household">My household</TopBarTabsTrigger>
+              <TopBarTabsTrigger value="giving">My giving</TopBarTabsTrigger>
+              <TopBarTabsTrigger value="children">My children</TopBarTabsTrigger>
               {hasCards && (
-                <TabsTrigger value="followups" className={TAB}>My follow-ups</TabsTrigger>
+                <TopBarTabsTrigger value="followups">My follow-ups</TopBarTabsTrigger>
               )}
-              <TabsTrigger value="details" className={TAB}>My details</TabsTrigger>
-            </TabsList>
+              <TopBarTabsTrigger value="details">My details</TopBarTabsTrigger>
+            </TopBarTabsList>
 
             {/* ------------------------------------------------------------ */}
-            <TabsContent value="overview" className="mt-4">
+            <TabsContent value="overview" className="mt-0">
               <OverviewTab
                 organizationId={orgId}
                 summary={summary}
@@ -321,7 +308,7 @@ export default function MyChurchPage() {
             {/* The roster comes down with the page, because the overview reads
                 it too; the address and the edit buttons are HouseholdTab's own
                 business and are fetched when the tab is opened. */}
-            <TabsContent value="household" className="mt-4">
+            <TabsContent value="household" className="mt-0">
               <HouseholdTab
                 household={household}
                 organizationId={orgId}
@@ -330,7 +317,7 @@ export default function MyChurchPage() {
             </TabsContent>
 
             {/* ------------------------------------------------------------ */}
-            <TabsContent value="giving" className="mt-4 space-y-4">
+            <TabsContent value="giving" className="mt-0 space-y-4">
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -345,7 +332,7 @@ export default function MyChurchPage() {
                         include more than this.
                       </CardDescription>
                     </div>
-                    <GiveButton />
+                    <GiveButton variant="outline" size="sm" />
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -412,7 +399,7 @@ export default function MyChurchPage() {
               {(gifts?.length ?? 0) > 0 && (
                 <Card>
                   <CardContent className="p-0">
-                    <Table>
+                    <Table className="stack-table">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Date</TableHead>
@@ -424,8 +411,8 @@ export default function MyChurchPage() {
                       <TableBody>
                         {gifts!.map((gift) => (
                           <TableRow key={gift.id}>
-                            <TableCell className="whitespace-nowrap">{gift.received_on}</TableCell>
-                            <TableCell>
+                            <TableCell data-label="Date" className="whitespace-nowrap">{gift.received_on}</TableCell>
+                            <TableCell data-label="Fund">
                               {gift.fund_name}
                               {!gift.is_tax_deductible && (
                                 <Badge variant="secondary" className="ml-1.5">
@@ -433,8 +420,8 @@ export default function MyChurchPage() {
                                 </Badge>
                               )}
                             </TableCell>
-                            <TableCell>{METHOD_LABELS[gift.method] ?? gift.method}</TableCell>
-                            <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
+                            <TableCell data-label="Method">{METHOD_LABELS[gift.method] ?? gift.method}</TableCell>
+                            <TableCell data-label="Amount" className="text-right font-medium tabular-nums whitespace-nowrap">
                               {formatMoney(gift.amount_cents)}
                             </TableCell>
                           </TableRow>
@@ -453,7 +440,7 @@ export default function MyChurchPage() {
                 should not have to hunt for where its history went. The empty
                 state inside says plainly when there is nothing to show — and
                 now offers to add the first one. */}
-            <TabsContent value="children" className="mt-4 space-y-4">
+            <TabsContent value="children" className="mt-0 space-y-4">
               <ConsentCard
                 enabled={linked}
                 autoOpen={openConsent}
@@ -469,7 +456,7 @@ export default function MyChurchPage() {
 
             {/* ------------------------------------------------------------ */}
             {hasCards && (
-              <TabsContent value="followups" className="mt-4">
+              <TabsContent value="followups" className="mt-0">
                 <Card>
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center gap-2">
@@ -481,7 +468,7 @@ export default function MyChurchPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
+                    <Table className="stack-table">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Person</TableHead>
@@ -493,18 +480,18 @@ export default function MyChurchPage() {
                       <TableBody>
                         {myCards!.map((card) => (
                           <TableRow key={card.card_id}>
-                            <TableCell className="font-medium">{card.person_name}</TableCell>
-                            <TableCell>{card.step_name ?? "—"}</TableCell>
-                            <TableCell>
+                            <TableCell data-label="Person" className="font-medium">{card.person_name}</TableCell>
+                            <TableCell data-label="Step">{card.step_name ?? "—"}</TableCell>
+                            <TableCell data-label="Due">
                               {card.is_overdue ? (
-                                <span className="font-medium text-destructive">
+                                <span className="font-medium text-bad">
                                   {card.due_on}
                                 </span>
                               ) : (
                                 (card.due_on ?? "—")
                               )}
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Phone">
                               {card.person_phone ? (
                                 <a
                                   href={`tel:${card.person_phone}`}
@@ -540,7 +527,7 @@ export default function MyChurchPage() {
               read, so it showed "Unknown ministry". MyRecordCard says why at
               greater length.
             */}
-            <TabsContent value="details" className="mt-4 space-y-4">
+            <TabsContent value="details" className="mt-0 space-y-4">
               <MyRecordCard userId={user?.id} />
               <MyServingCard organizationId={orgId} enabled={linked} />
               <MyGroupsCard organizationId={orgId} enabled={linked} />

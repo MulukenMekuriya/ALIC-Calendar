@@ -140,7 +140,7 @@ export function ServingCard({ member, organizationId, canEdit }: ServingCardProp
   return (
     <>
       <Card>
-        <CardHeader className="pb-3 flex-row items-start justify-between space-y-0">
+        <CardHeader className="pb-3 flex-row items-start justify-between space-y-0 border-b border-row-border px-[18px] py-3.5">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
               <HandHeart className="h-4 w-4" />
@@ -157,10 +157,10 @@ export function ServingCard({ member, organizationId, canEdit }: ServingCardProp
             </Button>
           )}
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 px-[18px] py-3.5">
           {addingService && (
             <div className="rounded-md border p-3 space-y-2">
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2">
                 <Select value={ministryId} onValueChange={setMinistryId}>
                   <SelectTrigger aria-label="Ministry">
                     <SelectValue placeholder="Which ministry?" />
@@ -255,7 +255,7 @@ export function ServingCard({ member, organizationId, canEdit }: ServingCardProp
       </Card>
 
       <Card>
-        <CardHeader className="pb-3 flex-row items-start justify-between space-y-0">
+        <CardHeader className="pb-3 flex-row items-start justify-between space-y-0 border-b border-row-border px-[18px] py-3.5">
           <div>
             <CardTitle className="text-base">Wants to serve in</CardTitle>
             <CardDescription className="text-xs mt-1">
@@ -273,7 +273,7 @@ export function ServingCard({ member, organizationId, canEdit }: ServingCardProp
             </Button>
           )}
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 px-[18px] py-3.5">
           {addingInterest && (
             <div className="rounded-md border p-3 space-y-2">
               <Select

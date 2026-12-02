@@ -197,13 +197,13 @@ export function RoomRosterSheet({ room, onOpenChange }: RoomRosterSheetProps) {
                         full rather than as an icon: it is the leader's cue to
                         move them, and there is no nursery to fall back on. */}
                     {child.assignment_reason && (
-                      <p className="text-xs text-amber-700 dark:text-amber-500 mt-0.5">
+                      <p className="text-xs text-warn mt-0.5">
                         {child.assignment_reason}
                       </p>
                     )}
                   </div>
                   {child.has_allergy && (
-                    <Badge variant="outline" className="gap-1 border-amber-400 shrink-0">
+                    <Badge variant="warn" className="gap-1 shrink-0">
                       <AlertTriangle className="h-3 w-3" />
                     </Badge>
                   )}
@@ -249,7 +249,7 @@ export function RoomRosterSheet({ room, onOpenChange }: RoomRosterSheetProps) {
                         </p>
                       </div>
                       {child.checkout_method === "operator_override" && (
-                        <Badge variant="outline" className="border-amber-400 shrink-0">
+                        <Badge variant="warn" className="shrink-0">
                           Override
                         </Badge>
                       )}

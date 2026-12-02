@@ -7,13 +7,7 @@
  */
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import {
   Table,
   TableBody,
@@ -99,10 +93,10 @@ export function FundsTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Funds</h2>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[720px]">
+          <h2 className="sr-only">Funds</h2>
+          <p className="page-sub">
             What a gift can be designated for. Retiring a fund hides it from new
             gifts; it never removes it from past ones.
           </p>
@@ -115,15 +109,15 @@ export function FundsTab({
         )}
       </div>
 
-      <Card>
-        <CardContent className="p-0">
+      <Card className="overflow-hidden">
+        <CardContent className="p-0 max-md:p-3">
           {isLoading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin mr-2" />
               Loading funds…
             </div>
           ) : (
-            <Table>
+            <Table className="stack-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Fund</TableHead>
@@ -136,29 +130,31 @@ export function FundsTab({
               <TableBody>
                 {(funds ?? []).map((fund) => (
                   <TableRow key={fund.id} className={fund.is_active ? undefined : "opacity-60"}>
-                    <TableCell>
-                      <span className="font-medium">{fund.name}</span>
-                      {fund.description && (
-                        <span className="block text-xs text-muted-foreground">
-                          {fund.description}
-                        </span>
-                      )}
+                    <TableCell data-label="Fund">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-foreground">{fund.name}</span>
+                        {fund.description && (
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {fund.description}
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{fund.code}</TableCell>
-                    <TableCell>
-                      {fund.is_tax_deductible ? "Yes" : <Badge variant="secondary">No</Badge>}
+                    <TableCell data-label="Code" className="font-mono text-[13px]">{fund.code}</TableCell>
+                    <TableCell data-label="Deductible">
+                      {fund.is_tax_deductible ? "Yes" : <Badge variant="neu">No</Badge>}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Status">
                       {fund.is_active ? (
-                        <Badge variant="outline">active</Badge>
+                        <Badge variant="ok">Active</Badge>
                       ) : (
-                        <Badge variant="secondary">retired</Badge>
+                        <Badge variant="neu">Retired</Badge>
                       )}
                     </TableCell>
                     {canWrite && (
-                      <TableCell>
+                      <TableCell data-label="" className="text-right">
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => void toggle(fund.id, !fund.is_active)}
                         >

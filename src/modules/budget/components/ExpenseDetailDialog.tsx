@@ -157,33 +157,35 @@ export function ExpenseDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <Receipt className="h-6 w-6 text-primary" />
-            Expense Details
+        <DialogHeader className="space-y-1 text-left">
+          <div>
+            <ExpenseStatusBadge status={expense.status} />
+          </div>
+          <DialogTitle className="text-lg font-bold">
+            {expense.title || "Expense Details"}
           </DialogTitle>
-          <DialogDescription>
-            View the complete details of this expense request.
+          <DialogDescription className="text-[13px] text-text-secondary">
+            Expense Details · {expense.ministry?.name || "No ministry"} · requested by{" "}
+            {expense.requester_name}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
           {/* Status and Amount Header - Enhanced */}
-          <Card className="border-2 bg-gradient-to-br from-primary/5 to-primary/10">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
+          <Card>
+            <CardContent className="px-5 py-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="space-y-2">
-                  <ExpenseStatusBadge status={expense.status} />
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 text-sm text-text-secondary">
                     <CreditCard className="h-4 w-4" />
                     {REIMBURSEMENT_TYPE_LABELS[expense.reimbursement_type]}
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-muted-foreground mb-1">
+                  <p className="kpi-label">
                     Expense Amount
                   </p>
-                  <p className="text-3xl font-bold text-primary">
+                  <p className="kpi-num">
                     $
                     {Number(expense.amount).toLocaleString("en-US", {
                       minimumFractionDigits: 2,
@@ -203,7 +205,7 @@ export function ExpenseDetailDialog({
             onAdminEdit && (
               <Button
                 variant="outline"
-                className="w-full border-blue-200 text-blue-700 hover:bg-blue-50"
+                className="w-full"
                 onClick={() => {
                   onOpenChange(false);
                   onAdminEdit();
@@ -218,7 +220,7 @@ export function ExpenseDetailDialog({
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
+                <div className="p-2 bg-tint rounded-lg">
                   <FileText className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1">
@@ -242,11 +244,11 @@ export function ExpenseDetailDialog({
             <CardContent className="pt-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="p-2 bg-tint rounded-lg">
                     <Building2 className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <p className="text-[13px] text-muted-foreground">
                       Ministry
                     </p>
                     <p className="font-semibold text-foreground mt-1">
@@ -256,11 +258,11 @@ export function ExpenseDetailDialog({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="p-2 bg-tint rounded-lg">
                     <Calendar className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <p className="text-[13px] text-muted-foreground">
                       Fiscal Year
                     </p>
                     <p className="font-semibold text-foreground mt-1">
@@ -270,11 +272,11 @@ export function ExpenseDetailDialog({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="p-2 bg-tint rounded-lg">
                     <User className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <p className="text-[13px] text-muted-foreground">
                       Requester
                     </p>
                     <p className="font-semibold text-foreground mt-1">
@@ -289,11 +291,11 @@ export function ExpenseDetailDialog({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="p-2 bg-tint rounded-lg">
                     <CreditCard className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <p className="text-[13px] text-muted-foreground">
                       Reimbursement Type
                     </p>
                     <p className="font-semibold text-foreground mt-1">
@@ -304,11 +306,11 @@ export function ExpenseDetailDialog({
 
                 {expense.tin && (
                   <div className="flex items-start gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
+                    <div className="p-2 bg-tint rounded-lg">
                       <FileText className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <p className="text-[13px] text-muted-foreground">
                         TIN
                       </p>
                       <p className="font-semibold text-foreground mt-1">
@@ -320,14 +322,14 @@ export function ExpenseDetailDialog({
 
                 {expense.is_advance_payment && (
                   <div className="flex items-start gap-3">
-                    <div className="p-2 bg-amber-100 rounded-lg">
-                      <FileText className="h-5 w-5 text-amber-600" />
+                    <div className="p-2 bg-warn-bg rounded-lg">
+                      <FileText className="h-5 w-5 text-warn" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <p className="text-[13px] text-muted-foreground">
                         Payment Type
                       </p>
-                      <p className="font-semibold text-amber-600 mt-1">
+                      <p className="font-semibold text-warn mt-1">
                         Advance Payment
                       </p>
                     </div>
@@ -335,11 +337,11 @@ export function ExpenseDetailDialog({
                 )}
 
                 <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="p-2 bg-tint rounded-lg">
                     <Clock className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <p className="text-[13px] text-muted-foreground">
                       Submitted
                     </p>
                     <p className="font-semibold text-foreground mt-1">
@@ -353,11 +355,11 @@ export function ExpenseDetailDialog({
 
                 {expense.payment_reference && (
                   <div className="flex items-start gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
+                    <div className="p-2 bg-tint rounded-lg">
                       <Receipt className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <p className="text-[13px] text-muted-foreground">
                         Payment Reference
                       </p>
                       <p className="font-semibold text-foreground mt-1">
@@ -371,7 +373,7 @@ export function ExpenseDetailDialog({
               {/* Payment Recipient Section */}
               {expense.is_different_recipient && expense.recipient_name && (
                 <div className="mt-6 pt-6 border-t border-dashed">
-                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4 flex items-center gap-2">
+                  <h4 className="text-[13px] text-muted-foreground mb-4 flex items-center gap-2">
                     <User className="h-4 w-4" />
                     Payment Recipient (Different from Requester)
                   </h4>
@@ -418,13 +420,10 @@ export function ExpenseDetailDialog({
 
                 <div className="space-y-3">
                   {expense.leader_notes && (
-                    <Card className="border-blue-200 bg-blue-50/50">
+                    <Card>
                       <CardContent className="pt-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Badge
-                            variant="outline"
-                            className="bg-blue-100 text-blue-700 border-blue-300"
-                          >
+                          <Badge variant="info">
                             Leader Review
                           </Badge>
                         </div>
@@ -436,13 +435,10 @@ export function ExpenseDetailDialog({
                   )}
 
                   {expense.treasury_notes && (
-                    <Card className="border-purple-200 bg-purple-50/50">
+                    <Card>
                       <CardContent className="pt-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Badge
-                            variant="outline"
-                            className="bg-purple-100 text-purple-700 border-purple-300"
-                          >
+                          <Badge variant="warn">
                             Treasury Review
                           </Badge>
                         </div>
@@ -454,13 +450,10 @@ export function ExpenseDetailDialog({
                   )}
 
                   {expense.finance_notes && (
-                    <Card className="border-green-200 bg-green-50/50">
+                    <Card>
                       <CardContent className="pt-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Badge
-                            variant="outline"
-                            className="bg-green-100 text-green-700 border-green-300"
-                          >
+                          <Badge variant="ok">
                             Finance Processing
                           </Badge>
                         </div>
@@ -596,9 +589,9 @@ export function ExpenseDetailDialog({
           {expense.status === "pending_leader" && userRole === "admin" && (
               <>
                 <Separator />
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <Button
-                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    className="flex-1"
                     onClick={() => {
                       onOpenChange(false);
                       onLeaderApprove?.();
@@ -608,7 +601,8 @@ export function ExpenseDetailDialog({
                     Approve
                   </Button>
                   <Button
-                    className="flex-1 bg-purple-600 hover:bg-purple-700"
+                    variant="outline"
+                    className="flex-1"
                     onClick={() => {
                       onOpenChange(false);
                       onTransferToTreasury?.();
@@ -618,8 +612,8 @@ export function ExpenseDetailDialog({
                     Transfer to Treasury
                   </Button>
                   <Button
-                    variant="destructive"
-                    className="flex-1"
+                    variant="outline"
+                    className="flex-1 text-bad hover:bg-bad-bg hover:text-bad"
                     onClick={() => {
                       onOpenChange(false);
                       onLeaderDeny?.();
@@ -636,9 +630,10 @@ export function ExpenseDetailDialog({
           {expense.status === "leader_approved" && userRole === "admin" && (
               <>
                 <Separator />
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <Button
-                    className="flex-1 bg-orange-600 hover:bg-orange-700"
+                    variant="outline"
+                    className="flex-1"
                     onClick={() => {
                       onOpenChange(false);
                       onRecallApproval?.();
@@ -657,9 +652,9 @@ export function ExpenseDetailDialog({
             userRole === "treasury" && (
               <>
                 <Separator />
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <Button
-                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    className="flex-1"
                     onClick={() => {
                       onOpenChange(false);
                       onTreasuryApprove?.();
@@ -669,8 +664,8 @@ export function ExpenseDetailDialog({
                     Approve
                   </Button>
                   <Button
-                    variant="destructive"
-                    className="flex-1"
+                    variant="outline"
+                    className="flex-1 text-bad hover:bg-bad-bg hover:text-bad"
                     onClick={() => {
                       onOpenChange(false);
                       onTreasuryDeny?.();
@@ -689,9 +684,9 @@ export function ExpenseDetailDialog({
             userRole === "finance" && (
               <>
                 <Separator />
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <Button
-                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    className="flex-1"
                     onClick={() => {
                       onOpenChange(false);
                       onFinanceProcess?.();
@@ -711,10 +706,10 @@ export function ExpenseDetailDialog({
             onFlagMinistry && (
               <>
                 <Separator />
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-wrap gap-3 pt-2">
                   <Button
-                    variant="destructive"
-                    className="flex-1"
+                    variant="outline"
+                    className="flex-1 text-bad hover:bg-bad-bg hover:text-bad"
                     onClick={() => {
                       onOpenChange(false);
                       onFlagMinistry();

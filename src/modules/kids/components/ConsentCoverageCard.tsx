@@ -108,7 +108,7 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
            * inside "uncovered", where it would look like a form nobody has
            * got round to.
            */
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
+          <div className="rounded-lg border border-[#FEDF89] bg-[#FFFCF5] p-3 text-sm text-[#93370D]">
             <p className="font-medium">
               {data.children_no_household}{" "}
               {data.children_no_household === 1 ? "child has" : "children have"} no

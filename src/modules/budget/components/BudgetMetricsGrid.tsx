@@ -59,45 +59,40 @@ const MetricCard = ({
 
   return (
     <Card
-      className={`overflow-hidden transition-all duration-700 transform border-0 shadow-lg ${
-        isVisible
-          ? "opacity-100 translate-y-0 scale-100"
-          : "opacity-0 translate-y-6 scale-95"
-      } hover:shadow-xl hover:-translate-y-1 sm:hover:scale-105`}
+      className={`transition-opacity duration-500 ${
+        isVisible ? "opacity-100" : "opacity-0"
+      }`}
     >
-      <CardContent className="pt-4 pb-4 sm:pt-6 sm:pb-6">
+      <CardContent className="px-[18px] py-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0 space-y-2 sm:space-y-3">
-            <p className="text-xs sm:text-sm font-semibold text-muted-foreground uppercase tracking-wider truncate">
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="kpi-label flex items-center gap-1.5 truncate">
+              <span className={`${colorClass} h-2 w-2 shrink-0 rounded-[2px]`} aria-hidden />
               {title}
             </p>
-            <div className="space-y-1 sm:space-y-2">
-              <h3 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight truncate">{value}</h3>
-              {trend && trendValue && (
-                <span
-                  className={`flex items-center text-xs sm:text-sm font-semibold ${
-                    trend === "up"
-                      ? "text-green-600 dark:text-green-400"
-                      : trend === "down"
-                      ? "text-red-600 dark:text-red-400"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  {trend === "up" && <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />}
-                  {trend === "down" && (
-                    <TrendingDown className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                  )}
-                  {trendValue}
-                </span>
-              )}
-            </div>
+            <h3 className="kpi-num truncate">{value}</h3>
+            {trend && trendValue && (
+              <span
+                className={`flex items-center text-xs font-semibold ${
+                  trend === "up"
+                    ? "text-ok"
+                    : trend === "down"
+                    ? "text-bad"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {trend === "up" && <TrendingUp className="mr-1 h-3 w-3" />}
+                {trend === "down" && <TrendingDown className="mr-1 h-3 w-3" />}
+                {trendValue}
+              </span>
+            )}
             {subtitle && (
-              <p className="text-[10px] sm:text-xs text-muted-foreground font-medium truncate">
-                {subtitle}
-              </p>
+              <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
             )}
           </div>
-          <div className={`${colorClass} p-2 sm:p-3 md:p-4 rounded-lg sm:rounded-xl shadow-lg flex-shrink-0`}>{icon}</div>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-tint [&_svg]:h-4 [&_svg]:w-4 [&_svg]:!text-primary">
+            {icon}
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -307,9 +302,9 @@ const BudgetMetricsGrid = ({
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-3">
       {/* Essential Financial Metrics - Most Important */}
-      <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard
           title="Total Budget"
           value={`$${totalBudget.toLocaleString()}`}
@@ -365,7 +360,7 @@ const BudgetMetricsGrid = ({
       </div>
 
       {/* Activity & Performance Metrics */}
-      <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <MetricCard
           title="Activity"
           value={totalRequests}

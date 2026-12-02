@@ -107,27 +107,30 @@ export function DonationsTable({ organizationId, filters, canWrite }: DonationsT
 
   return (
     <>
-      <div className="overflow-x-auto">
-        <Table>
+      <div className="overflow-x-auto max-md:p-3">
+        <Table className="stack-table md:min-w-[900px]">
           <TableHeader>
             <TableRow>
               <TableHead className="whitespace-nowrap">Date</TableHead>
               <TableHead>Donor</TableHead>
               <TableHead>Fund</TableHead>
               <TableHead>Method</TableHead>
-              <TableHead className="text-right whitespace-nowrap">Amount</TableHead>
               <TableHead>Batch</TableHead>
+              <TableHead className="text-right whitespace-nowrap">Amount</TableHead>
+              <TableHead>Status</TableHead>
               {canWrite && <TableHead className="w-10" />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id} className={row.refunded_at ? "opacity-60" : undefined}>
-                <TableCell className="whitespace-nowrap">{row.received_on}</TableCell>
-                <TableCell>
+                <TableCell data-label="Date" className="whitespace-nowrap">
+                  {row.received_on}
+                </TableCell>
+                <TableCell data-label="Donor">
                   {row.donor_name ? (
                     <div className="min-w-0">
-                      <div className="truncate">{row.donor_name}</div>
+                      <div className="truncate font-semibold text-foreground">{row.donor_name}</div>
                       {row.household_name && (
                         <div className="truncate text-xs text-muted-foreground">
                           {row.household_name}
@@ -136,46 +139,60 @@ export function DonationsTable({ organizationId, filters, canWrite }: DonationsT
                     </div>
                   ) : (
                     <div className="min-w-0">
-                      <Badge variant="outline" className="text-muted-foreground">
-                        Unmatched
-                      </Badge>
+                      <div className="text-muted-foreground">Unknown</div>
                       {row.donor_name_raw && (
-                        <div className="truncate text-xs text-muted-foreground mt-0.5">
+                        <div className="truncate text-xs text-muted-foreground">
                           File said “{row.donor_name_raw}”
                         </div>
                       )}
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {row.fund_name}
-                  {!row.is_tax_deductible && (
-                    <Badge variant="secondary" className="ml-1.5">Not deductible</Badge>
-                  )}
+                <TableCell data-label="Fund" className="whitespace-nowrap">
+                  <span>
+                    {row.fund_name}
+                    {!row.is_tax_deductible && (
+                      <Badge variant="neu" className="ml-1.5">Not deductible</Badge>
+                    )}
+                  </span>
                 </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {METHOD_LABELS[row.method] ?? row.method}
-                  {row.check_number && (
-                    <span className="text-xs text-muted-foreground"> #{row.check_number}</span>
-                  )}
+                <TableCell data-label="Method" className="whitespace-nowrap">
+                  <span>
+                    {METHOD_LABELS[row.method] ?? row.method}
+                    {row.check_number && (
+                      <span className="text-xs text-muted-foreground"> #{row.check_number}</span>
+                    )}
+                  </span>
                 </TableCell>
-                <TableCell className="text-right font-medium whitespace-nowrap">
+                <TableCell data-label="Batch" className="whitespace-nowrap">
+                  <span className="font-mono text-[13px]">{row.batch_name ?? "—"}</span>
+                </TableCell>
+                <TableCell
+                  data-label="Amount"
+                  className="text-right font-semibold text-foreground whitespace-nowrap tabular-nums"
+                >
                   {formatMoney(row.amount_cents)}
-                  {row.refunded_at && (
-                    <span className="ml-1.5 inline-flex items-center text-xs text-muted-foreground">
-                      <Undo2 className="h-3 w-3 mr-0.5" />
-                      refunded
-                    </span>
-                  )}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                  {row.batch_name ?? "—"}
-                  {row.batch_status === "posted" && (
-                    <Badge variant="secondary" className="ml-1.5">posted</Badge>
-                  )}
+                <TableCell data-label="Status">
+                  <div className="flex flex-wrap justify-end gap-1 md:justify-start">
+                    {row.refunded_at && (
+                      <Badge variant="neu">
+                        <Undo2 className="h-3 w-3 mr-1" />
+                        Refunded
+                      </Badge>
+                    )}
+                    {!row.donor_name && <Badge variant="warn">Unmatched</Badge>}
+                    {row.batch_status === "posted" && <Badge variant="ok">Posted</Badge>}
+                    {!row.refunded_at && row.donor_name && row.batch_status !== "posted" && (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </div>
                 </TableCell>
                 {canWrite && (
-                  <TableCell>
+                  <TableCell
+                    data-label=""
+                    className={!row.person_id && !row.refunded_at ? undefined : "max-md:hidden"}
+                  >
                     {!row.person_id && !row.refunded_at && (
                       <Button
                         variant="ghost"
@@ -184,7 +201,7 @@ export function DonationsTable({ organizationId, filters, canWrite }: DonationsT
                         title="Attach a donor"
                       >
                         <UserPlus className="h-4 w-4" />
-                        <span className="sr-only">Attach a donor</span>
+                        <span className="ml-1 md:sr-only">Attach a donor</span>
                       </Button>
                     )}
                   </TableCell>
@@ -196,8 +213,8 @@ export function DonationsTable({ organizationId, filters, canWrite }: DonationsT
       </div>
 
       {pageCount > 1 && (
-        <div className="flex items-center justify-between pt-3">
-          <p className="text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-row-border px-4 py-3">
+          <p className="text-[13px] text-text-secondary">
             {total} gift{total === 1 ? "" : "s"} · page {page + 1} of {pageCount}
           </p>
           <div className="flex gap-2">
@@ -207,7 +224,8 @@ export function DonationsTable({ organizationId, filters, canWrite }: DonationsT
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 mr-0.5" />
+              Previous
             </Button>
             <Button
               variant="outline"
@@ -215,7 +233,8 @@ export function DonationsTable({ organizationId, filters, canWrite }: DonationsT
               disabled={page + 1 >= pageCount}
               onClick={() => setPage((p) => p + 1)}
             >
-              <ChevronRight className="h-4 w-4" />
+              Next
+              <ChevronRight className="h-4 w-4 ml-0.5" />
             </Button>
           </div>
         </div>

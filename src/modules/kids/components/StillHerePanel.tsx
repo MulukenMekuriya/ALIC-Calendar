@@ -104,14 +104,16 @@ export function StillHerePanel({
   if (children.length === 0) {
     return (
       <Card>
-        <CardContent className="flex items-center gap-3 py-6">
-          <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
-          <div>
-            <p className="font-medium">Everyone has been collected</p>
-            <p className="text-sm text-muted-foreground">
-              No child is checked in anywhere.
-            </p>
-          </div>
+        <CardContent className="flex items-center gap-3 px-[18px] py-3">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-ok" />
+          <p className="text-sm">
+            <span className="font-semibold text-foreground">
+              Everyone has been collected
+            </span>{" "}
+            <span className="text-muted-foreground">
+              · No child is checked in anywhere.
+            </span>
+          </p>
         </CardContent>
       </Card>
     );
@@ -187,12 +189,12 @@ export function StillHerePanel({
                 </Badge>
               )}
               {c.has_allergy && (
-                <Badge variant="outline" className="border-amber-400 shrink-0">
+                <Badge variant="warn" className="shrink-0">
                   <AlertTriangle className="h-3 w-3" />
                 </Badge>
               )}
               {(stale || long) && !c.has_restriction && (
-                <Badge variant="outline" className="border-amber-400 shrink-0">
+                <Badge variant="warn" className="shrink-0">
                   {stale ? "After hours" : "Long stay"}
                 </Badge>
               )}
@@ -379,7 +381,7 @@ export function StillHerePanel({
                 answer.
               </p>
               <p className="text-xs">
-                Recorded against your name, and the other Kids Ministry leaders
+                Recorded against your name, and the other Children Ministry leaders
                 are emailed the list.
               </p>
             </div>

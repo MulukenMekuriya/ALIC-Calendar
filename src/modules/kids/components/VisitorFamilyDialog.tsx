@@ -334,9 +334,9 @@ export function VisitorFamilyDialog({
                 </label>
 
                 {c.hasAllergy && (
-                  <div className="rounded-md border-2 border-amber-400 bg-amber-50 p-3 space-y-2">
+                  <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-3 text-[#93370D] space-y-2">
                     <div className="flex items-center gap-2 text-sm font-medium">
-                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      <AlertTriangle className="h-4 w-4 text-warn" />
                       This prints on the child's tag
                     </div>
                     <Input

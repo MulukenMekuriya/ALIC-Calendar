@@ -16,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { MedicalCard } from "../components/MedicalCard";
 import { FamilyCard } from "../components/FamilyCard";
 import { AddChildToPersonDialog } from "../components/AddChildToPersonDialog";
@@ -26,6 +25,7 @@ import { ServingCard } from "../components/ServingCard";
 import { GroupsCard } from "../components/GroupsCard";
 import { LinkedLoginCard } from "../components/LinkedLoginCard";
 import { PersonAvatar } from "../components/PersonAvatar";
+import { StatusBadge } from "../components/StatusBadge";
 import { PersonPhotoManager } from "../components/PersonPhotoManager";
 import { usePersonPhotos, primaryPhotoUrl } from "../hooks/usePersonPhotos";
 import { Badge } from "@/shared/components/ui/badge";
@@ -45,7 +45,6 @@ import {
   Camera,
   Loader2,
   Baby,
-  Users as UsersIcon,
   Archive,
   RotateCcw,
   Pencil,
@@ -158,68 +157,93 @@ export default function MemberProfilePage() {
     }
   };
 
+  const sub = [
+    member.amharic_name,
+    member.member_number ? `Member #${member.member_number}` : null,
+    member.member_since ? `Member since ${member.member_since}` : null,
+  ].filter(Boolean);
+
   return (
     <DashboardLayout>
-      <div className="space-y-5 max-w-5xl">
-        <div className="flex items-start gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/members")}
-            aria-label="Back to members"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <PersonAvatar
-            url={primaryPhotoUrl(photos, member.id)}
-            name={displayName(member)}
-            size="lg"
-          />
-          <div className="flex-1">
-            <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-              {displayName(member)}
-              {member.is_child && <Baby className="h-5 w-5 text-muted-foreground" />}
-            </h1>
-            <div className="flex flex-wrap items-center gap-2 mt-1.5">
-              {member.is_active ? (
-                <Badge variant="secondary">Active</Badge>
-              ) : (
-                <Badge variant="outline" className="text-muted-foreground">
-                  Inactive
-                </Badge>
-              )}
-              {member.membership_status && (
-                <Badge variant="outline">{member.membership_status.display_name}</Badge>
-              )}
-              <Badge variant="outline">{ageGroup}</Badge>
-              {member.amharic_name && (
-                <span className="text-sm text-muted-foreground">{member.amharic_name}</span>
-              )}
+      <div className="space-y-5">
+        {/* Who this is, and what can be done to the record. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-xl border bg-card px-4 py-4 shadow-xs sm:px-6 sm:py-5">
+          <div className="flex min-w-0 flex-[1_1_320px] items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-ml-2 shrink-0"
+              onClick={() => navigate("/members")}
+              aria-label="Back to members"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <PersonAvatar
+              url={primaryPhotoUrl(photos, member.id)}
+              name={displayName(member)}
+              size="lg"
+              className="shrink-0"
+            />
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="page-title flex items-center gap-2">
+                  {displayName(member)}
+                  {member.is_child && <Baby className="h-5 w-5 text-muted-foreground" aria-label="Child" />}
+                </h1>
+                {member.membership_status && (
+                  <StatusBadge
+                    code={member.membership_status.code}
+                    name={member.membership_status.display_name}
+                  />
+                )}
+                {member.is_active ? (
+                  <Badge variant="ok">Active</Badge>
+                ) : (
+                  <Badge variant="neu">Inactive</Badge>
+                )}
+                <Badge variant="neu">{ageGroup}</Badge>
+              </div>
+              {sub.length > 0 && <p className="text-sm text-text-secondary">{sub.join(" · ")}</p>}
             </div>
           </div>
-          <div className="flex items-center gap-2">
-          {canEdit && (
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              <Pencil className="h-3.5 w-3.5 mr-1" />
-              Edit
-            </Button>
-          )}
-          {canWrite && (
-            <Button variant="outline" size="sm" onClick={() => setConfirmArchive(true)}>
-              {member.is_active ? (
-                <>
-                  <Archive className="h-3.5 w-3.5 mr-1" />
-                  Archive
-                </>
-              ) : (
-                <>
-                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                  Reactivate
-                </>
+          {(canEdit || canWrite) && (
+            <div className="flex flex-wrap gap-2 max-sm:w-full">
+              {/* Adding a child was only ever possible from Families, which
+                  needs a family record this person may well not have — most
+                  of the imported congregation has none. */}
+              {canEdit && !member.is_child && (
+                <Button variant="outline" onClick={() => setAddingChild(true)}>
+                  <Plus className="h-4 w-4" />
+                  Add a child
+                </Button>
               )}
-            </Button>
+              {canWrite && (
+                <Button
+                  variant="outline"
+                  className={member.is_active ? "text-bad hover:text-bad" : undefined}
+                  onClick={() => setConfirmArchive(true)}
+                >
+                  {member.is_active ? (
+                    <>
+                      <Archive className="h-4 w-4" />
+                      Archive
+                    </>
+                  ) : (
+                    <>
+                      <RotateCcw className="h-4 w-4" />
+                      Reactivate
+                    </>
+                  )}
+                </Button>
+              )}
+              {canEdit && (
+                <Button onClick={() => setEditing(true)}>
+                  <Pencil className="h-4 w-4" />
+                  Edit details
+                </Button>
+              )}
+            </div>
           )}
-          </div>
         </div>
 
         {canEdit && (
@@ -232,88 +256,77 @@ export default function MemberProfilePage() {
           />
         )}
 
-        <Tabs defaultValue="overview">
-          <TabsList className="grid grid-cols-5 w-full sm:w-auto sm:inline-flex">
-            {["overview", "family", "medical", "serving", "groups"].map((t) => (
-              <TabsTrigger
-                key={t}
-                value={t}
-                className="capitalize data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-              >
-                {t}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <AddChildToPersonDialog
+          open={addingChild}
+          personId={member.id}
+          personName={member.preferred_name || member.first_name}
+          organizationId={orgId}
+          onClose={() => setAddingChild(false)}
+          onAdded={() => void profileQuery.refetch()}
+        />
 
-          <TabsContent value="overview" className="mt-4 space-y-4">
+        {/* Every section on one screen, in three columns on a wide screen. */}
+        <div className="grid items-start gap-5 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-5">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Details</CardTitle>
+              <CardHeader className="border-b border-row-border px-[18px] py-3.5">
+                <CardTitle>Details</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Detail label="Phone" value={member.phone} />
-                <Detail label="Email" value={member.email} />
-                {/* Month and year only — no day of birth is stored anywhere. */}
-                <Detail label="Birthday" value={formatBirthday(member)} />
-                <Detail label="Age" value={formatAge(member)} />
-                <Detail label="Gender" value={member.gender} capitalize />
-                <Detail label="Marital status" value={member.marital_status} capitalize />
-                <Detail label="Member since" value={member.member_since} />
-                <Detail
-                  label="Accepted the Lord"
-                  value={
-                    member.accepted_lord_year
-                      ? `${formatBirthday({
-                          birth_year: member.accepted_lord_year,
-                          birth_month: member.accepted_lord_month,
-                        })}${member.accepted_lord_is_approximate ? " (approx.)" : ""}`
-                      : null
-                  }
-                />
-                <Detail
-                  label="Years since accepting"
-                  value={acceptedYears === null ? null : String(acceptedYears)}
-                />
-                {member.member_number && (
-                  <Detail label="Member number" value={member.member_number} />
+              <CardContent className="px-[18px] py-3.5">
+                <dl className="grid grid-cols-[minmax(0,140px)_1fr] gap-x-2.5 gap-y-2.5 text-sm">
+                  <Detail label="Phone" value={member.phone} />
+                  <Detail label="Email" value={member.email} />
+                  {/* Month and year only — no day of birth is stored anywhere. */}
+                  <Detail label="Birthday" value={formatBirthday(member)} />
+                  <Detail label="Age" value={formatAge(member)} />
+                  <Detail label="Gender" value={member.gender} capitalize />
+                  <Detail label="Marital status" value={member.marital_status} capitalize />
+                  <Detail label="Member since" value={member.member_since} />
+                  <Detail
+                    label="Accepted the Lord"
+                    value={
+                      member.accepted_lord_year
+                        ? `${formatBirthday({
+                            birth_year: member.accepted_lord_year,
+                            birth_month: member.accepted_lord_month,
+                          })}${member.accepted_lord_is_approximate ? " (approx.)" : ""}`
+                        : null
+                    }
+                  />
+                  <Detail
+                    label="Years since accepting"
+                    value={acceptedYears === null ? null : String(acceptedYears)}
+                  />
+                  {member.member_number && (
+                    <Detail label="Member number" value={member.member_number} />
+                  )}
+                </dl>
+                {member.notes && (
+                  <div className="mt-3 border-t border-row-border pt-3">
+                    <p className="text-xs text-muted-foreground">Notes</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm">{member.notes}</p>
+                  </div>
                 )}
               </CardContent>
-              {member.notes && (
-                <CardContent className="pt-0">
-                  <p className="text-xs text-muted-foreground">Notes</p>
-                  <p className="text-sm mt-1 whitespace-pre-wrap">{member.notes}</p>
-                </CardContent>
-              )}
             </Card>
-
-            {/* Whether this person can sign in and see themselves. Sits on the
-                overview because "why is their portal empty?" is a question the
-                office gets, and this is the answer to it. */}
-            <LinkedLoginCard
-              personId={member.id}
-              personName={member.first_name}
-              profileId={member.profile_id}
-              organizationId={orgId}
-              canEdit={canWrite}
-            />
 
             {/* Photographs, up to three. For a child this is also where the
                 consent gets recorded — see the header of 20260322090000 — so
                 the office adding a face here is making the same statement a
                 parent makes by uploading one from My Church. */}
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
+              <CardHeader className="border-b border-row-border px-[18px] py-3.5">
+                <CardTitle className="flex items-center gap-2">
                   <Camera className="h-4 w-4" />
                   Photos
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="text-xs">
                   {member.is_child
                     ? "Shown to the children's team and to the check-in desk while a shift is open."
                     : "Shown beside this person's name to the office and to their own household."}
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-[18px] py-3.5">
                 <PersonPhotoManager
                   personId={member.id}
                   personName={displayName(member)}
@@ -322,23 +335,20 @@ export default function MemberProfilePage() {
                 />
               </CardContent>
             </Card>
-          </TabsContent>
 
-          <TabsContent value="family" className="mt-4 space-y-4">
-            {/* Adding a child was only ever possible from Families, which
-                needs a family record this person may well not have — most of
-                the imported congregation has none. Without this the office's
-                only move on a Sunday was to link an existing adult as a
-                "child", which no search and no checkout gate can act on. */}
-            {canEdit && !member.is_child && (
-              <div className="flex justify-end">
-                <Button variant="outline" onClick={() => setAddingChild(true)}>
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add a child
-                </Button>
-              </div>
-            )}
+            {/* Whether this person can sign in and see themselves — "why is
+                their portal empty?" is a question the office gets, and this
+                is the answer to it. */}
+            <LinkedLoginCard
+              personId={member.id}
+              personName={member.first_name}
+              profileId={member.profile_id}
+              organizationId={orgId}
+              canEdit={canWrite}
+            />
+          </div>
 
+          <div className="flex min-w-0 flex-col gap-5">
             {/* Reads itself rather than using member.relationships: that embed
                 comes back EMPTY for a member looking at their own record,
                 because person_relationships has no self-read policy. See
@@ -352,24 +362,6 @@ export default function MemberProfilePage() {
               isSelf={isOwnRecord}
             />
 
-            <AddChildToPersonDialog
-              open={addingChild}
-              personId={member.id}
-              personName={member.preferred_name || member.first_name}
-              organizationId={orgId}
-              onClose={() => setAddingChild(false)}
-              onAdded={() => void profileQuery.refetch()}
-            />
-          </TabsContent>
-
-          <TabsContent value="medical" className="mt-4 space-y-4">
-            <MedicalCard
-              personId={member.id}
-              personName={member.first_name}
-              isChild={member.is_child}
-              canEdit={canWrite}
-            />
-
             {/* Only for children: these two lists are what the checkout gate
                 reads, and they name people for a child, not for a family. */}
             {member.is_child && (
@@ -380,24 +372,19 @@ export default function MemberProfilePage() {
                 canEdit={canWrite}
               />
             )}
-          </TabsContent>
+          </div>
 
-          <TabsContent value="serving" className="mt-4 space-y-4">
-            <ServingCard
-              member={member}
-              organizationId={orgId}
+          <div className="flex min-w-0 flex-col gap-5">
+            <ServingCard member={member} organizationId={orgId} canEdit={canWrite} />
+            <GroupsCard member={member} organizationId={orgId} canEdit={canWrite} />
+            <MedicalCard
+              personId={member.id}
+              personName={member.first_name}
+              isChild={member.is_child}
               canEdit={canWrite}
             />
-          </TabsContent>
-
-          <TabsContent value="groups" className="mt-4">
-            <GroupsCard
-              member={member}
-              organizationId={orgId}
-              canEdit={canWrite}
-            />
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
       </div>
 
       <AlertDialog open={confirmArchive} onOpenChange={setConfirmArchive}>
@@ -434,11 +421,11 @@ function Detail({
   capitalize?: boolean;
 }) {
   return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-sm font-medium mt-0.5 ${capitalize ? "capitalize" : ""}`}>
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={`m-0 min-w-0 break-words text-foreground ${capitalize ? "capitalize" : ""}`}>
         {value || "—"}
-      </p>
-    </div>
+      </dd>
+    </>
   );
 }

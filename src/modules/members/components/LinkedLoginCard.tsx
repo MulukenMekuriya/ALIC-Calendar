@@ -111,7 +111,7 @@ export function LinkedLoginCard({
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader className="pb-3 border-b border-row-border px-[18px] py-3.5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
@@ -141,7 +141,7 @@ export function LinkedLoginCard({
             ))}
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-[18px] py-3.5">
         {isLinked ? (
           <p className="text-sm flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />

@@ -5,31 +5,39 @@ import { CHURCH_BRANDING } from "@/shared/constants/branding";
 
 const NotFound = () => {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      <div className="text-center space-y-8 max-w-md px-4">
-        {/* Church Logo */}
-        <div className="flex justify-center mb-4">
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg">
-            <img
-              src={CHURCH_BRANDING.logo.main}
-              alt={CHURCH_BRANDING.logo.alt}
-              className="h-20 w-20 object-contain"
-            />
-          </div>
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-page px-7 py-7">
+      <div className="flex max-w-md flex-col items-center gap-[18px] text-center">
+        <img
+          src={CHURCH_BRANDING.logo.main}
+          alt={CHURCH_BRANDING.logo.alt}
+          className="h-14 w-14 rounded-full object-contain"
+        />
 
-        <h1 className="text-9xl font-bold text-primary">404</h1>
-        <h2 className="text-3xl font-semibold">Page Not Found</h2>
-        <p className="text-muted-foreground text-lg">
+        <p className="text-8xl font-bold leading-none tracking-[-0.02em] text-cross" aria-hidden>
+          404
+        </p>
+        <h1 className="text-[32px] font-bold leading-tight tracking-[-0.02em] text-foreground">
+          This page has wandered off.
+        </h1>
+        <p className="text-base text-text-secondary">
           The page you're looking for doesn't exist or may have been moved.
         </p>
-        <p className="text-sm text-muted-foreground">{CHURCH_BRANDING.name}</p>
-        <Button asChild size="lg">
+        <p className="text-lg font-bold leading-normal tracking-[-0.02em] text-body">
+          “The Son of Man came to seek and to save the lost.”
+          <span className="block text-sm font-normal tracking-normal text-text-secondary">
+            Luke 19:10
+          </span>
+        </p>
+        <p lang="am" className="text-base text-text-secondary">
+          ይህ ገጽ አልተገኘም
+        </p>
+        <Button asChild size="lg" className="mt-2 rounded-full px-7">
           <Link to="/public">
             <Home className="mr-2 h-4 w-4" />
-            Go Home
+            Go home
           </Link>
         </Button>
+        <p className="text-sm text-muted-foreground">{CHURCH_BRANDING.name}</p>
       </div>
     </div>
   );

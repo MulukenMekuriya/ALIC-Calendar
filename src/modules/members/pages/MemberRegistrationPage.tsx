@@ -12,7 +12,6 @@ import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -22,7 +21,6 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Textarea } from "@/shared/components/ui/textarea";
-import { Separator } from "@/shared/components/ui/separator";
 import { Badge } from "@/shared/components/ui/badge";
 import {
   Select,
@@ -32,7 +30,6 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import {
-  UserPlus,
   Plus,
   Trash2,
   ArrowLeft,
@@ -217,7 +214,7 @@ export default function MemberRegistrationPage({
     if (hasChildren && childMissingYear) {
       toast({
         title: "Birth year needed",
-        description: `${childMissingYear.first_name || "A child"} needs a birth year — it decides their Kids Ministry classroom.`,
+        description: `${childMissingYear.first_name || "A child"} needs a birth year — it decides their Children Ministry classroom.`,
         variant: "destructive",
       });
       return;
@@ -307,32 +304,63 @@ export default function MemberRegistrationPage({
 
   return (
     <DashboardLayout>
-      <form onSubmit={handleSubmit} className="space-y-5 max-w-4xl">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div className="flex items-start gap-3">
           <Button
             type="button"
             variant="ghost"
             size="icon"
+            className="-ml-2 shrink-0"
             onClick={() => navigate(exitTo)}
             aria-label={selfService ? "Back to My Church" : "Back to members"}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div className="p-2 rounded-xl bg-primary/10">
-            <UserPlus className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">
-              {selfService ? "Tell us about you" : "Register a member"}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
+          <div className="min-w-0 pt-1.5">
+            {selfService && <h1 className="page-title">Tell us about you</h1>}
+            <p className={selfService ? "page-sub mt-1" : "page-sub"}>
               {selfService
                 ? "Your household and family, in one go. Only the first and last name are required — everything else can be filled in later by the church office."
-                : "The whole family is saved together — if anything fails, nothing is created."}
+                : "Register a member. The whole family is saved together — if anything fails, nothing is created."}
             </p>
           </div>
         </div>
 
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          {/* Jump to a section; the form itself is one long page. */}
+          <nav
+            aria-label="Sections"
+            className="hidden w-[220px] shrink-0 flex-col gap-0.5 rounded-xl border bg-card p-2.5 shadow-xs lg:sticky lg:top-5 lg:flex"
+          >
+            {[
+              "Personal details",
+              "Contact & membership",
+              "Faith",
+              "Household & address",
+              ...(isMarried ? ["Spouse"] : []),
+              "Children",
+              "Emergency contact",
+              "Where would they like to serve?",
+              "Notes",
+            ].map((t) => (
+              <a
+                key={t}
+                href={`#${sectionId(t)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById(sectionId(t))?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium text-body hover:bg-tint hover:text-[hsl(var(--primary-hover))]"
+              >
+                {t === "Where would they like to serve?" ? "Where to serve" : t}
+                {t === "Personal details" && (
+                  <span className="text-xs font-normal text-muted-foreground">2 required</span>
+                )}
+              </a>
+            ))}
+          </nav>
+
+          <div className="min-w-0 flex-1 space-y-4">
         <Section icon={<Users className="h-4 w-4" />} title="Personal details">
           <Grid>
             <Field label="First name" required>
@@ -675,7 +703,7 @@ export default function MemberRegistrationPage({
             <div className="mt-4 space-y-4">
               <p className="text-xs text-muted-foreground">
                 Each child gets their own member record, so they can be checked in to
-                Kids Ministry. Both parents are automatically authorised to collect them.
+                Children Ministry. Both parents are automatically authorised to collect them.
               </p>
               {children.map((child, idx) => (
                 <div key={child.key} className="rounded-md border p-3 space-y-3">
@@ -919,10 +947,11 @@ export default function MemberRegistrationPage({
                 type="button"
                 key={m.id}
                 onClick={() => toggleInterest(m.id)}
-                className={`rounded-full border px-3 py-1 text-sm ${
+                aria-pressed={interests.includes(m.id)}
+                className={`rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-colors ${
                   interests.includes(m.id)
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "text-muted-foreground"
+                    ? "border-tint-border bg-tint text-[hsl(var(--primary-hover))]"
+                    : "border-input bg-card text-body hover:bg-table-head"
                 }`}
               >
                 {m.name}
@@ -945,9 +974,11 @@ export default function MemberRegistrationPage({
           />
         </Section>
 
-        <Separator />
+          </div>
+        </div>
 
-        <div className="flex items-center justify-end gap-2 pb-8">
+        {/* Always in reach on a long form. */}
+        <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 shadow-[0_-4px_12px_rgba(16,24,40,0.06)] sm:px-5 md:bottom-0">
           <Button
             type="button"
             variant="outline"
@@ -968,6 +999,9 @@ export default function MemberRegistrationPage({
 
 /* ---------------------------------------------------------------- helpers */
 
+const sectionId = (title: string) =>
+  "reg-" + title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
 function Section({
   icon,
   title,
@@ -980,23 +1014,26 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          {icon}
+    <section
+      id={sectionId(title)}
+      className="scroll-mt-5 space-y-3.5 rounded-xl border bg-card px-4 py-5 shadow-xs sm:px-6"
+    >
+      <div className="space-y-1">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <span className="text-muted-foreground [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
+            {icon}
+          </span>
           {title}
-        </CardTitle>
-        {description && (
-          <CardDescription className="text-xs">{description}</CardDescription>
-        )}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+        </h2>
+        {description && <p className="text-xs text-text-secondary">{description}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
 function Grid({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
+  return <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
 function Field({
@@ -1012,7 +1049,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs">
+      <Label className="text-sm font-medium text-body">
         {label}
         {required && <span className="text-destructive"> *</span>}
       </Label>

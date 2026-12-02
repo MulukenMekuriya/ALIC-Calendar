@@ -287,7 +287,7 @@ export function LatePickupsPanel({
                     description: isDbError(err, "hold_already_live")
                       ? "This child already has a hold waiting to be served."
                       : isDbError(err, "not_permitted")
-                        ? "Holding a child out of check-in is a Kids Ministry director action."
+                        ? "Holding a child out of check-in is a Children Ministry director action."
                         : errorMessage(err),
                   });
                 }

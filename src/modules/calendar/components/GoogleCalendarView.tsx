@@ -22,9 +22,9 @@ import {
   eachDayOfInterval,
   isSameMonth,
 } from "date-fns";
-import { Clock, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import { useMemo, useRef, useEffect } from "react";
+import { Fragment, useMemo, useRef, useEffect } from "react";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 
 interface Event {
@@ -199,18 +199,19 @@ const GoogleCalendarView = ({
   const isToday = (date: Date) => isSameDay(date, today);
   const isPast = (date: Date) => isBefore(endOfDay(date), startOfDay(today));
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      draft: "bg-gray-500",
-      pending_review: "bg-amber-500",
-      approved: "bg-green-500",
-      rejected: "bg-red-500",
-      published: "bg-blue-500",
+  const getStatusVariant = (status: string) => {
+    const variants: Record<string, "neu" | "warn" | "ok" | "bad" | "info"> = {
+      draft: "neu",
+      pending_review: "warn",
+      approved: "ok",
+      rejected: "bad",
+      published: "info",
     };
-    return colors[status] || "bg-gray-500";
+    return variants[status] || "neu";
   };
 
   const getStatusLabel = (status: string) => {
+    if (status === "pending_review") return "Pending";
     return status.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
@@ -240,11 +241,11 @@ const GoogleCalendarView = ({
     return (
       <div className="space-y-2">
         {/* Time Grid */}
-        <div className="border rounded-lg bg-background overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
           {/* Sticky Header Row */}
-          <div className="sticky top-0 z-30 bg-background border-b">
-            <div className="grid overflow-x-auto" style={{ gridTemplateColumns: `48px repeat(${weekDays.length}, 1fr)`, minWidth: view === "week" ? "700px" : "300px" }}>
-              <div className="bg-background border-r"></div>
+          <div className="sticky top-0 z-30 border-b border-border bg-table-head">
+            <div className="grid overflow-x-auto" style={{ gridTemplateColumns: `64px repeat(${weekDays.length}, minmax(0, 1fr))`, minWidth: view === "week" ? "700px" : "300px" }}>
+              <div></div>
               {weekDays.map((day) => {
                 const isCurrentDay = isToday(day);
                 const isPastDay = isPast(day);
@@ -252,38 +253,25 @@ const GoogleCalendarView = ({
                 return (
                   <div
                     key={day.toString()}
-                    className={cn(
-                      "bg-background text-center py-2 sm:py-3 px-1 sm:px-2",
-                      isCurrentDay && "bg-blue-50 dark:bg-blue-950"
-                    )}
+                    className="flex items-baseline gap-1.5 border-l border-row-border px-3 py-2.5"
+                    aria-current={isCurrentDay ? "date" : undefined}
                   >
-                    <div
-                      className={cn(
-                        "text-[10px] sm:text-xs font-medium uppercase tracking-wide",
-                        isCurrentDay
-                          ? "text-blue-600"
-                          : isPastDay
-                          ? "text-muted-foreground"
-                          : "text-foreground"
-                      )}
-                    >
+                    <span className="text-xs font-semibold uppercase text-muted-foreground">
                       {format(day, view === "week" ? "EEE" : "EEEE")}
-                    </div>
-                    <div
+                    </span>
+                    <span
                       className={cn(
-                        "text-lg sm:text-2xl font-bold mt-0.5 sm:mt-1",
+                        "text-lg font-bold leading-tight",
                         isCurrentDay
-                          ? "text-blue-600"
+                          ? "rounded-full bg-primary px-2 text-primary-foreground"
                           : isPastDay
                           ? "text-muted-foreground"
                           : "text-foreground"
                       )}
                     >
                       {format(day, "d")}
-                    </div>
-                    {isCurrentDay && (
-                      <Badge className="mt-0.5 sm:mt-1 text-[10px] sm:text-xs bg-blue-600 px-1 sm:px-2">Today</Badge>
-                    )}
+                    </span>
+                    {isCurrentDay && <span className="sr-only">Today</span>}
                   </div>
                 );
               })}
@@ -296,18 +284,18 @@ const GoogleCalendarView = ({
             className="overflow-y-auto overflow-x-auto"
             style={{ height: `${containerHeight}px` }}
           >
-            <div className="grid relative" style={{ gridTemplateColumns: `48px repeat(${weekDays.length}, 1fr)`, minWidth: view === "week" ? "700px" : "300px" }}>
+            <div className="grid relative" style={{ gridTemplateColumns: `64px repeat(${weekDays.length}, minmax(0, 1fr))`, minWidth: view === "week" ? "700px" : "300px" }}>
 
               {/* Time Slots */}
               {hours.map((hour) => (
-                <>
+                <Fragment key={hour}>
                   {/* Hour Label */}
                   <div
                     key={`label-${hour}`}
-                    className="border-r border-b py-1 sm:py-2 px-1 sm:px-2 text-[10px] sm:text-xs text-muted-foreground text-right bg-background"
+                    className="bg-card pr-2 pt-0.5 text-right text-[11px] text-muted-foreground"
                     style={{ height: `${HOUR_HEIGHT}px` }}
                   >
-                    {format(setHours(new Date(), hour), "ha")}
+                    {format(setHours(new Date(), hour), "h a")}
                   </div>
 
                   {/* Day Columns */}
@@ -319,8 +307,8 @@ const GoogleCalendarView = ({
                       <div
                         key={`${day}-${hour}`}
                         className={cn(
-                          "border-b relative group/timeslot",
-                          isCurrentDay && "bg-blue-50/30 dark:bg-blue-950/30",
+                          "relative border-b border-l border-row-border group/timeslot",
+                          isCurrentDay && "bg-[#FBFCFE] dark:bg-primary/5",
                           isPastDay && "bg-muted/20"
                         )}
                         style={{ height: `${HOUR_HEIGHT}px` }}
@@ -328,8 +316,8 @@ const GoogleCalendarView = ({
                       >
                         {/* Hover overlay for adding events */}
                         {!isPastDay && !readOnly && (
-                          <div className="absolute inset-0 opacity-0 group-hover/timeslot:opacity-100 bg-blue-100/20 dark:bg-blue-900/20 cursor-pointer transition-opacity flex items-center justify-center z-0">
-                            <Plus className="h-4 w-4 text-blue-600" />
+                          <div className="absolute inset-0 z-0 flex cursor-pointer items-center justify-center bg-tint/40 opacity-0 transition-opacity group-hover/timeslot:opacity-100">
+                            <Plus className="h-4 w-4 text-primary" />
                           </div>
                         )}
 
@@ -346,16 +334,16 @@ const GoogleCalendarView = ({
                                 <div
                                   key={event.id}
                                   className={cn(
-                                    "absolute overflow-hidden rounded-md shadow-md border-l-4 cursor-pointer hover:shadow-lg hover:z-30 transition-all",
-                                    isPendingFromOther && "border-dashed opacity-80"
+                                    "absolute overflow-hidden rounded-md border-l-[3px] cursor-pointer transition-shadow hover:z-30 hover:shadow-md",
+                                    isPendingFromOther && "border border-dashed border-[#98A2B3] opacity-80"
                                   )}
                                   style={{
-                                    top: `${event.top}px`,
-                                    height: `${event.height}px`,
-                                    left: `${event.left}%`,
-                                    width: `${event.width}%`,
-                                    borderLeftColor: event.room?.color || "#888",
-                                    backgroundColor: `${event.room?.color}15`,
+                                    top: `${event.top + 2}px`,
+                                    height: `${Math.max(event.height - 4, 18)}px`,
+                                    left: `calc(${event.left}% + 4px)`,
+                                    width: `calc(${event.width}% - 8px)`,
+                                    borderLeftColor: event.room?.color || "#98A2B3",
+                                    backgroundColor: `color-mix(in srgb, ${event.room?.color || "#98A2B3"} 12%, hsl(var(--card)))`,
                                     zIndex: 15,
                                   }}
                                   onClick={(e) => {
@@ -363,28 +351,19 @@ const GoogleCalendarView = ({
                                     onEventClick(event.id);
                                   }}
                                 >
-                                  <div className="p-1.5 text-xs h-full flex flex-col">
-                                    <div className="font-semibold text-foreground line-clamp-2">
+                                  <div className="flex h-full flex-col gap-px px-[7px] py-[5px] text-foreground">
+                                    <div className="line-clamp-2 text-xs font-semibold leading-tight">
                                       {event.title}
                                     </div>
-                                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-                                      <Clock className="h-2.5 w-2.5" />
-                                      <span>
-                                        {format(parseISO(event.starts_at), "h:mm a")}
-                                      </span>
+                                    <div className="truncate text-[11px] text-text-secondary">
+                                      {format(parseISO(event.starts_at), "h:mm a")}
+                                      {event.room ? ` · ${event.room.name}` : ""}
                                     </div>
-                                    {event.room && (
-                                      <div className="text-[9px] mt-1 font-medium" style={{ color: event.room.color }}>
-                                        {event.room.name}
-                                      </div>
-                                    )}
                                     {!hideStatus && event.height > 50 && (
                                       <div className="mt-auto pt-1">
                                         <Badge
-                                          className={cn(
-                                            "text-[8px] h-auto py-0.5 px-1 text-white",
-                                            getStatusColor(event.status)
-                                          )}
+                                          variant={getStatusVariant(event.status)}
+                                          className="h-auto px-1.5 py-0 text-[10px]"
                                         >
                                           {getStatusLabel(event.status)}
                                         </Badge>
@@ -399,7 +378,7 @@ const GoogleCalendarView = ({
                       </div>
                     );
                   })}
-                </>
+                </Fragment>
               ))}
             </div>
           </div>
@@ -429,14 +408,14 @@ const GoogleCalendarView = ({
 
     return (
       <div className="space-y-2">
-        <div className="border rounded-lg bg-background overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
           {/* Month Grid */}
           <div className="grid grid-cols-7">
             {/* Day headers */}
             {["S", "M", "T", "W", "T", "F", "S"].map((day, idx) => (
               <div
                 key={idx}
-                className="border-b bg-muted/30 py-2 sm:py-3 text-center text-[10px] sm:text-sm font-semibold"
+                className="border-b border-border bg-table-head py-2 text-center text-[11px] font-semibold uppercase text-muted-foreground sm:py-2.5 sm:text-xs"
               >
                 <span className="sm:hidden">{day}</span>
                 <span className="hidden sm:inline">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][idx]}</span>
@@ -455,9 +434,9 @@ const GoogleCalendarView = ({
                   <div
                     key={`${weekIndex}-${dayIndex}`}
                     className={cn(
-                      "min-h-[60px] sm:min-h-[100px] md:min-h-[120px] border-b border-r p-1 sm:p-2 relative group/day cursor-pointer hover:bg-accent/20 transition-colors",
-                      !isCurrentMonth && "bg-muted/20",
-                      isCurrentDay && "bg-blue-50/50 dark:bg-blue-950/30"
+                      "min-h-[60px] sm:min-h-[100px] md:min-h-[120px] border-b border-r border-row-border p-1 sm:p-2 relative group/day cursor-pointer hover:bg-tint/30 transition-colors",
+                      !isCurrentMonth && "bg-page",
+                      isCurrentDay && "bg-[#FBFCFE] dark:bg-primary/5"
                     )}
                     onClick={() => onDateClick && !isPastDay && onDateClick(day)}
                   >
@@ -467,7 +446,7 @@ const GoogleCalendarView = ({
                         className={cn(
                           "flex items-center justify-center w-5 h-5 sm:w-7 sm:h-7 rounded-full text-xs sm:text-sm font-semibold",
                           isCurrentDay &&
-                            "bg-blue-600 text-white",
+                            "bg-primary text-primary-foreground",
                           !isCurrentDay && isCurrentMonth && "text-foreground",
                           !isCurrentDay && !isCurrentMonth && "text-muted-foreground"
                         )}
@@ -503,12 +482,12 @@ const GoogleCalendarView = ({
                           <div
                             key={event.id}
                             className={cn(
-                              "text-[9px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded truncate border-l-2 cursor-pointer hover:shadow-sm transition-shadow",
+                              "text-[9px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded truncate border-l-[3px] cursor-pointer text-foreground hover:shadow-sm transition-shadow",
                               isPendingFromOther && "border-dashed opacity-80"
                             )}
                             style={{
-                              borderLeftColor: event.room?.color || "#888",
-                              backgroundColor: `${event.room?.color}20`,
+                              borderLeftColor: event.room?.color || "#98A2B3",
+                              backgroundColor: `color-mix(in srgb, ${event.room?.color || "#98A2B3"} 12%, hsl(var(--card)))`,
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -516,7 +495,7 @@ const GoogleCalendarView = ({
                             }}
                           >
                             <div className="flex items-center gap-0.5 sm:gap-1">
-                              <span className="font-medium truncate hidden sm:inline">
+                              <span className="font-medium shrink-0 hidden sm:inline">
                                 {format(parseISO(event.starts_at), "h:mm a")}
                               </span>
                               <span className="truncate">{event.title}</span>
@@ -554,8 +533,8 @@ const GoogleCalendarView = ({
 
         {/* Legend - smaller on mobile */}
         {!hideStatus && (
-          <Card className="p-2 sm:p-3">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[10px] sm:text-xs">
+          <Card className="p-2 shadow-none sm:p-3">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] text-text-secondary sm:gap-4 sm:text-xs">
               <div className="flex items-center gap-1 sm:gap-2">
                 <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-gray-500" />
                 <span>Draft</span>
