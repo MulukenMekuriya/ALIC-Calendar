@@ -1,8 +1,9 @@
 /**
  * Giving — the donor ledger.
  *
- * Layout follows BudgetDashboard and MembersDashboard: DashboardLayout
- * wrapper, icon-chip header, toolbar, tabs.
+ * Layout: DashboardLayout wrapper; the shell's top bar carries the module
+ * title and the Overview | Gifts | Batches | Statements | Funds tabs; the
+ * page keeps the Year / Import / Record a gift controls.
  *
  * The route is gated on giving.read, NOT on a staff app_role tier. A counter
  * who is otherwise a plain member holds giving_admin additively, exactly as a
@@ -13,8 +14,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
-import { Card, CardContent } from "@/shared/components/ui/card";
+import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
+import { TopBarTabsList, TopBarTabsTrigger } from "@/shared/components/layout/PageTabs";
+import { Card } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import {
@@ -24,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { HandCoins, Plus, Search, FileSpreadsheet, Users } from "lucide-react";
+import { Plus, Search, FileSpreadsheet, X } from "lucide-react";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
 import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import {
@@ -93,23 +95,21 @@ export default function GivingDashboard() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-primary/10">
-              <HandCoins className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">Giving</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                {currentOrganization?.name ?? "Donor ledger"}
-              </p>
-            </div>
-          </div>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <p className="page-sub max-w-[680px]">
+            {tab === "gifts"
+              ? "Every recorded gift. Online gifts arrive automatically; cash and cheques come in through batches."
+              : tab === "overview"
+                ? `Gifts, counting batches, funds and year-end statements${
+                    currentOrganization?.name ? ` for ${currentOrganization.name}` : ""
+                  }.`
+                : null}
+          </p>
 
           <div className="flex flex-wrap gap-2">
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="w-28">
+              <SelectTrigger className="w-24" aria-label="Year">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -134,15 +134,15 @@ export default function GivingDashboard() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="flex-wrap h-auto">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="gifts">Gifts</TabsTrigger>
-            <TabsTrigger value="batches">Batches</TabsTrigger>
-            <TabsTrigger value="statements">Statements</TabsTrigger>
-            <TabsTrigger value="funds">Funds</TabsTrigger>
-          </TabsList>
+          <TopBarTabsList aria-label="Giving sections">
+            <TopBarTabsTrigger value="overview">Overview</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="gifts">Gifts</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="batches">Batches</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="statements">Statements</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="funds">Funds</TopBarTabsTrigger>
+          </TopBarTabsList>
 
-          <TabsContent value="overview" className="mt-4">
+          <TabsContent value="overview" className="mt-0">
             <GivingOverviewTab
               organizationId={orgId}
               year={year}
@@ -150,54 +150,55 @@ export default function GivingDashboard() {
             />
           </TabsContent>
 
-          <TabsContent value="gifts" className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[16rem]">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  className="pl-8"
-                  placeholder="Search donor, household, cheque number or reference…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
+          <TabsContent value="gifts" className="mt-0">
+            <Card className="overflow-hidden">
+              <div className="flex flex-wrap items-center gap-2 border-b border-row-border px-4 py-3">
+                <div className="relative min-w-0 flex-[1_1_300px]">
+                  <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    className="pl-8"
+                    aria-label="Search gifts"
+                    placeholder="Search donor, household, cheque number or reference…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                <Select value={fundId} onValueChange={setFundId}>
+                  <SelectTrigger className="w-full sm:w-48" aria-label="Fund">
+                    <SelectValue placeholder="All funds" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>All funds</SelectItem>
+                    {(funds ?? []).map((fund) => (
+                      <SelectItem key={fund.id} value={fund.id}>{fund.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <label className="flex h-10 cursor-pointer items-center gap-2 px-1 text-sm text-body">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-[hsl(var(--primary))]"
+                    checked={onlyUnmatched}
+                    onChange={() => setOnlyUnmatched((v) => !v)}
+                  />
+                  Unmatched only
+                </label>
+                {batchId && (
+                  <Button variant="ghost" size="sm" onClick={() => setBatchId(null)}>
+                    <X className="h-4 w-4 mr-1" />
+                    Clear batch filter
+                  </Button>
+                )}
               </div>
-              <Select value={fundId} onValueChange={setFundId}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="All funds" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>All funds</SelectItem>
-                  {(funds ?? []).map((fund) => (
-                    <SelectItem key={fund.id} value={fund.id}>{fund.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                variant={onlyUnmatched ? "default" : "outline"}
-                onClick={() => setOnlyUnmatched((v) => !v)}
-              >
-                <Users className="h-4 w-4 mr-1" />
-                Unmatched only
-              </Button>
-              {batchId && (
-                <Button variant="ghost" onClick={() => setBatchId(null)}>
-                  Clear batch filter
-                </Button>
-              )}
-            </div>
-
-            <Card>
-              <CardContent className="p-0 sm:p-2">
-                <DonationsTable
-                  organizationId={orgId}
-                  filters={filters}
-                  canWrite={canWrite}
-                />
-              </CardContent>
+              <DonationsTable
+                organizationId={orgId}
+                filters={filters}
+                canWrite={canWrite}
+              />
             </Card>
           </TabsContent>
 
-          <TabsContent value="batches" className="mt-4">
+          <TabsContent value="batches" className="mt-0">
             <BatchesTab
               organizationId={orgId}
               canWrite={canWrite}
@@ -205,11 +206,11 @@ export default function GivingDashboard() {
             />
           </TabsContent>
 
-          <TabsContent value="statements" className="mt-4">
+          <TabsContent value="statements" className="mt-0">
             <StatementsTab organizationId={orgId} year={year} />
           </TabsContent>
 
-          <TabsContent value="funds" className="mt-4">
+          <TabsContent value="funds" className="mt-0">
             <FundsTab organizationId={orgId} canWrite={canWrite} />
           </TabsContent>
         </Tabs>

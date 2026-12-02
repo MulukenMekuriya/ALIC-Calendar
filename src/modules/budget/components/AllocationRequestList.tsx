@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -313,7 +314,7 @@ export function AllocationRequestList({
             <ShieldCheck className="mr-2 h-4 w-4" />
             Conditional Approval
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openReview(request, "deny")} className="text-red-600">
+          <DropdownMenuItem onClick={() => openReview(request, "deny")} className="text-bad">
             <XCircle className="mr-2 h-4 w-4" />
             Deny
           </DropdownMenuItem>
@@ -324,11 +325,11 @@ export function AllocationRequestList({
       return (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => handleSendToBoard(request)} className="text-purple-600">
+          <DropdownMenuItem onClick={() => handleSendToBoard(request)} className="text-primary">
             <Users className="mr-2 h-4 w-4" />
             Send for Board Review
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openReview(request, "deny")} className="text-red-600">
+          <DropdownMenuItem onClick={() => openReview(request, "deny")} className="text-bad">
             <XCircle className="mr-2 h-4 w-4" />
             Deny
           </DropdownMenuItem>
@@ -339,7 +340,7 @@ export function AllocationRequestList({
       return (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => openReview(request, "approve")} className="text-green-600">
+          <DropdownMenuItem onClick={() => openReview(request, "approve")} className="text-ok">
             <CheckCircle className="mr-2 h-4 w-4" />
             Final Approval
           </DropdownMenuItem>
@@ -347,7 +348,7 @@ export function AllocationRequestList({
             <Undo2 className="mr-2 h-4 w-4" />
             Return to Council
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => openReview(request, "deny")} className="text-red-600">
+          <DropdownMenuItem onClick={() => openReview(request, "deny")} className="text-bad">
             <XCircle className="mr-2 h-4 w-4" />
             Deny
           </DropdownMenuItem>
@@ -373,23 +374,23 @@ export function AllocationRequestList({
 
   return (
     <>
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-row-border px-5 py-3.5">
           <CardTitle className="flex items-center gap-2">
-            <Wallet className="h-5 w-5" />
             Budget Requests
+            <Badge variant="neu" className="tabular-nums">
+              {filteredRequests.length}
+            </Badge>
           </CardTitle>
-        </CardHeader>
-        <CardContent>
           {/* Filters */}
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
+          <div className="flex w-full flex-col gap-3 sm:w-auto md:flex-row">
             <Select
               value={statusFilter}
               onValueChange={(value) =>
                 setStatusFilter(value as AllocationRequestStatus | "all")
               }
             >
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger className="w-full md:w-[220px] bg-white">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -404,25 +405,26 @@ export function AllocationRequestList({
               </SelectContent>
             </Select>
           </div>
-
+        </CardHeader>
+        <CardContent className="p-0">
           {/* Table / Cards */}
           {filteredRequests.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <Wallet className="h-12 w-12 mx-auto mb-4 opacity-20" />
+              <Wallet className="h-10 w-10 mx-auto mb-3 opacity-30" />
               <p>No allocation requests found</p>
             </div>
           ) : (
             <>
               {/* Mobile Card View */}
-              <div className="md:hidden space-y-3">
+              <div className="md:hidden divide-y divide-row-border">
                 {filteredRequests.map((request) => (
                   <div
                     key={request.id}
-                    className="border rounded-lg p-4 space-y-3 bg-card"
+                    className="p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm line-clamp-2">
+                        <p className="text-[15px] font-semibold text-foreground line-clamp-2">
                           {request.ministry?.name || "-"}
                         </p>
                       </div>
@@ -433,7 +435,7 @@ export function AllocationRequestList({
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-lg font-semibold">
+                        <p className="text-lg font-bold tabular-nums text-foreground">
                           ${Number(request.requested_amount).toLocaleString("en-US", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -445,7 +447,7 @@ export function AllocationRequestList({
                         {format(new Date(request.created_at), "MMM d, yyyy")}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 pt-2 border-t">
+                    <div className="flex items-center gap-2 pt-3 border-t border-row-border">
                       <Button
                         variant="outline"
                         size="sm"
@@ -460,7 +462,7 @@ export function AllocationRequestList({
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" aria-label="More actions">
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -492,7 +494,7 @@ export function AllocationRequestList({
                                   setSelectedRequest(request);
                                   setIsRecallDialogOpen(true);
                                 }}
-                                className="text-orange-600"
+                                className="text-warn"
                               >
                                 <Undo2 className="mr-2 h-4 w-4" />
                                 Recall Approval
@@ -504,7 +506,7 @@ export function AllocationRequestList({
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 onClick={() => handleCancel(request)}
-                                className="text-orange-600"
+                                className="text-warn"
                               >
                                 <XCircle className="mr-2 h-4 w-4" />
                                 Cancel Request
@@ -516,7 +518,7 @@ export function AllocationRequestList({
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 onClick={() => handleDelete(request)}
-                                className="text-red-600"
+                                className="text-bad"
                               >
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Delete
@@ -531,12 +533,12 @@ export function AllocationRequestList({
               </div>
 
               {/* Desktop Table View */}
-              <div className="hidden md:block rounded-md border">
+              <div className="hidden md:block overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Ministry</TableHead>
-                      <TableHead>Amount</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Date</TableHead>
                       <TableHead className="w-[80px]">View</TableHead>
@@ -546,10 +548,10 @@ export function AllocationRequestList({
                   <TableBody>
                     {filteredRequests.map((request) => (
                       <TableRow key={request.id}>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-semibold text-foreground">
                           {request.ministry?.name || "-"}
                         </TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell className="text-right font-semibold tabular-nums text-foreground">
                           $
                           {Number(request.requested_amount).toLocaleString(
                             "en-US",
@@ -558,7 +560,7 @@ export function AllocationRequestList({
                               maximumFractionDigits: 2,
                             }
                           )}
-                          <SplitChips request={request} showReason className="mt-1 font-normal" />
+                          <SplitChips request={request} showReason className="mt-1 justify-end font-normal" />
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -585,7 +587,7 @@ export function AllocationRequestList({
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
+                              <Button variant="ghost" size="icon" aria-label="More actions" className="h-8 w-8 text-muted-foreground">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -631,7 +633,7 @@ export function AllocationRequestList({
                                       setSelectedRequest(request);
                                       setIsRecallDialogOpen(true);
                                     }}
-                                    className="text-orange-600"
+                                    className="text-warn"
                                   >
                                     <Undo2 className="mr-2 h-4 w-4" />
                                     Recall Approval
@@ -644,7 +646,7 @@ export function AllocationRequestList({
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
                                     onClick={() => handleCancel(request)}
-                                    className="text-orange-600"
+                                    className="text-warn"
                                   >
                                     <XCircle className="mr-2 h-4 w-4" />
                                     Cancel Request
@@ -657,7 +659,7 @@ export function AllocationRequestList({
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
                                     onClick={() => handleDelete(request)}
-                                    className="text-red-600"
+                                    className="text-bad"
                                   >
                                     <Trash2 className="mr-2 h-4 w-4" />
                                     Delete

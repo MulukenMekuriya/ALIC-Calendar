@@ -38,23 +38,20 @@ export default function FlaggedMinistriesPanel({
 
   return (
     <>
-      <Card className="border-red-200 bg-red-50/30">
+      <Card className="border-[#FECDCA] bg-bad-bg">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="h-5 w-5 text-red-500" />
-              <CardTitle className="text-lg text-red-700">
+              <ShieldAlert className="h-4 w-4 text-bad" />
+              <CardTitle className="text-[#912018]">
                 Flagged Ministries
               </CardTitle>
             </div>
-            <Badge
-              variant="destructive"
-              className="text-xs"
-            >
+            <Badge variant="bad" className="bg-white">
               {flags.length} unresolved
             </Badge>
           </div>
-          <CardDescription className="text-red-600/70">
+          <CardDescription className="text-[13px] text-[#912018]/80">
             These ministries are blocked from submitting new expense requests
           </CardDescription>
         </CardHeader>
@@ -63,7 +60,7 @@ export default function FlaggedMinistriesPanel({
             {flags.map((flag) => (
               <div
                 key={flag.id}
-                className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-red-100"
+                className="flex flex-col gap-3 rounded-lg border border-[#FECDCA] bg-white p-3 sm:flex-row sm:items-start sm:justify-between"
               >
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -92,7 +89,7 @@ export default function FlaggedMinistriesPanel({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="shrink-0 text-green-600 hover:text-green-700 hover:bg-green-50 border-green-200"
+                  className="shrink-0 self-start text-ok hover:bg-ok-bg hover:text-ok"
                   onClick={() => {
                     setSelectedFlag(flag);
                     setIsResolveOpen(true);

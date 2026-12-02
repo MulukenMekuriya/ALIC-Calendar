@@ -25,13 +25,7 @@ import {
   Area,
   AreaChart,
 } from "recharts";
-import {
-  TrendingUp,
-  DollarSign,
-  AlertCircle,
-  Wallet,
-  CheckCircle,
-} from "lucide-react";
+import { DollarSign, Wallet } from "lucide-react";
 import type {
   ExpenseRequestWithRelations,
   AllocationRequestWithRelations,
@@ -66,14 +60,14 @@ interface BudgetSectionProps {
 
 // Color palette
 const COLORS = {
-  primary: "#3b82f6",
-  success: "#10b981",
-  warning: "#f59e0b",
-  danger: "#ef4444",
-  purple: "#8b5cf6",
-  teal: "#14b8a6",
-  pink: "#ec4899",
-  indigo: "#6366f1",
+  primary: "#1B4DA8",
+  success: "#12B76A",
+  warning: "#F79009",
+  danger: "#D92D20",
+  purple: "#7A5AF8",
+  teal: "#0E9384",
+  pink: "#DD2590",
+  indigo: "#444CE7",
 };
 
 const MINISTRY_COLORS = [
@@ -183,8 +177,9 @@ const BudgetSection = ({
     status: status,
   }));
 
-  // Monthly trend
-  const monthlyData = Object.values(
+  // Monthly trend. Sorted by the "YYYY-MM" key, not the "Apr 2026" label:
+  // sorting the label put the months in alphabetical order.
+  const monthlyData = Object.entries(
     data.reduce((acc, item) => {
       const date = new Date(config.getDate(item));
       const monthKey = `${date.getFullYear()}-${String(
@@ -202,7 +197,9 @@ const BudgetSection = ({
       acc[monthKey].count += 1;
       return acc;
     }, {} as Record<string, { month: string; amount: number; count: number }>)
-  ).sort((a, b) => a.month.localeCompare(b.month));
+  )
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, v]) => v);
 
   // Approval rate
   const totalRequests = data.length;
@@ -222,7 +219,7 @@ const BudgetSection = ({
   ].filter((item) => item.amount > 0);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       {showHeader && (
         <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
@@ -237,78 +234,42 @@ const BudgetSection = ({
       )}
 
       {/* Summary Stats */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
-        <Card>
-          <CardContent className="pt-4 sm:pt-6 p-3 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">
-                  Total Requested
-                </p>
-                <h3 className="text-lg sm:text-2xl font-bold mt-1 sm:mt-2 truncate">
-                  ${totalAmount.toLocaleString()}
-                </h3>
-              </div>
-              <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-blue-500 flex-shrink-0" />
-            </div>
-          </CardContent>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Card className="px-[18px] py-4">
+          <p className="kpi-label truncate">Total Requested</p>
+          <p className="kpi-num truncate text-2xl">
+            ${totalAmount.toLocaleString()}
+          </p>
         </Card>
-        <Card>
-          <CardContent className="pt-4 sm:pt-6 p-3 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">
-                  Approved
-                </p>
-                <h3 className="text-lg sm:text-2xl font-bold mt-1 sm:mt-2 text-green-600 truncate">
-                  ${approvedAmount.toLocaleString()}
-                </h3>
-              </div>
-              <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-500 flex-shrink-0" />
-            </div>
-          </CardContent>
+        <Card className="px-[18px] py-4">
+          <p className="kpi-label truncate">Approved</p>
+          <p className="kpi-num truncate text-2xl text-ok">
+            ${approvedAmount.toLocaleString()}
+          </p>
         </Card>
-        <Card>
-          <CardContent className="pt-4 sm:pt-6 p-3 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">
-                  Pending
-                </p>
-                <h3 className="text-lg sm:text-2xl font-bold mt-1 sm:mt-2 text-yellow-600 truncate">
-                  ${pendingAmount.toLocaleString()}
-                </h3>
-              </div>
-              <AlertCircle className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500 flex-shrink-0" />
-            </div>
-          </CardContent>
+        <Card className="px-[18px] py-4">
+          <p className="kpi-label truncate">Pending</p>
+          <p className="kpi-num truncate text-2xl text-warn">
+            ${pendingAmount.toLocaleString()}
+          </p>
         </Card>
-        <Card>
-          <CardContent className="pt-4 sm:pt-6 p-3 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">
-                  Approval Rate
-                </p>
-                <h3 className="text-lg sm:text-2xl font-bold mt-1 sm:mt-2 text-blue-600 truncate">
-                  {approvalRate}%
-                </h3>
-              </div>
-              <TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-blue-500 flex-shrink-0" />
-            </div>
-          </CardContent>
+        <Card className="px-[18px] py-4">
+          <p className="kpi-label truncate">Approval Rate</p>
+          <p className="kpi-num truncate text-2xl text-primary">
+            {approvalRate}%
+          </p>
         </Card>
       </div>
 
       {/* Charts Row */}
-      <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {/* Status Breakdown Pie Chart */}
         <Card>
-          <CardHeader className="p-3 sm:p-6">
-            <CardTitle className="text-base sm:text-lg">Status Distribution</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">Breakdown by current status</CardDescription>
+          <CardHeader className="px-5 pb-2 pt-4">
+            <CardTitle>Status Distribution</CardTitle>
+            <CardDescription className="text-[13px]">Breakdown by current status</CardDescription>
           </CardHeader>
-          <CardContent className="p-3 sm:p-6 pt-0">
+          <CardContent className="px-3 pb-4 pt-0 sm:px-5">
             <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
               <PieChart>
                 <Pie
@@ -363,11 +324,11 @@ const BudgetSection = ({
         {/* Amount Breakdown Bar Chart */}
         {amountData.length > 0 && (
           <Card>
-            <CardHeader className="p-3 sm:p-6">
-              <CardTitle className="text-base sm:text-lg">Amount by Status</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Total amounts in each category</CardDescription>
+            <CardHeader className="px-5 pb-2 pt-4">
+              <CardTitle>Amount by Status</CardTitle>
+              <CardDescription className="text-[13px]">Total amounts in each category</CardDescription>
             </CardHeader>
-            <CardContent className="p-3 sm:p-6 pt-0">
+            <CardContent className="px-3 pb-4 pt-0 sm:px-5">
               <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                 <BarChart data={amountData}>
                   <CartesianGrid
@@ -396,7 +357,7 @@ const BudgetSection = ({
                       return null;
                     }}
                   />
-                  <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
+                  <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={56}>
                     {amountData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
@@ -411,11 +372,11 @@ const BudgetSection = ({
       {/* Monthly Trend */}
       {monthlyData.length > 0 && (
         <Card>
-          <CardHeader className="p-3 sm:p-6">
-            <CardTitle className="text-base sm:text-lg">Monthly Trend</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">Activity over time</CardDescription>
+          <CardHeader className="px-5 pb-2 pt-4">
+            <CardTitle>Monthly Trend</CardTitle>
+            <CardDescription className="text-[13px]">Activity over time</CardDescription>
           </CardHeader>
-          <CardContent className="p-3 sm:p-6 pt-0">
+          <CardContent className="px-3 pb-4 pt-0 sm:px-5">
             <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
               <AreaChart data={monthlyData}>
                 <defs>

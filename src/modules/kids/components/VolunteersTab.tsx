@@ -26,13 +26,16 @@
  */
 
 import { useMemo, useState } from "react";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { Badge } from "@/shared/components/ui/badge";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/components/ui/table";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -62,6 +65,28 @@ import {
 } from "../hooks/useKidsLeader";
 
 const NO_ROOM = "__floating__";
+
+const ROLE_BADGE: Record<string, "info" | "neu" | "warn"> = {
+  room_lead: "info",
+  classroom_volunteer: "neu",
+  floater: "neu",
+  check_in_desk: "warn",
+};
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
+function formatSince(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
 
 const ROLES = [
   { value: "classroom_volunteer", label: "Classroom volunteer" },
@@ -145,6 +170,10 @@ export function VolunteersTab({
   const filtering = serverKnowsTeam && !showEveryone;
   const filtered = filtering ? onTeam : candidates;
 
+  const sessionLabel =
+    sessions.find((session) => session.id === activeSession)?.label ?? "";
+  const staffRows = staffing ?? [];
+
   if (sessions.length === 0) {
     return (
       <Card>
@@ -156,139 +185,183 @@ export function VolunteersTab({
   }
 
   return (
-    <div className="space-y-4">
-      {sessions.length > 1 && (
-        <div className="space-y-2 max-w-xs">
-          <Label>Service</Label>
-          <Select value={activeSession} onValueChange={setSessionId}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sessions.map((session) => (
-                <SelectItem key={session.id} value={session.id}>
-                  {session.label} · {session.date}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="page-sub max-w-[680px]">
+          Who is serving in this session, and where. Rooms with children and no
+          volunteer show an amber warning on Live.
+        </p>
+        {sessions.length > 1 && (
+          <div className="w-full max-w-xs space-y-1.5">
+            <Label>Service</Label>
+            <Select value={activeSession} onValueChange={setSessionId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sessions.map((session) => (
+                  <SelectItem key={session.id} value={session.id}>
+                    {session.label} · {session.date}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Serving now</CardTitle>
-            <CardDescription>
-              {(staffing ?? []).length} assigned to this service.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {(staffing ?? []).length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Nobody is assigned yet. Rooms with children and no volunteer show
-                an amber warning on the Live tab.
-              </p>
-            )}
-            {(staffing ?? []).map((row) => {
-              const person = (people ?? []).find(
-                (p) => p.person_id === row.person_id
-              );
-              return (
-                <div
-                  key={row.id}
-                  className="flex items-center gap-3 rounded-md border p-2.5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">
-                      {person?.display_name ?? "Volunteer"}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {row.room_id
-                        ? roomNameById.get(row.room_id) ?? "Room"
-                        : "Not in a room"}
-                      {" · "}
-                      {ROLES.find((r) => r.value === row.role)?.label ?? row.role}
-                    </p>
-                  </div>
-                  {canManage && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 shrink-0"
-                      title="End this shift"
-                      onClick={async () => {
-                        try {
-                          await endStaff.mutateAsync(row.id);
-                          toast.success("Shift ended");
-                        } catch (error) {
-                          toast.error(
-                            error instanceof Error ? error.message : String(error)
-                          );
-                        }
-                      }}
-                    >
-                      <UserMinus className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              );
-            })}
-          </CardContent>
+      <div className="flex flex-wrap items-start gap-5">
+        <Card className="min-w-0 flex-[1.6_1_560px] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-row-border px-5 py-3.5">
+            <h2 className="text-base font-semibold">
+              Serving now{sessionLabel ? ` · ${sessionLabel}` : ""}
+            </h2>
+            <Badge variant={staffRows.length > 0 ? "ok" : "neu"}>
+              {staffRows.length} assigned
+            </Badge>
+          </div>
+          {staffRows.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              Nobody is assigned yet. Rooms with children and no volunteer show
+              an amber warning on the Live tab.
+            </p>
+          ) : (
+            <Table className="stack-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Volunteer</TableHead>
+                  <TableHead>Room</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Since</TableHead>
+                  {canManage && <TableHead className="w-0" />}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {staffRows.map((row) => {
+                  const person = (people ?? []).find(
+                    (p) => p.person_id === row.person_id
+                  );
+                  const name = person?.display_name ?? "Volunteer";
+                  return (
+                    <TableRow key={row.id}>
+                      <TableCell data-label="Volunteer">
+                        <span className="flex items-center gap-2.5">
+                          <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tint text-xs font-semibold text-primary md:flex">
+                            {initials(name)}
+                          </span>
+                          <span className="whitespace-nowrap font-semibold text-foreground">{name}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell data-label="Room">
+                        {row.room_id
+                          ? roomNameById.get(row.room_id) ?? "Room"
+                          : "Not in a room"}
+                      </TableCell>
+                      <TableCell data-label="Role">
+                        <Badge variant={ROLE_BADGE[row.role] ?? "neu"} className="whitespace-nowrap">
+                          {ROLES.find((r) => r.value === row.role)?.label ?? row.role}
+                        </Badge>
+                      </TableCell>
+                      <TableCell data-label="Since" className="whitespace-nowrap text-muted-foreground tabular-nums">
+                        {formatSince(row.started_at)}
+                      </TableCell>
+                      {canManage && (
+                        <TableCell data-label="" className="whitespace-nowrap text-right">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="End this shift"
+                            onClick={async () => {
+                              try {
+                                await endStaff.mutateAsync(row.id);
+                                toast.success("Shift ended");
+                              } catch (error) {
+                                toast.error(
+                                  error instanceof Error ? error.message : String(error)
+                                );
+                              }
+                            }}
+                          >
+                            <UserMinus className="h-4 w-4" />
+                            End this shift
+                          </Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </Card>
 
         {canManage && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Assign someone</CardTitle>
-              <CardDescription>
-                Pick a room and role, then add people to it.
-                {filtering && " Showing the kids team."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Room</Label>
-                  <Select value={roomId} onValueChange={setRoomId}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_ROOM}>Not in a room</SelectItem>
-                      {rooms.map((room) => (
-                        <SelectItem key={room.id} value={room.id}>
-                          {room.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Role</Label>
-                  <Select value={role} onValueChange={setRole}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ROLES.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+          <Card className="min-w-0 flex-[1_1_320px]">
+            <CardContent className="space-y-3.5 px-5 py-[18px]">
+              <div>
+                <h2 className="text-base font-semibold">Assign someone</h2>
+                <p className="page-sub text-[13px]">
+                  Pick a room and role, then add people to it.
+                  {filtering && " Showing the kids team."}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Room</Label>
+                <Select value={roomId} onValueChange={setRoomId}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_ROOM}>Not in a room</SelectItem>
+                    {rooms.map((room) => (
+                      <SelectItem key={room.id} value={room.id}>
+                        {room.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label id="assign-role-label">Role</Label>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="assign-role-label"
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {ROLES.map((option) => {
+                    const on = role === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setRole(option.value)}
+                        className={
+                          on
+                            ? "rounded-lg border border-tint-border bg-tint px-2.5 py-1.5 text-[13px] font-semibold text-[hsl(var(--primary-hover))]"
+                            : "rounded-lg border border-input bg-background px-2.5 py-1.5 text-[13px] font-semibold text-body hover:bg-muted"
+                        }
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
+              <div className="space-y-1.5">
+              <Label htmlFor="assign-people-search">People</Label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
+                  id="assign-people-search"
                   className="pl-8"
                   placeholder="Search people"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
+              </div>
               </div>
 
               <div className="max-h-80 space-y-1.5 overflow-y-auto">
@@ -302,12 +375,12 @@ export function VolunteersTab({
                   return (
                     <div
                       key={person.person_id}
-                      className="flex items-center gap-2 rounded-md border p-2"
+                      className="flex items-center gap-2 rounded-lg border border-row-border px-3 py-2"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm truncate">{person.display_name}</p>
                         {restricted ? (
-                          <p className="text-xs text-muted-foreground truncate">
+                          <p className="truncate text-xs font-medium text-bad">
                             Not to be placed with children
                           </p>
                         ) : (
@@ -359,6 +432,11 @@ export function VolunteersTab({
                   </p>
                 )}
               </div>
+
+              <p className="rounded-lg border border-[#FECDCA] bg-bad-bg px-3 py-2.5 text-[13px] text-[#912018]">
+                People marked <b>restricted from serving with children</b> can't
+                be added.
+              </p>
 
               {/* Never hide the rest of the church without saying how many. A
                   short list and a filtered list look identical otherwise. */}

@@ -12,22 +12,18 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
+import { Card, CardContent } from "@/shared/components/ui/card";
+import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+  TopBarTabsList,
+  TopBarTabsTrigger,
+} from "@/shared/components/layout/PageTabs";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import {
-  Baby,
   AlertTriangle,
   Loader2,
-  Users,
   ScanLine,
   RefreshCw,
   DoorOpen,
@@ -137,25 +133,38 @@ export default function KidsDashboardPage() {
     }
   }
 
+  const sessionLabels = sessions.map((s) => s.label).join(" · ");
+  const sessionDates = [...new Set(sessions.map((s) => s.date))].join(", ");
+
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2">
-              <Baby className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Kids Ministry</h1>
-              <p className="text-sm text-muted-foreground">
-                {currentOrganization?.name ?? "Children's check-in and classrooms"}
-              </p>
-            </div>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+            {sessions.length > 0 ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-bad-bg px-2.5 py-0.5 text-xs font-semibold text-bad">
+                  <span className="h-[7px] w-[7px] rounded-full bg-cross" />
+                  Session open
+                </span>
+                <span className="font-semibold text-foreground">{sessionLabels}</span>
+                <span className="text-text-secondary">
+                  · {sessionDates}
+                  {currentOrganization?.name ? ` · ${currentOrganization.name}` : ""}
+                </span>
+              </>
+            ) : (
+              <>
+                <Badge variant="neu">No session open</Badge>
+                <span className="text-text-secondary">
+                  {currentOrganization?.name ?? "Children's check-in and classrooms"}
+                </span>
+              </>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => refetch()}
               disabled={isFetching}
             >
@@ -165,13 +174,13 @@ export default function KidsDashboardPage() {
               Refresh
             </Button>
             {can("kids.checkin") && (
-              <Button variant="outline" size="sm" onClick={() => navigate("/checkin")}>
+              <Button variant="outline" onClick={() => navigate("/checkin")}>
                 <ScanLine className="h-4 w-4" />
                 Check-in station
               </Button>
             )}
             {canManage && (
-              <Button size="sm" onClick={openSession} disabled={opening}>
+              <Button onClick={openSession} disabled={opening}>
                 {opening ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -184,25 +193,39 @@ export default function KidsDashboardPage() {
         </div>
 
         <Tabs defaultValue="live">
-          <TabsList>
-            <TabsTrigger value="live">Live</TabsTrigger>
-            <TabsTrigger value="classrooms">Classrooms</TabsTrigger>
-            <TabsTrigger value="volunteers">Volunteers</TabsTrigger>
-            <TabsTrigger value="incidents">Incidents</TabsTrigger>
-              <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TopBarTabsList>
+            <TopBarTabsTrigger value="live">Live</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="classrooms">Classrooms</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="volunteers">Volunteers</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="incidents">Incidents</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="reports">Reports</TopBarTabsTrigger>
             {/* Kids admins only: the database refuses anyone else. */}
-            {can("kids.message") && <TabsTrigger value="messages">Messages</TabsTrigger>}
-          </TabsList>
+            {can("kids.message") && (
+              <TopBarTabsTrigger value="messages">Messages</TopBarTabsTrigger>
+            )}
+          </TopBarTabsList>
 
-          <TabsContent value="live" className="space-y-4 pt-4">
-            <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-              <StatCard label="In our care" value={totals.children} icon={Baby} />
-              <StatCard label="Collected" value={totals.collected} />
-              <StatCard label="Volunteers" value={totals.volunteers} icon={Users} />
+          <TabsContent value="live" className="mt-0 space-y-5">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatCard
+                label="In our care"
+                value={totals.children}
+                hint="checked in, not yet collected"
+              />
+              <StatCard
+                label="Collected"
+                value={totals.collected}
+                hint="handed back to a parent"
+              />
+              <StatCard
+                label="Volunteers"
+                value={totals.volunteers}
+                hint="serving in rooms now"
+              />
               <StatCard
                 label="Need attention"
                 value={totals.breaches}
-                icon={AlertTriangle}
+                hint="over capacity · over ratio"
                 warn={totals.breaches > 0}
               />
             </div>
@@ -230,11 +253,13 @@ export default function KidsDashboardPage() {
               </div>
             ) : sessions.length === 0 ? (
               <Card>
-                <CardContent className="py-12 text-center space-y-3">
-                  <DoorOpen className="h-10 w-10 mx-auto text-muted-foreground" />
+                <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-tint text-primary">
+                    <DoorOpen className="h-6 w-6" />
+                  </span>
                   <div>
-                    <p className="font-medium">No session is open</p>
-                    <p className="text-sm text-muted-foreground">
+                    <h2 className="text-base font-semibold">No session is open</h2>
+                    <p className="page-sub mx-auto max-w-md">
                       Sunday opens itself 45 minutes before the service. Open one
                       here for anything else — a second service, or a midweek
                       programme.
@@ -249,12 +274,14 @@ export default function KidsDashboardPage() {
               </Card>
             ) : (
               sessions.map((session) => (
-                <div key={session.id} className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-semibold">{session.label}</h2>
-                    <Badge variant="outline">{session.date}</Badge>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <section key={session.id} className="space-y-3">
+                  {sessions.length > 1 && (
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base font-semibold">{session.label}</h2>
+                      <Badge variant="neu">{session.date}</Badge>
+                    </div>
+                  )}
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {session.rooms.map((room) => (
                       <LiveBoardCard
                         key={`${room.kids_session_id}-${room.room_id}`}
@@ -263,16 +290,16 @@ export default function KidsDashboardPage() {
                       />
                     ))}
                   </div>
-                </div>
+                </section>
               ))
             )}
           </TabsContent>
 
-          <TabsContent value="classrooms" className="pt-4">
+          <TabsContent value="classrooms" className="mt-0">
             <ClassroomsTab organizationId={orgId} canManage={canManage} />
           </TabsContent>
 
-          <TabsContent value="volunteers" className="pt-4">
+          <TabsContent value="volunteers" className="mt-0">
             <VolunteersTab
               organizationId={orgId}
               canManage={canManage}
@@ -280,16 +307,16 @@ export default function KidsDashboardPage() {
             />
           </TabsContent>
 
-          <TabsContent value="incidents" className="mt-4">
-              <IncidentsTab organizationId={orgId} />
-            </TabsContent>
+          <TabsContent value="incidents" className="mt-0">
+            <IncidentsTab organizationId={orgId} />
+          </TabsContent>
 
-            <TabsContent value="reports" className="pt-4">
+          <TabsContent value="reports" className="mt-0">
             <KidsReportsTab organizationId={orgId} canReview={canManage} />
           </TabsContent>
 
           {can("kids.message") && (
-            <TabsContent value="messages" className="pt-4">
+            <TabsContent value="messages" className="mt-0">
               <FamilyMessagesTab organizationId={orgId} />
             </TabsContent>
           )}
@@ -307,28 +334,22 @@ export default function KidsDashboardPage() {
 function StatCard({
   label,
   value,
-  icon: Icon,
+  hint,
   warn,
 }: {
   label: string;
   value: number;
-  icon?: React.ComponentType<{ className?: string }>;
+  hint: string;
   warn?: boolean;
 }) {
   return (
-    <Card className={warn ? "border-amber-400" : undefined}>
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          {Icon && (
-            <Icon
-              className={
-                warn ? "h-4 w-4 text-amber-600" : "h-4 w-4 text-muted-foreground"
-              }
-            />
-          )}
-        </div>
-        <p className="text-2xl font-bold tabular-nums mt-1">{value}</p>
+    <Card className={warn ? "border-[#FEDF89] bg-[#FFFCF5]" : undefined}>
+      <CardContent className="px-[18px] py-4">
+        <p className={warn ? "kpi-label text-warn" : "kpi-label"}>{label}</p>
+        <p className={warn ? "kpi-num mt-1 text-warn" : "kpi-num mt-1"}>{value}</p>
+        <p className={warn ? "text-xs text-warn" : "text-xs text-muted-foreground"}>
+          {hint}
+        </p>
       </CardContent>
     </Card>
   );

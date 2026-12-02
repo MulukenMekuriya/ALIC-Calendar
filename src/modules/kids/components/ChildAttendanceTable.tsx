@@ -275,7 +275,7 @@ export function ChildAttendanceTable({ organizationId, from, to, dates, family =
                         </span>
                       )}
                       {c.isMissing && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                        <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn">
                           Missing
                         </span>
                       )}

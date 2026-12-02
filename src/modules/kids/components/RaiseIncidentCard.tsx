@@ -73,7 +73,7 @@ export function RaiseIncidentCard({
         <CardHeader>
           <CardTitle className="text-base">Report something</CardTitle>
           <CardDescription>
-            A Kids Ministry leader reads every one of these. Your words are kept
+            A Children Ministry leader reads every one of these. Your words are kept
             exactly as you write them.
           </CardDescription>
         </CardHeader>
@@ -160,7 +160,7 @@ export function RaiseIncidentCard({
                 If you believe a child has been harmed or is at risk right now,
                 reporting to the authorities is not something this form does for
                 you, and it is not something you need permission for. Tell a
-                Kids Ministry leader today as well.
+                Children Ministry leader today as well.
               </AlertDescription>
             </Alert>
           )}
@@ -192,7 +192,7 @@ export function RaiseIncidentCard({
                   severity,
                   narrative: narrative.trim(),
                 });
-                toast.success("Report sent to the Kids Ministry leaders", {
+                toast.success("Report sent to the Children Ministry leaders", {
                   description:
                     severity === "behaviour"
                       ? "They will decide whether the family is told."

@@ -259,7 +259,7 @@ export function ExpenseList({
 
   if (isLoading) {
     return (
-      <Card className="border-0 shadow-lg">
+      <Card>
         <CardContent className="flex items-center justify-center py-16">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="h-10 w-10 animate-spin text-primary/60" />
@@ -273,28 +273,23 @@ export function ExpenseList({
   return (
     <TooltipProvider delayDuration={200}>
       <>
-        <Card className="border-0 shadow-lg overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-slate-50 to-slate-100/50 border-b">
-            <CardTitle className="flex items-center gap-2.5 text-lg">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Receipt className="h-5 w-5 text-primary" />
-              </div>
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-row-border px-5 py-3.5">
+            <CardTitle className="flex items-center gap-2">
               Expense Requests
-              <Badge variant="secondary" className="ml-2 font-normal">
+              <Badge variant="neu" className="tabular-nums">
                 {filteredExpenses.length}
               </Badge>
             </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
             {/* Filters */}
-            <div className="flex flex-col md:flex-row gap-4 p-4 bg-slate-50/50 border-b">
+            <div className="flex w-full flex-col gap-3 sm:w-auto md:flex-row">
               <Select
                 value={statusFilter}
                 onValueChange={(value) =>
                   setStatusFilter(value as ExpenseStatus | "all")
                 }
               >
-                <SelectTrigger className="w-full md:w-[220px] bg-white border-slate-200 shadow-sm">
+                <SelectTrigger className="w-full md:w-[220px] bg-white">
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -309,31 +304,32 @@ export function ExpenseList({
                 </SelectContent>
               </Select>
             </div>
-
+          </CardHeader>
+          <CardContent className="p-0">
             {/* Table / Cards */}
             {filteredExpenses.length === 0 ? (
               <div className="text-center py-16">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
-                  <FileText className="h-8 w-8 text-slate-400" />
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-muted mb-3">
+                  <FileText className="h-6 w-6 text-muted-foreground" />
                 </div>
-                <p className="text-slate-600 font-medium">No expense requests found</p>
+                <p className="text-body font-semibold">No expense requests found</p>
                 <p className="text-sm text-muted-foreground mt-1">Try adjusting your filters</p>
               </div>
             ) : (
               <>
                 {/* Mobile Card View */}
-                <div className="md:hidden divide-y">
+                <div className="md:hidden divide-y divide-row-border">
                   {filteredExpenses.map((expense) => {
                     const recipient = getRecipientInfo(expense);
                     return (
                       <div
                         key={expense.id}
-                        className="p-4 hover:bg-slate-50/50 transition-colors"
+                        className="p-4"
                       >
                         {/* Header Row */}
                         <div className="flex items-start justify-between gap-3 mb-3">
                           <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-slate-900 line-clamp-2">
+                            <p className="text-[15px] font-semibold text-foreground line-clamp-2">
                               {expense.title}
                             </p>
                             <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
@@ -342,16 +338,13 @@ export function ExpenseList({
                               <MinistryBlockedIndicator isBlocked={blockedMinistryIds.includes(expense.ministry_id)} />
                             </div>
                           </div>
-                          <ExpenseStatusBadge status={expense.status} />
+                          <ExpenseStatusBadge status={expense.status} showIcon={false} />
                         </div>
 
                         {/* Amount & Date Row */}
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-2">
-                            <div className="p-1.5 bg-emerald-100 rounded-md">
-                              <DollarSign className="h-4 w-4 text-emerald-600" />
-                            </div>
-                            <span className="text-xl font-bold text-slate-900">
+                            <span className="text-lg font-bold tabular-nums text-foreground">
                               ${Number(expense.amount).toLocaleString("en-US", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
@@ -366,37 +359,37 @@ export function ExpenseList({
 
                         {/* Info Badges */}
                         <div className="flex flex-wrap gap-2 mb-3">
-                          <Badge variant="outline" className="text-xs font-normal bg-white">
-                            <Receipt className="h-3 w-3 mr-1 text-slate-500" />
+                          <Badge variant="neu">
+                            <Receipt className="h-3 w-3 mr-1" />
                             {REIMBURSEMENT_TYPE_LABELS[expense.reimbursement_type]}
                           </Badge>
                           {expense.is_advance_payment && (
-                            <Badge className="text-xs font-medium bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100">
+                            <Badge variant="warn">
                               <Banknote className="h-3 w-3 mr-1" />
                               Advance
                             </Badge>
                           )}
                           {expense.tin && (
-                            <Badge variant="outline" className="text-xs font-normal bg-white">
-                              <Hash className="h-3 w-3 mr-1 text-slate-500" />
+                            <Badge variant="neu">
+                              <Hash className="h-3 w-3 mr-1" />
                               TIN: {expense.tin}
                             </Badge>
                           )}
                         </div>
 
                         {/* Recipient Card */}
-                        <div className={`rounded-lg p-3 mb-3 ${recipient.isDifferent ? 'bg-blue-50 border border-blue-100' : 'bg-slate-50 border border-slate-100'}`}>
+                        <div className={`rounded-lg p-3 mb-3 border ${recipient.isDifferent ? 'bg-tint border-tint-border' : 'bg-table-head border-row-border'}`}>
                           <div className="flex items-center gap-1.5 mb-2">
                             {recipient.isDifferent ? (
-                              <UserCheck className="h-3.5 w-3.5 text-blue-600" />
+                              <UserCheck className="h-3.5 w-3.5 text-primary" />
                             ) : (
-                              <User className="h-3.5 w-3.5 text-slate-500" />
+                              <User className="h-3.5 w-3.5 text-muted-foreground" />
                             )}
-                            <span className={`text-xs font-medium ${recipient.isDifferent ? 'text-blue-700' : 'text-slate-600'}`}>
+                            <span className={`text-xs font-medium ${recipient.isDifferent ? 'text-primary' : 'text-text-secondary'}`}>
                               {recipient.isDifferent ? "Payment Recipient" : "Requester"}
                             </span>
                           </div>
-                          <p className="font-medium text-sm text-slate-900 mb-1">{recipient.name}</p>
+                          <p className="font-medium text-sm text-foreground mb-1">{recipient.name}</p>
                           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                             {recipient.phone && (
                               <span className="flex items-center gap-1">
@@ -414,11 +407,11 @@ export function ExpenseList({
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2 pt-3 border-t">
+                        <div className="flex items-center gap-2 pt-3 border-t border-row-border">
                           <Button
                             variant="outline"
                             size="sm"
-                            className="flex-1 shadow-sm"
+                            className="flex-1"
                             onClick={() => {
                               setSelectedExpense(expense);
                               setIsDetailDialogOpen(true);
@@ -429,7 +422,7 @@ export function ExpenseList({
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="outline" size="sm" className="shadow-sm">
+                              <Button variant="outline" size="sm" aria-label="More actions">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -451,7 +444,7 @@ export function ExpenseList({
                                     setSelectedExpense(expense);
                                     setIsAdminEditDialogOpen(true);
                                   }}
-                                  className="text-blue-600"
+                                  className="text-primary"
                                 >
                                   <Edit className="mr-2 h-4 w-4" />
                                   Admin Edit
@@ -471,7 +464,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsCancelDialogOpen(true);
                                     }}
-                                    className="text-orange-600"
+                                    className="text-warn"
                                   >
                                     <XCircle className="mr-2 h-4 w-4" />
                                     Cancel Request
@@ -486,7 +479,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsLeaderApproveOpen(true);
                                     }}
-                                    className="text-green-600"
+                                    className="text-ok"
                                   >
                                     <CheckCircle className="mr-2 h-4 w-4" />
                                     Approve
@@ -496,7 +489,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsTransferToTreasuryOpen(true);
                                     }}
-                                    className="text-purple-600"
+                                    className="text-primary"
                                   >
                                     <ArrowRightCircle className="mr-2 h-4 w-4" />
                                     Transfer to Treasury
@@ -506,7 +499,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsLeaderDenyOpen(true);
                                     }}
-                                    className="text-red-600"
+                                    className="text-bad"
                                   >
                                     <XCircle className="mr-2 h-4 w-4" />
                                     Deny
@@ -521,7 +514,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsRecallApprovalOpen(true);
                                     }}
-                                    className="text-orange-600"
+                                    className="text-warn"
                                   >
                                     <Undo2 className="mr-2 h-4 w-4" />
                                     Recall Approval
@@ -536,7 +529,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsTreasuryApproveOpen(true);
                                     }}
-                                    className="text-green-600"
+                                    className="text-ok"
                                   >
                                     <CheckCircle className="mr-2 h-4 w-4" />
                                     Approve Payment
@@ -546,7 +539,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsTreasuryDenyOpen(true);
                                     }}
-                                    className="text-red-600"
+                                    className="text-bad"
                                   >
                                     <XCircle className="mr-2 h-4 w-4" />
                                     Deny Payment
@@ -561,7 +554,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsFinanceProcessOpen(true);
                                     }}
-                                    className="text-purple-600"
+                                    className="text-primary"
                                   >
                                     <CreditCard className="mr-2 h-4 w-4" />
                                     Process Payment
@@ -576,7 +569,7 @@ export function ExpenseList({
                                       setSelectedExpense(expense);
                                       setIsFlagMinistryOpen(true);
                                     }}
-                                    className="text-red-600"
+                                    className="text-bad"
                                   >
                                     <AlertTriangle className="mr-2 h-4 w-4" />
                                     Flag Ministry
@@ -588,7 +581,7 @@ export function ExpenseList({
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
                                     onClick={() => handleDelete(expense)}
-                                    className="text-red-600"
+                                    className="text-bad"
                                   >
                                     <Trash2 className="mr-2 h-4 w-4" />
                                     Delete
@@ -607,33 +600,13 @@ export function ExpenseList({
                 <div className="hidden md:block overflow-x-auto">
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
-                        <TableHead className="font-semibold text-slate-700">
-                          <div className="flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5 text-slate-500" />
-                            Expense Details
-                          </div>
-                        </TableHead>
-                        <TableHead className="font-semibold text-slate-700">
-                          <div className="flex items-center gap-1.5">
-                            <DollarSign className="h-3.5 w-3.5 text-slate-500" />
-                            Amount
-                          </div>
-                        </TableHead>
-                        <TableHead className="font-semibold text-slate-700">
-                          <div className="flex items-center gap-1.5">
-                            <Receipt className="h-3.5 w-3.5 text-slate-500" />
-                            Payment Info
-                          </div>
-                        </TableHead>
-                        <TableHead className="font-semibold text-slate-700">
-                          <div className="flex items-center gap-1.5">
-                            <User className="h-3.5 w-3.5 text-slate-500" />
-                            Recipient
-                          </div>
-                        </TableHead>
-                        <TableHead className="font-semibold text-slate-700">Status</TableHead>
-                        <TableHead className="font-semibold text-slate-700 text-right">Actions</TableHead>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>Expense Details</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead>Payment Info</TableHead>
+                        <TableHead>Recipient</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -642,16 +615,16 @@ export function ExpenseList({
                         return (
                           <TableRow
                             key={expense.id}
-                            className="group hover:bg-slate-50/50 transition-colors cursor-pointer"
+                            className="group cursor-pointer"
                             onClick={() => {
                               setSelectedExpense(expense);
                               setIsDetailDialogOpen(true);
                             }}
                           >
                             {/* Expense Details Column */}
-                            <TableCell className="py-4">
-                              <div className="space-y-1">
-                                <p className="font-medium text-slate-900 line-clamp-1 group-hover:text-primary transition-colors">
+                            <TableCell>
+                              <div className="space-y-0.5">
+                                <p className="font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
                                   {expense.title}
                                 </p>
                                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -669,16 +642,16 @@ export function ExpenseList({
                             </TableCell>
 
                             {/* Amount Column */}
-                            <TableCell className="py-4">
-                              <div className="space-y-1">
-                                <p className="font-bold text-lg text-slate-900">
+                            <TableCell className="text-right">
+                              <div className="flex flex-col items-end gap-1">
+                                <p className="font-semibold tabular-nums text-foreground whitespace-nowrap">
                                   ${Number(expense.amount).toLocaleString("en-US", {
                                     minimumFractionDigits: 2,
                                     maximumFractionDigits: 2,
                                   })}
                                 </p>
                                 {expense.is_advance_payment && (
-                                  <Badge className="text-[10px] px-1.5 py-0 h-5 bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100">
+                                  <Badge variant="warn">
                                     <Banknote className="h-3 w-3 mr-1" />
                                     Advance
                                   </Badge>
@@ -687,11 +660,11 @@ export function ExpenseList({
                             </TableCell>
 
                             {/* Payment Info Column */}
-                            <TableCell className="py-4">
-                              <div className="space-y-1.5">
-                                <Badge variant="outline" className="text-xs font-normal bg-white">
+                            <TableCell>
+                              <div className="space-y-1">
+                                <p className="text-text-secondary">
                                   {REIMBURSEMENT_TYPE_LABELS[expense.reimbursement_type]}
-                                </Badge>
+                                </p>
                                 {expense.tin && (
                                   <p className="text-xs text-muted-foreground flex items-center gap-1">
                                     <Hash className="h-3 w-3" />
@@ -702,20 +675,20 @@ export function ExpenseList({
                             </TableCell>
 
                             {/* Recipient Column */}
-                            <TableCell className="py-4">
-                              <div className={`rounded-lg p-2.5 ${recipient.isDifferent ? 'bg-blue-50/70' : 'bg-slate-50/70'}`}>
+                            <TableCell>
+                              <div>
                                 <div className="flex items-center gap-1.5 mb-1">
                                   {recipient.isDifferent ? (
                                     <Tooltip>
                                       <TooltipTrigger>
-                                        <UserCheck className="h-3.5 w-3.5 text-blue-600" />
+                                        <UserCheck className="h-3.5 w-3.5 text-primary" />
                                       </TooltipTrigger>
                                       <TooltipContent>Different from requester</TooltipContent>
                                     </Tooltip>
                                   ) : (
-                                    <User className="h-3.5 w-3.5 text-slate-400" />
+                                    <User className="h-3.5 w-3.5 text-muted-foreground" />
                                   )}
-                                  <span className={`text-sm font-medium truncate max-w-[140px] ${recipient.isDifferent ? 'text-blue-700' : 'text-slate-700'}`}>
+                                  <span className={`text-sm font-medium truncate max-w-[160px] ${recipient.isDifferent ? 'text-primary' : 'text-body'}`}>
                                     {recipient.name}
                                   </span>
                                 </div>
@@ -733,26 +706,27 @@ export function ExpenseList({
                                     </p>
                                   )}
                                   {!recipient.phone && !recipient.email && (
-                                    <p className="text-slate-400 italic">No contact info</p>
+                                    <p className="italic">No contact info</p>
                                   )}
                                 </div>
                               </div>
                             </TableCell>
 
                             {/* Status Column */}
-                            <TableCell className="py-4">
+                            <TableCell>
                               <ExpenseStatusBadge status={expense.status} />
                             </TableCell>
 
                             {/* Actions Column */}
-                            <TableCell className="py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                            <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                               <div className="flex items-center justify-end gap-1">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-8 w-8 text-slate-500 hover:text-primary hover:bg-primary/10"
+                                      aria-label="View Details"
+                                      className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-tint"
                                       onClick={() => {
                                         setSelectedExpense(expense);
                                         setIsDetailDialogOpen(true);
@@ -769,7 +743,8 @@ export function ExpenseList({
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-8 w-8 text-slate-500 hover:text-slate-700"
+                                      aria-label="More actions"
+                                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
                                     >
                                       <MoreHorizontal className="h-4 w-4" />
                                     </Button>
@@ -814,7 +789,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsCancelDialogOpen(true);
                                           }}
-                                          className="text-orange-600"
+                                          className="text-warn"
                                         >
                                           <XCircle className="mr-2 h-4 w-4" />
                                           Cancel Request
@@ -830,7 +805,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsLeaderApproveOpen(true);
                                           }}
-                                          className="text-green-600"
+                                          className="text-ok"
                                         >
                                           <CheckCircle className="mr-2 h-4 w-4" />
                                           Approve
@@ -840,7 +815,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsTransferToTreasuryOpen(true);
                                           }}
-                                          className="text-purple-600"
+                                          className="text-primary"
                                         >
                                           <ArrowRightCircle className="mr-2 h-4 w-4" />
                                           Transfer to Treasury
@@ -850,7 +825,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsLeaderDenyOpen(true);
                                           }}
-                                          className="text-red-600"
+                                          className="text-bad"
                                         >
                                           <XCircle className="mr-2 h-4 w-4" />
                                           Deny
@@ -866,7 +841,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsRecallApprovalOpen(true);
                                           }}
-                                          className="text-orange-600"
+                                          className="text-warn"
                                         >
                                           <Undo2 className="mr-2 h-4 w-4" />
                                           Recall Approval
@@ -882,7 +857,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsTreasuryApproveOpen(true);
                                           }}
-                                          className="text-green-600"
+                                          className="text-ok"
                                         >
                                           <CheckCircle className="mr-2 h-4 w-4" />
                                           Approve Payment
@@ -892,7 +867,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsTreasuryDenyOpen(true);
                                           }}
-                                          className="text-red-600"
+                                          className="text-bad"
                                         >
                                           <XCircle className="mr-2 h-4 w-4" />
                                           Deny Payment
@@ -908,7 +883,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsFinanceProcessOpen(true);
                                           }}
-                                          className="text-purple-600"
+                                          className="text-primary"
                                         >
                                           <CreditCard className="mr-2 h-4 w-4" />
                                           Process Payment
@@ -924,7 +899,7 @@ export function ExpenseList({
                                             setSelectedExpense(expense);
                                             setIsFlagMinistryOpen(true);
                                           }}
-                                          className="text-red-600"
+                                          className="text-bad"
                                         >
                                           <AlertTriangle className="mr-2 h-4 w-4" />
                                           Flag Ministry
@@ -937,7 +912,7 @@ export function ExpenseList({
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
                                           onClick={() => handleDelete(expense)}
-                                          className="text-red-600"
+                                          className="text-bad"
                                         >
                                           <Trash2 className="mr-2 h-4 w-4" />
                                           Delete

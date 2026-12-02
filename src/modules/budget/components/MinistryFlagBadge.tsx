@@ -10,7 +10,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 import type { MinistryFlagType } from "../types";
 import { MINISTRY_FLAG_TYPE_CONFIG } from "../types";
 
@@ -32,16 +31,8 @@ export function MinistryFlagBadge({
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge
-            variant="outline"
-            className={cn(
-              "font-semibold animate-pulse text-xs px-2 py-0.5",
-              config.bgColor,
-              config.borderColor,
-              config.color
-            )}
-          >
-            <Icon className={cn("mr-1 h-3 w-3", config.color)} />
+          <Badge variant="bad" className="gap-1">
+            <Icon className="h-3 w-3" />
             {showLabel && config.label}
             {count > 1 && ` (${count})`}
           </Badge>
@@ -70,11 +61,11 @@ export function MinistryBlockedIndicator({
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex items-center">
-            <AlertTriangle className="h-4 w-4 text-red-500 animate-pulse" />
+            <AlertTriangle className="h-4 w-4 text-bad" />
           </span>
         </TooltipTrigger>
         <TooltipContent>
-          <p className="font-medium text-red-600">Ministry Blocked</p>
+          <p className="font-medium text-bad">Ministry Blocked</p>
           <p className="text-xs">
             {flagCount > 0
               ? `${flagCount} unresolved flag${flagCount !== 1 ? "s" : ""} — new expense requests are blocked`

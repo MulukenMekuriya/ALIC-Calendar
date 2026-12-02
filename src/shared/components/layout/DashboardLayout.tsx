@@ -1,853 +1,538 @@
-import { ReactNode, useState, useEffect, useRef } from "react";
+/**
+ * The church-office shell: navy module rail, top bar with the module's tabs,
+ * and on phones (< 768px) a drawer plus a bottom tab bar.
+ *
+ * Which modules appear, and to whom, is decided in ./navigation.ts — the
+ * permission rules there are the ones this file used to hold, unchanged.
+ */
+import { ReactNode, useState, useEffect, useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  Bell,
+  BookOpen,
+  ChevronLeft,
+  LogOut,
+  Menu,
+  MoreHorizontal,
+  PanelLeft,
+  Search,
+  Settings,
+  Users,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
+import { useSearch } from "@/shared/contexts/SearchContext";
+import { useCapabilities } from "@/shared/hooks/useCapabilities";
+import { useMyAvatar } from "@/shared/hooks/useMyAvatar";
+import { getLogoSrc } from "@/shared/constants/branding";
 import { BranchSwitcher } from "@/shared/components/BranchSwitcher";
-import { Button } from "@/shared/components/ui/button";
-import { Badge } from "@/shared/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
-import { Input } from "@/shared/components/ui/input";
-import { useSearch } from "@/shared/contexts/SearchContext";
-import { useCapabilities } from "@/shared/hooks/useCapabilities";
-import { useMyAvatar } from "@/shared/hooks/useMyAvatar";
-import { getLogoSrc } from "@/shared/constants/branding";
-import {
-  ClipboardList,
-  LogOut,
-  Users,
-  Settings,
-  DoorOpen,
-  Menu,
-  ChevronRight,
-  ChevronDown,
-  Home,
-  Bell,
-  Search,
-  Package,
-  DollarSign,
-  UserCheck,
-  UsersRound,
-  ScanLine,
-  Baby,
-  Building,
-  X,
-  LayoutDashboard,
-  ClipboardCheck,
-  ArrowRightLeft,
-  Trash2,
-  BookOpen,
-  HandCoins,
-  UserCircle,
-  Route,
-} from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/shared/lib/utils";
+import { buildNavigation, type AppModule } from "./navigation";
+import { TOP_TAB_CLASS, TopBarTabsSlotContext } from "./PageTabs";
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
-interface NavItem {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  description?: string;
-  comingSoon?: boolean;
-  adminOnly?: boolean;
-  external?: boolean; // For cross-app navigation
-}
+const SIDEBAR_KEY = "alic.sidebar.hidden";
 
-interface NavSection {
-  title: string;
-  items: NavItem[];
+function readHidden(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const { user, isAdmin, isContributor, isStaff, signOut } = useAuth();
-  // The member's own photograph, where the letter used to be. Null for the
-  // many people who have not uploaded one, and for any login with no member
-  // record — both of which fall back to initials.
+  // The member's own photograph where the initials would be. Null for anyone
+  // without one, which falls back to initials.
   const { data: myAvatarUrl } = useMyAvatar(user?.id);
   const { can } = useCapabilities();
-  const canViewMembers = can("members.read");
-  const canViewKids = can("kids.read") || can("kids.write");
-  const canRunStation = can("kids.checkin");
-  const canViewGiving = can("giving.read");
   const { currentOrganization } = useOrganization();
-  const {
-    searchQuery,
-    setSearchQuery,
-    isSearchOpen,
-    setIsSearchOpen,
-    clearSearch,
-  } = useSearch();
+  const { searchQuery, setSearchQuery, clearSearch, setIsSearchOpen } = useSearch();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const path = location.pathname;
 
-  // State for collapsible sections - all collapsed by default
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set()
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [railHidden, setRailHidden] = useState<boolean>(readHidden);
+  const [mobileSearch, setMobileSearch] = useState(false);
+  const [tabSlot, setTabSlot] = useState<HTMLElement | null>(null);
+
+  const nav = useMemo(
+    () =>
+      buildNavigation({
+        isAdmin,
+        isStaff,
+        isContributor,
+        canViewMembers: can("members.read"),
+        canViewKids: can("kids.read") || can("kids.write"),
+        canRunStation: can("kids.checkin"),
+        canViewGiving: can("giving.read"),
+      }),
+    [isAdmin, isStaff, isContributor, can]
   );
 
-  // Toggle section expansion
-  const toggleSection = (title: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(title)) {
-        next.delete(title);
-      } else {
-        next.add(title);
+  const current: AppModule | undefined = nav.modules.find((m) => m.owns(path));
+  const detail = current?.detail?.(path) ?? null;
+  const routeTabs = detail ? [] : (current?.tabs ?? []).filter((t) => !t.hideOn?.(path));
+
+  const toggleRail = () => {
+    setRailHidden((h) => {
+      const next = !h;
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {
+        /* private window: the choice just won't persist */
       }
       return next;
     });
   };
 
-  // Dashboard link (standalone, not in a collapsible group)
-  const dashboardItem: NavItem = {
-    name: "Dashboard",
-    href: "/dashboard",
-    icon: Home,
-    description: "Calendar overview",
-  };
-
-  // Navigation configuration - Unified across Calendar and Inventory apps
-  const navigationSections: NavSection[] = [
-    {
-      title: "Calendar",
-      items: [
-        {
-          name: "Event Review",
-          href: "/event-reviews",
-          icon: Settings,
-          description: isAdmin ? "Approve events" : "View my requests",
-        },
-        ...(isAdmin
-          ? [
-              {
-                name: "Rooms",
-                href: "/rooms",
-                icon: DoorOpen,
-                description: "Manage rooms",
-                adminOnly: true,
-              },
-            ]
-          : []),
-      ],
-    },
-    {
-      title: "Financial",
-      items: [
-        {
-          name: "Budget",
-          href: "/budget",
-          icon: DollarSign,
-          description: isAdmin ? "Financial management" : "My expenses",
-        },
-      ],
-    },
-    {
-      title: "Inventory",
-      items: [
-        {
-          name: "Asset Overview",
-          href: "/inventory",
-          icon: LayoutDashboard,
-          description: "Inventory dashboard",
-          external: true,
-        },
-        {
-          name: "Assets",
-          href: "/inventory/assets",
-          icon: Package,
-          description: "Manage assets",
-          external: true,
-        },
-        {
-          name: "Verifications",
-          href: "/inventory/verification",
-          icon: ClipboardCheck,
-          description: "Verify inventory",
-          external: true,
-        },
-        {
-          name: "Transfers",
-          href: "/inventory/transfers",
-          icon: ArrowRightLeft,
-          description: "Asset transfers",
-          external: true,
-        },
-        {
-          name: "Disposals",
-          href: "/inventory/disposals",
-          icon: Trash2,
-          description: "Disposed assets",
-          external: true,
-        },
-      ],
-    },
-    ...(isAdmin
-      ? [
-          {
-            title: "Administration",
-            items: [
-              {
-                name: "Users & Roles",
-                href: "/admin/users",
-                icon: Users,
-                description: "Manage users",
-                adminOnly: true,
-                external: true,
-              },
-              {
-                name: "Users & Roles - OLD",
-                href: "/users",
-                icon: Users,
-                description: "Manage users",
-                adminOnly: true,
-              },
-              {
-                name: "Branches",
-                href: "/admin/branches",
-                icon: Building,
-                description: "Manage branches",
-                adminOnly: true,
-                external: true,
-              },
-              {
-                name: "Ministries",
-                href: "/admin/ministries",
-                icon: UserCheck,
-                description: "Manage ministries",
-                adminOnly: true,
-                external: true,
-              },
-              {
-                name: "Ministries - OLD",
-                href: "/branch-ministries",
-                icon: UserCheck,
-                description: "Manage ministries",
-                adminOnly: true,
-              },
-            ],
-          },
-        ]
-      : []),
-    /*
-     * Kids Ministry is the MINISTRY's tools, and nothing else.
-     *
-     * "My Children" used to head this list, which meant a parent with no grant
-     * at all still got a "KIDS MINISTRY" heading in their sidebar with one
-     * self-service link under it — a section named after a module they have no
-     * part in. It moved under People beside "My Church", and has since gone
-     * altogether: /my already carries a "My children" tab, so the sidebar item
-     * was a second door onto a room the page was already showing. A parent
-     * reaches their children's history through "My Church".
-     *
-     * This section is now grant-only. With no kids grant it has no items, and
-     * the empty-section filter below drops the heading entirely.
-     *
-     * Both items stay gated on grants rather than on staff tier, and that
-     * distinction is load-bearing: the church's kids leaders sit at 'member'
-     * tier, so gating these on isStaff would lock every one of them out of the
-     * board and the kiosk. A kids_volunteer holds kids.checkin but not
-     * kids.read, so they get the station and no dashboard.
-     */
-    {
-      title: "Kids Ministry",
-      items: [
-        ...(canViewKids
-          ? [
-              {
-                name: "Kids Ministry",
-                href: "/kids",
-                icon: Baby,
-                description: "Live board, classrooms and reports",
-              },
-            ]
-          : []),
-        ...(canRunStation
-          ? [
-              {
-                name: "Check-In Station",
-                href: "/checkin",
-                icon: ScanLine,
-                description: "Open the kiosk",
-              },
-              /*
-               * Check-out and Incident Reports are gated on kids.checkin, not
-               * kids.read, and that is the whole point. A kids_volunteer holds
-               * checkin and deliberately NOT read, so they cannot open /kids —
-               * and they are exactly the people who collect children at a
-               * classroom door and write incident reports. Hanging these off
-               * the dashboard would have made them invisible to their only
-               * users.
-               */
-              {
-                name: "Check-Out",
-                href: "/checkout",
-                icon: LogOut,
-                description: "Hand a child back",
-              },
-              {
-                name: "Incident Reports",
-                href: "/incidents",
-                icon: ClipboardList,
-                description: "Report something, or review reports",
-              },
-            ]
-          : []),
-      ],
-    },
-    // Visible to everyone, like Budget. The page renders the full directory
-    // for admins and a self-only view for everyone else; RLS enforces the same
-    // split server-side, so the label is a hint rather than the control.
-    {
-      title: "People",
-      items: [
-        {
-          name: "My Church",
-          href: "/my",
-          icon: UserCircle,
-          description: "My household, giving and children",
-        },
-        /*
-         * The DIRECTORY, so it needs members.read.
-         *
-         * It used to be shown to everyone, rendering a self-only panel inside a
-         * screen built for browsing a church. That is the exact arrangement the
-         * portal replaced — see the redirect comment in App.tsx — so for a plain
-         * member it was a second, worse copy of "My Church". Their own record is
-         * on /my, which is built for it.
-         */
-        ...(canViewMembers
-          ? [
-              {
-                name: "Members",
-                href: "/members",
-                icon: UsersRound,
-                description: isAdmin ? "Church directory" : "Church members",
-              },
-            ]
-          : []),
-        ...(canViewMembers
-          ? [
-              {
-                name: "Families",
-                href: "/members/households",
-                icon: Home,
-                description: "Households and who is in them",
-              },
-            ]
-          : []),
-        /*
-         * Follow-up is the CONTRIBUTOR tier's tool, by request.
-         *
-         * app_role is exclusive, so this is literal: an admin does not hold
-         * `contributor` and will not see this entry. That is the instruction,
-         * but it is worth knowing it is the effect.
-         *
-         * Nav visibility is not the control. The route still admits anyone with
-         * members.read, and church.workflow_board narrows itself to a person's
-         * OWN cards when they cannot read the module — which is why an assignee
-         * with no grant still works their cards, from /my rather than here.
-         * Hiding the link changes what is offered, not what is permitted.
-         */
-        ...(isContributor
-          ? [
-              {
-                name: "Follow-up",
-                href: "/workflows",
-                icon: Route,
-                description: "Visitors and anyone owed a call",
-              },
-            ]
-          : []),
-        /*
-         * Giving lives here rather than in a module of its own, so the sidebar
-         * stays at the five the church actually thinks in: Calendar, Financial,
-         * Inventory, Kids and People.
-         *
-         * It must NOT go under "Financial". giving_admin is an additive grant,
-         * so the person counting the offering is often a plain member with no
-         * staff tier — and STAFF_ONLY_SECTIONS strips Financial for exactly
-         * those people, which would hide the module from its main users.
-         * "People" carries no tier filter, so nesting it here keeps the
-         * capability gate below as the only thing deciding who sees it.
-         */
-        ...(canViewGiving
-          ? [
-              {
-                name: "Giving",
-                href: "/giving",
-                icon: HandCoins,
-                description: "Gifts, batches and statements",
-              },
-            ]
-          : []),
-      ],
-    },
-  ];
-
-  /**
-   * Sections a 'member' has no business seeing.
-   *
-   * ProtectedRoute sends a non-staff tier straight back to /members from every
-   * route in the first four, so leaving those links in the sidebar would be a
-   * row of trapdoors. "People" stays because /members renders their own record.
-   *
-   * "Kids Ministry" is here BY INSTRUCTION, and the reasoning is worth keeping
-   * because it is not the obvious one. Kids access is additive and independent
-   * of tier — the church's five Children's Ministry leaders all sit at 'member'
-   * (20260321001600 demoted them there from NULL on purpose), so a tier gate is
-   * precisely the wrong instrument for deciding who runs the nursery. The grant
-   * is what decides that, and the grant is untouched here.
-   *
-   * What saves this from breaking them is that /kids and /checkin are gated on
-   * CAPABILITIES, not staffOnly (see App.tsx) — so this hides the two links and
-   * revokes nothing. A leader on the 'member' tier reaches the live board and
-   * the kiosk by URL exactly as before; they lose the sidebar shortcut.
-   *
-   * If the goal is ever "this person should not run kids at all", the answer is
-   * to take their grant away in the Module Grants panel, not to add a tier gate
-   * here. Deleting the "Kids Ministry" string below restores the links.
-   */
-  /*
-   * "Kids Ministry" WAS in this list and has been taken out, 2026-09-16.
-   *
-   * The block above is right that the tier gate revokes nothing — /kids and
-   * /checkin are gated on capabilities, so the links were hidden and the rooms
-   * stayed open. What it treats as a small loss ("they lose the sidebar
-   * shortcut") turned out to be the whole feature: the Children's Ministry
-   * roster of 39 teachers was provisioned on 2026-09-16, every one of them at
-   * 'member' tier with a kids_volunteer grant, and not one of them could see
-   * the Check-In Station in their sidebar. A kiosk you reach by typing a URL is
-   * a kiosk nobody opens on a Sunday morning.
-   *
-   * The grant remains the gate, which is the point the original comment makes
-   * and this change keeps: the section is still built from canViewKids and
-   * canRunStation, so anyone without a kids grant still gets no items and the
-   * empty-section filter below still drops the heading. The only thing that
-   * changes is that holding the grant is now sufficient, instead of holding the
-   * grant AND a staff tier the kids leaders were deliberately moved off.
-   */
-  const STAFF_ONLY_SECTIONS = [
-    "Calendar",
-    "Financial",
-    "Inventory",
-    "Administration",
-  ];
-  const visibleSections = (
-    isStaff
-      ? navigationSections
-      : navigationSections.filter(
-          (section) => !STAFF_ONLY_SECTIONS.includes(section.title)
-        )
-  )
-    // A section whose every item was gated away is a heading with nothing under
-    // it. "Kids Ministry" is the one that reaches zero in practice — for anyone
-    // without a kids grant — but the rule is general, so no future section can
-    // leave a bare label behind either.
-    .filter((section) => section.items.length > 0);
-
-  // Flatten all navigation items for page title lookup
-  const allNavItems = visibleSections.flatMap((section) => section.items);
-
-  // Get user initials for avatar
-  const getUserInitials = (name?: string) => {
-    if (!name) return user?.email?.charAt(0).toUpperCase() || "U";
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  // Get page title based on current route
-  const getPageTitle = () => {
-    const currentNav = allNavItems.find(
-      (nav) => nav.href === location.pathname
-    );
-    return currentNav?.name || "ALIC Management";
-  };
-
-  // Close sidebar and clear search on route change
+  // Close the drawer and clear search on route change (as before).
   useEffect(() => {
-    setSidebarOpen(false);
+    setDrawerOpen(false);
+    setMobileSearch(false);
     clearSearch();
     setIsSearchOpen(false);
-  }, [location.pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
 
-  // Focus search input when popover opens
-  useEffect(() => {
-    if (isSearchOpen && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [isSearchOpen]);
+  const displayName = user?.email?.split("@")[0] || "User";
+  const roleLabel = isAdmin ? "Admin" : isContributor ? "Contributor" : isStaff ? "Staff" : "Member";
+  const initials = (user?.email?.charAt(0) || "U").toUpperCase();
+  const logo = getLogoSrc(currentOrganization?.logo_url);
+  const orgLine = currentOrganization?.name ? `ALIC · ${currentOrganization.name}` : "Church Office";
 
-  // Auto-expand section containing the current route
-  useEffect(() => {
-    const matchingSection = visibleSections.find((section) =>
-      section.items.some((item) => {
-        if (item.href === "/dashboard") {
-          return location.pathname === item.href;
-        }
-        return (
-          location.pathname === item.href ||
-          location.pathname.startsWith(item.href + "/")
-        );
-      })
-    );
-    if (matchingSection) {
-      setExpandedSections((prev) => {
-        if (prev.has(matchingSection.title)) return prev;
-        return new Set([...prev, matchingSection.title]);
-      });
-    }
-    // isStaff too: it also arrives asynchronously, and it decides which
-    // sections exist to match against.
-  }, [location.pathname, isAdmin, isStaff]);
+  const accountMenu = (trigger: ReactNode, align: "start" | "end" = "end") => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-56">
+        <DropdownMenuLabel className="font-normal">
+          <div className="text-sm font-semibold">{displayName}</div>
+          <div className="truncate text-xs text-muted-foreground">{user?.email}</div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem>
+          <Users className="mr-2 h-4 w-4" />
+          Profile Settings
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          <Settings className="mr-2 h-4 w-4" />
+          Preferences
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={signOut} className="text-destructive">
+          <LogOut className="mr-2 h-4 w-4" />
+          Sign Out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
-  /**
-   * Check if a path is active (exact match, or starts-with for nested routes).
-   *
-   * Pathname only. This used to compare the query string too, because "My
-   * Church" (/my) and "My Children" (/my?tab=children) were two sidebar items
-   * on one route: without it both highlighted at once and neither changed when
-   * you clicked between them. "My Children" is gone — it was already a tab on
-   * the page it pointed at — so no nav href carries a query, and matching on
-   * one again would only un-highlight "My Church" the moment a member opened
-   * any of its tabs.
-   */
-  const isPathActive = (href: string) => {
-    if (href === "/dashboard") {
-      return location.pathname === href;
-    }
+  const avatar = (size: string) => (
+    <Avatar className={size}>
+      {myAvatarUrl && <AvatarImage src={myAvatarUrl} alt="Your photo" />}
+      <AvatarFallback className="bg-[#DCE6F8] text-[13px] font-bold text-[hsl(var(--primary-hover))]">
+        {initials}
+      </AvatarFallback>
+    </Avatar>
+  );
 
-    return (
-      location.pathname === href || location.pathname.startsWith(href + "/")
-    );
-  };
+  /* ---------------------------------------------------------------- rail */
 
-  const renderNavItem = (item: NavItem) => {
-    const Icon = item.icon;
-    const isActive = isPathActive(item.href);
-
-    // Handle external navigation (cross-app)
-    if (item.external) {
-      return (
-        <button
-          key={item.name}
-          type="button"
-          onClick={() => {
-            window.location.href = item.href;
-          }}
-          className={cn(
-            "flex w-full items-center gap-3 px-3 py-2.5 rounded-lg transition-all group",
-            "text-muted-foreground hover:text-foreground hover:bg-secondary"
-          )}
-        >
-          <Icon className="h-5 w-5" />
-          <div className="flex-1 text-left">
-            <div className="font-medium text-sm flex items-center gap-2">
-              {item.name}
-            </div>
-            {item.description && (
-              <div className="text-xs text-muted-foreground">
-                {item.description}
-              </div>
-            )}
-          </div>
-        </button>
-      );
-    }
-
+  const railItem = (m: AppModule, big = false) => {
+    const Icon = m.icon;
+    const on = current?.key === m.key;
     return (
       <Link
-        key={item.name}
-        to={item.href}
+        key={m.key}
+        to={m.href}
+        aria-current={on ? "page" : undefined}
         className={cn(
-          "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group",
-          isActive
-            ? "bg-primary text-primary-foreground shadow-sm"
-            : "text-muted-foreground hover:text-foreground hover:bg-secondary",
-          item.comingSoon && "opacity-75"
+          "flex items-center gap-3 rounded-lg px-3 font-medium transition-colors",
+          big ? "py-[11px] text-[15px]" : "py-[9px] text-sm",
+          on ? "bg-primary text-white" : "text-[#C3CBDA] hover:bg-white/[.06] hover:text-white"
         )}
       >
-        <Icon className="h-5 w-5" />
-        <div className="flex-1">
-          <div className="font-medium text-sm flex items-center gap-2">
-            {item.name}
-            {item.comingSoon && (
-              <Badge variant="outline" className="text-[10px] px-1 py-0">
-                Soon
-              </Badge>
-            )}
-          </div>
-          {item.description && (
-            <div
-              className={cn(
-                "text-xs",
-                isActive
-                  ? "text-primary-foreground/80"
-                  : "text-muted-foreground"
-              )}
-            >
-              {item.description}
-            </div>
-          )}
-        </div>
-        {isActive && <ChevronRight className="h-4 w-4" />}
+        <Icon className="h-5 w-5 shrink-0" />
+        <span className="flex-1">{m.label}</span>
       </Link>
     );
   };
 
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 w-[280px] bg-card border-r transform transition-transform duration-200 ease-in-out lg:translate-x-0",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="p-6 border-b">
-            <Link to="/dashboard" className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-xl border shadow-sm">
-                <img
-                  src={getLogoSrc(currentOrganization?.logo_url)}
-                  alt="ALIC"
-                  className="h-10 w-10 object-contain"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = "none";
-                  }}
-                />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h1 className="font-bold text-lg truncate">ALIC</h1>
-                <p className="text-xs text-muted-foreground truncate">
-                  Management System
-                </p>
-              </div>
-            </Link>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-            {/* Standalone Dashboard link */}
-            {/* /dashboard is staffOnly; a member would bounce off it. */}
-            {isStaff && (
-              <div className="mb-2">{renderNavItem(dashboardItem)}</div>
-            )}
-
-            {/* Collapsible sections */}
-            {visibleSections.map((section) => {
-              const isExpanded = expandedSections.has(section.title);
-              return (
-                <div key={section.title} className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(section.title)}
-                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground hover:bg-secondary/50 rounded-lg transition-colors"
-                  >
-                    <span>{section.title}</span>
-                    {isExpanded ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </button>
-                  <div
-                    className={cn(
-                      "space-y-1 overflow-hidden transition-all duration-200",
-                      isExpanded
-                        ? "max-h-[500px] opacity-100"
-                        : "max-h-0 opacity-0"
-                    )}
-                  >
-                    {section.items.map(renderNavItem)}
-                  </div>
-                </div>
-              );
-            })}
-          </nav>
-
-          {/* User Profile Section */}
-          <div className="p-4 border-t">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start p-3 h-auto"
-                >
-                  <Avatar className="h-8 w-8">
-                    {myAvatarUrl && <AvatarImage src={myAvatarUrl} alt="Your photo" />}
-                    <AvatarFallback className="text-xs">
-                      {getUserInitials(user?.email)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="ml-3 text-left flex-1">
-                    <div className="text-sm font-medium truncate">
-                      {user?.email?.split("@")[0] || "User"}
-                    </div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {user?.email}
-                    </div>
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem>
-                  <Users className="mr-2 h-4 w-4" />
-                  Profile Settings
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <Settings className="mr-2 h-4 w-4" />
-                  Preferences
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={signOut}
-                  className="text-destructive"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sign Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+  const railBody = (big = false) => (
+    <>
+      {nav.groups.map((g) => (
+        <div key={g.label} className="flex flex-col gap-0.5">
+          <span className="px-3 pb-1.5 pt-3.5 text-[11px] font-semibold uppercase tracking-[.06em] text-[#7C8AA5]">
+            {g.label}
+          </span>
+          {g.modules.map((m) => railItem(m, big))}
         </div>
-      </aside>
+      ))}
+    </>
+  );
 
-      {/* Main Content */}
-      <div className="lg:ml-[280px]">
-        {/* Top Header */}
-        <header className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
-          <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="lg:hidden"
-                onClick={() => setSidebarOpen(true)}
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-              <div>
-                <h2 className="text-xl font-semibold">{getPageTitle()}</h2>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 sm:gap-3">
-              <BranchSwitcher />
-              <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={searchQuery ? "default" : "ghost"}
-                    size="sm"
-                    className="flex"
-                  >
-                    <Search className="h-4 w-4" />
-                    {searchQuery && (
-                      <span className="ml-1 max-w-[60px] sm:max-w-[100px] truncate text-xs hidden xs:inline">
-                        {searchQuery}
-                      </span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-[calc(100vw-2rem)] sm:w-80 p-3"
-                  align="end"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <Search className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                      <Input
-                        ref={searchInputRef}
-                        placeholder="Search events and budget..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-8"
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") {
-                            setIsSearchOpen(false);
-                          }
-                        }}
-                      />
-                      {searchQuery && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 flex-shrink-0"
-                          onClick={clearSearch}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Search events, expenses, and allocations
-                    </p>
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <Button variant="ghost" size="sm" asChild>
-                <a href="/ALIC_User_Guide.docx" download title="Download User Guide">
-                  <BookOpen className="h-4 w-4" />
-                </a>
-              </Button>
-              <Button variant="ghost" size="sm" className="relative">
-                <Bell className="h-4 w-4" />
-                <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 text-xs">
-                  3
-                </Badge>
-              </Button>
-              <div className="h-6 w-px bg-border hidden sm:block" />
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="hidden sm:block">
-                  {isAdmin && <Badge variant="secondary">Admin</Badge>}
-                </div>
-                <Avatar className="h-8 w-8 hidden sm:flex">
-                  {myAvatarUrl && <AvatarImage src={myAvatarUrl} alt="Your photo" />}
-                  <AvatarFallback className="text-xs">
-                    {getUserInitials(user?.email)}
-                  </AvatarFallback>
-                </Avatar>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className="p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
-        </main>
+  // My Church sits on its own row above the user card (as in the mockup rail),
+  // so the user's name is not squeezed by it.
+  const userCard = (inDrawer = false) => (
+    <div className="mt-auto flex flex-col gap-2">
+      <div className="flex flex-col">{railItem(nav.myChurch, inDrawer)}</div>
+      <div className="flex items-center gap-2.5 border-t border-white/[.12] pt-3">
+      {accountMenu(
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left hover:bg-white/[.06]"
+          aria-label="Account menu"
+        >
+          {avatar("h-[34px] w-[34px]")}
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-sm font-semibold text-white">{displayName}</span>
+            <span className="text-xs text-[#AEB8CC]">{roleLabel}</span>
+          </span>
+        </button>,
+        "start"
+      )}
       </div>
     </div>
   );
+
+  const brand = (sub: string) => (
+    <Link to="/dashboard" aria-label="ALIC home" className="flex min-w-0 flex-1 items-center gap-2.5">
+      <img
+        src={logo}
+        alt="ALIC logo"
+        className="h-[34px] w-[34px] shrink-0 rounded-full bg-white object-contain shadow-[0_0_0_2px_rgba(255,255,255,.16)]"
+        onError={(e) => {
+          (e.target as HTMLImageElement).style.visibility = "hidden";
+        }}
+      />
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="text-[15px] font-bold text-white">ALIC</span>
+        <span className="truncate text-xs text-[#AEB8CC]">{sub}</span>
+      </span>
+    </Link>
+  );
+
+  /* ------------------------------------------------------- bottom bar */
+
+  const bottomItems: AppModule[] = useMemo(() => {
+    const ministry = nav.groups.find((g) => g.label === "Ministry")?.modules ?? [];
+    return ministry.length > 0 ? ministry : [nav.myChurch];
+  }, [nav]);
+
+  /* ------------------------------------------------------------ render */
+
+  return (
+    <TopBarTabsSlotContext.Provider value={tabSlot}>
+      <div className="min-h-screen bg-page">
+        {/* Desktop rail */}
+        {railHidden ? (
+          <div className="fixed inset-y-0 left-0 z-40 hidden w-14 flex-col items-center border-r bg-white py-4 md:flex">
+            <button
+              type="button"
+              onClick={toggleRail}
+              aria-label="Show sidebar"
+              title="Show sidebar"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-input bg-white text-body hover:bg-muted"
+            >
+              <PanelLeft className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+        ) : (
+          <nav
+            aria-label="Modules"
+            className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col gap-0.5 overflow-y-auto bg-navy px-3 py-3.5 md:flex"
+          >
+            <div className="flex items-center gap-2.5 pb-2.5 pl-1">
+              {brand("Church Office")}
+              <button
+                type="button"
+                onClick={toggleRail}
+                aria-label="Hide sidebar"
+                title="Hide sidebar"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#AEB8CC] hover:bg-white/[.08] hover:text-white"
+              >
+                <PanelLeft className="h-[18px] w-[18px]" />
+              </button>
+            </div>
+            {railBody()}
+            {userCard()}
+          </nav>
+        )}
+
+        {/* Phone drawer */}
+        {drawerOpen && (
+          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <div className="absolute inset-0 bg-[rgba(16,24,40,.45)]" onClick={() => setDrawerOpen(false)} />
+            <nav
+              aria-label="Modules"
+              className="absolute inset-y-0 left-0 flex w-[312px] max-w-[85vw] flex-col gap-0.5 overflow-y-auto bg-navy px-3.5 py-[18px] shadow-[8px_0_24px_rgba(0,0,0,.25)]"
+            >
+              <div className="flex items-center gap-2.5 px-1 pb-3.5">
+                {brand(orgLine)}
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#AEB8CC] hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              {railBody(true)}
+              {/* The user guide was in the phone header before; keep it reachable. */}
+              <a
+                href="/ALIC_User_Guide.docx"
+                download
+                title="Download User Guide"
+                className="mt-3 flex items-center gap-3 rounded-lg px-3 py-[11px] text-[15px] font-medium text-[#C3CBDA] hover:bg-white/[.06] hover:text-white"
+              >
+                <BookOpen className="h-5 w-5 shrink-0" />
+                <span className="flex-1">User guide</span>
+              </a>
+              {userCard(true)}
+            </nav>
+          </div>
+        )}
+
+        {/* Main column */}
+        <div className={cn("flex min-h-screen flex-col", railHidden ? "md:ml-14" : "md:ml-[232px]")}>
+          <header className="sticky top-0 z-30 border-b bg-white">
+            {/* Phone app bar */}
+            <div className="flex min-h-[44px] items-center gap-1.5 px-3 py-2.5 md:hidden">
+              {detail && current ? (
+                <Link
+                  to={current.href}
+                  aria-label="Back"
+                  className="flex h-10 w-10 items-center justify-center rounded-[10px] text-body"
+                >
+                  <ChevronLeft className="h-[22px] w-[22px]" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open menu"
+                  className="flex h-10 w-10 items-center justify-center rounded-[10px] text-body"
+                >
+                  <Menu className="h-[22px] w-[22px]" />
+                </button>
+              )}
+              <img src={logo} alt="" className="h-[26px] w-[26px] rounded-full bg-white object-contain" />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="truncate text-base font-bold text-foreground">
+                  {detail || current?.title || "ALIC"}
+                </span>
+                <span className="truncate text-[11px] text-muted-foreground">
+                  {detail ? current?.title : orgLine}
+                </span>
+              </span>
+              {/* As before: the branch switcher shows on phones too (renders
+                  nothing for anyone with a single branch). */}
+              <BranchSwitcher />
+              <button
+                type="button"
+                aria-label="Search"
+                onClick={() => setMobileSearch((s) => !s)}
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-[10px]",
+                  searchQuery ? "text-primary" : "text-text-secondary"
+                )}
+              >
+                <Search className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Notifications"
+                className="relative flex h-10 w-10 items-center justify-center rounded-[10px] text-text-secondary"
+              >
+                <Bell className="h-5 w-5" />
+                <span className="absolute right-[9px] top-2 h-2 w-2 rounded-full bg-cross shadow-[0_0_0_2px_#fff]" />
+              </button>
+            </div>
+            {mobileSearch && (
+              <div className="px-3 pb-2.5 md:hidden">
+                <SearchField
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  onClear={clearSearch}
+                  onEscape={() => setMobileSearch(false)}
+                  autoFocus
+                />
+              </div>
+            )}
+
+            {/* Desktop top bar */}
+            <div className="hidden min-h-16 flex-wrap items-center gap-x-5 gap-y-3 px-8 md:flex">
+              <nav aria-label="Breadcrumb" className="flex min-w-[200px] flex-1 items-center gap-2 text-lg font-semibold tracking-[-.01em] text-foreground">
+                <span>{current?.title ?? "ALIC"}</span>
+                {detail && (
+                  <>
+                    <span aria-hidden="true" className="font-normal text-[#D0D5DD]">/</span>
+                    <span className="text-base font-medium text-text-secondary">{detail}</span>
+                  </>
+                )}
+              </nav>
+              <div className="w-full max-w-[360px] flex-[0_1_360px]">
+                <SearchField value={searchQuery} onChange={setSearchQuery} onClear={clearSearch} />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <BranchSwitcher />
+                <a
+                  href="/ALIC_User_Guide.docx"
+                  download
+                  title="Download User Guide"
+                  aria-label="Help: download the user guide"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-muted"
+                >
+                  <BookOpen className="h-[18px] w-[18px]" />
+                </a>
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-muted"
+                >
+                  <Bell className="h-5 w-5" />
+                  <span className="absolute right-1.5 top-[5px] h-2 w-2 rounded-full bg-cross shadow-[0_0_0_2px_#fff]" />
+                </button>
+                {accountMenu(
+                  <button type="button" aria-label="Account" className="ml-1 rounded-full">
+                    {avatar("h-[34px] w-[34px]")}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Tab row: any tabs the page portals in, then the module's route tabs. */}
+            <nav
+              aria-label={current ? `${current.title} pages` : "Pages"}
+              className={cn(
+                "flex gap-2 overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] md:-mt-1 md:gap-6 md:overflow-visible md:px-8 md:pb-0 md:flex-wrap",
+                "[&:not(:has(a,[role=tab]))]:hidden"
+              )}
+            >
+              {/* Page tabs first (e.g. Kids' Live…Messages), then the module's
+                  route links. Pages whose module also has route tabs render
+                  their own tabs in-page instead (TopBarTabsList inPage). */}
+              {!detail && <span ref={setTabSlot} className="contents" />}
+              {routeTabs.map((t) => {
+                const on = t.isActive(path);
+                const props = {
+                  className: TOP_TAB_CLASS,
+                  "data-state": on ? "active" : "inactive",
+                  "aria-current": on ? ("page" as const) : undefined,
+                };
+                return t.hardNav ? (
+                  <a key={t.href} href={t.href} {...props}>
+                    {t.label}
+                  </a>
+                ) : (
+                  <Link key={t.href} to={t.href} {...props}>
+                    {t.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </header>
+
+          <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-8 lg:px-8 lg:pb-10 lg:pt-7">
+            <div className="mx-auto max-w-[1400px]">{children}</div>
+          </main>
+        </div>
+
+        {/* Phone bottom tab bar */}
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-30 grid border-t bg-white px-1 pb-[max(env(safe-area-inset-bottom),12px)] pt-1.5 md:hidden"
+          style={{ gridTemplateColumns: `repeat(${bottomItems.length + 1}, minmax(0, 1fr))` }}
+        >
+          {bottomItems.map((m) => {
+            const Icon = m.icon;
+            const on = current?.key === m.key;
+            return (
+              <Link
+                key={m.key}
+                to={m.href}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold",
+                  on ? "text-primary" : "text-muted-foreground"
+                )}
+              >
+                <Icon className="h-[22px] w-[22px]" />
+                <span>{m.shortLabel ?? m.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className={cn(
+              "flex flex-col items-center gap-[3px] py-1.5 text-[11px] font-semibold",
+              current && !bottomItems.some((m) => m.key === current.key) ? "text-primary" : "text-muted-foreground"
+            )}
+          >
+            <MoreHorizontal className="h-[22px] w-[22px]" />
+            <span>More</span>
+          </button>
+        </nav>
+      </div>
+    </TopBarTabsSlotContext.Provider>
+  );
 };
+
+function SearchField({
+  value,
+  onChange,
+  onClear,
+  onEscape,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onClear: () => void;
+  onEscape?: () => void;
+  autoFocus?: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-2 rounded-lg border border-input bg-table-head px-2.5 py-[7px] text-muted-foreground focus-within:border-primary focus-within:bg-white">
+      <Search className="h-4 w-4 shrink-0" />
+      <input
+        aria-label="Search events and budget"
+        placeholder="Search events and budget…"
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          // As before, Escape closes the search box and KEEPS the query;
+          // only the X clears it.
+          if (e.key === "Escape") {
+            e.currentTarget.blur();
+            onEscape?.();
+          }
+        }}
+        className="min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+      />
+      {value && (
+        <button type="button" onClick={onClear} aria-label="Clear search" className="rounded p-0.5 hover:text-foreground">
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </label>
+  );
+}
 
 export default DashboardLayout;

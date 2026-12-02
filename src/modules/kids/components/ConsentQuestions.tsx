@@ -44,7 +44,7 @@ interface Props {
   unanswered?: ConsentSection[];
 }
 
-const NEEDED = "text-amber-700 dark:text-amber-500";
+const NEEDED = "text-warn";
 
 export function ConsentQuestions({
   doc,

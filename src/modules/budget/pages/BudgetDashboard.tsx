@@ -5,12 +5,13 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
+import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/components/ui/tabs";
+  TopBarTabsList,
+  TopBarTabsTrigger,
+  TabCount,
+} from "@/shared/components/layout/PageTabs";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
@@ -41,13 +42,11 @@ import {
   Loader2,
   DollarSign,
   Plus,
-  FileText,
   Wallet,
   ChevronDown,
   ChevronRight,
   BarChart3,
   ShieldAlert,
-  Users,
 } from "lucide-react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
@@ -83,17 +82,27 @@ function AllocationViewSwitch({
   onChange: (v: "month" | "list") => void;
 }) {
   return (
-    <div role="group" aria-label="Allocations view" className="inline-flex rounded-lg bg-muted/50 p-1 gap-1">
-      {(["month", "list"] as const).map((v) => (
-        <Button
+    <div
+      role="group"
+      aria-label="Allocations view"
+      className="inline-flex overflow-hidden rounded-lg border border-input bg-white"
+    >
+      {(["month", "list"] as const).map((v, i) => (
+        <button
           key={v}
-          size="sm"
-          variant={value === v ? "default" : "ghost"}
+          type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
+          className={cn(
+            "px-3 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            i > 0 && "border-l border-input",
+            value === v
+              ? "bg-tint font-semibold text-[hsl(var(--primary-hover))]"
+              : "font-medium text-body hover:bg-table-head"
+          )}
         >
           {v === "month" ? "By month" : "List"}
-        </Button>
+        </button>
       ))}
     </div>
   );
@@ -295,29 +304,21 @@ const StaffBudgetDashboard = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:gap-6">
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
-              <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-primary/10">
-                <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-primary" />
-              </div>
-              <span className="truncate">Budget</span>
-            </h1>
-            <p className="text-sm sm:text-base md:text-lg text-muted-foreground line-clamp-2">
-              {hasFullAccess
-                ? "Manage expenses, track budgets, and process payments"
-                : `Submit and track ${userMinistryName.toLowerCase()} expense requests`}
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+      <div className="space-y-5">
+        {/* Header: the top bar already says "Budget" */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="page-sub m-0 max-w-[640px]">
+            {hasFullAccess
+              ? "Manage expenses, track budgets, and process payments"
+              : `Submit and track ${userMinistryName.toLowerCase()} expense requests`}
+          </p>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {/* Fiscal Year Selector */}
             <Select
               value={effectiveFiscalYearId || ""}
               onValueChange={setSelectedFiscalYearId}
             >
-              <SelectTrigger className="w-full sm:w-[180px] shadow-sm">
+              <SelectTrigger aria-label="Fiscal year" className="w-full bg-white sm:w-[180px]">
                 <SelectValue placeholder="Select fiscal year" />
               </SelectTrigger>
               <SelectContent>
@@ -331,7 +332,7 @@ const StaffBudgetDashboard = () => {
               </SelectContent>
             </Select>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-1 items-center gap-2 sm:flex-none">
               {/* Enhanced Report Export - Role-based data filtering */}
               {hasFullAccess &&
                 (activeExpenses?.length > 0 ||
@@ -370,10 +371,10 @@ const StaffBudgetDashboard = () => {
               {/* New Request Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="default" className="font-semibold shadow-sm flex-1 sm:flex-none">
-                    <Plus className="mr-1.5 sm:mr-2 h-4 w-4" />
-                    <span className="hidden xs:inline">New </span>Request
-                    <ChevronDown className="ml-1.5 sm:ml-2 h-4 w-4" />
+                  <Button size="default" className="flex-1 sm:flex-none">
+                    <Plus className="mr-1.5 h-4 w-4" />
+                    <span className="hidden xs:inline">New&nbsp;</span>Request
+                    <ChevronDown className="ml-1.5 h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
@@ -413,128 +414,107 @@ const StaffBudgetDashboard = () => {
           }}
         />
 
-        {/* Metrics Grid - World Class KPIs for Full Access Users */}
+        {/* Budget, spent, remaining, and the full metrics one click away */}
         {!isLoading && budgetSummary && expenses && hasFullAccess && (
-          <Collapsible
-            open={!isMetricsCollapsed}
-            onOpenChange={(open) => setIsMetricsCollapsed(!open)}
-          >
-            <Card className="border shadow-sm">
-              <CollapsibleTrigger asChild>
-                <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors collapsible-trigger">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-xl font-bold">
-                      <BarChart3 className="h-5 w-5 text-primary" />
-                      <span className="hidden sm:inline">Budget Metrics</span>
-                      <span className="sm:hidden">Metrics</span>
-                    </CardTitle>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <span className="text-sm font-medium hidden md:inline">
-                        {isMetricsCollapsed ? "Show details" : "Hide details"}
-                      </span>
-                      {isMetricsCollapsed ? (
-                        <ChevronRight className="h-4 w-4 transition-transform collapsible-icon" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 transition-transform collapsible-icon" />
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between mt-2">
-                    <p className="text-sm text-muted-foreground">
-                      {isMetricsCollapsed
-                        ? "Click to view detailed financial metrics"
-                        : "Comprehensive overview of budget performance with real-time data"}
-                    </p>
-                    {isMetricsCollapsed && (
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
-                        <span className="font-medium">
-                          Budget: $
-                          {budgetSummary.total_allocated.toLocaleString()}
-                        </span>
-                        <span className="font-medium">
-                          Spent: ${budgetSummary.total_spent.toLocaleString()}
-                        </span>
-                        <span className="font-medium">
-                          Remaining: $
-                          {budgetSummary.total_remaining.toLocaleString()}
-                        </span>
+          <>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              <Card className="px-[18px] py-4">
+                <div className="kpi-label">Budget</div>
+                <div className="kpi-num">
+                  ${budgetSummary.total_allocated.toLocaleString()}
+                </div>
+              </Card>
+              <Card className="px-[18px] py-4">
+                <div className="kpi-label">Spent</div>
+                <div className="kpi-num">
+                  ${budgetSummary.total_spent.toLocaleString()}
+                </div>
+              </Card>
+              <Card className="col-span-2 px-[18px] py-4 md:col-span-1">
+                <div className="kpi-label">Remaining</div>
+                <div
+                  className={cn(
+                    "kpi-num",
+                    budgetSummary.total_remaining < 0 ? "text-bad" : "text-ok"
+                  )}
+                >
+                  ${budgetSummary.total_remaining.toLocaleString()}
+                </div>
+              </Card>
+            </div>
+
+            <Collapsible
+              open={!isMetricsCollapsed}
+              onOpenChange={(open) => setIsMetricsCollapsed(!open)}
+            >
+              <Card>
+                <CollapsibleTrigger asChild>
+                  <CardHeader className="cursor-pointer rounded-xl px-5 py-3.5 transition-colors hover:bg-table-head collapsible-trigger">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <CardTitle className="flex items-center gap-2">
+                          <BarChart3 className="h-4 w-4 text-primary" />
+                          Budget Metrics
+                        </CardTitle>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">
+                          {isMetricsCollapsed
+                            ? "Click to view detailed financial metrics"
+                            : "Comprehensive overview of budget performance with real-time data"}
+                        </p>
                       </div>
-                    )}
-                  </div>
-                </CardHeader>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="collapsible-content">
-                <CardContent className="pt-0">
-                  <BudgetMetricsGrid
-                    budgetSummary={budgetSummary}
-                    expenses={expenses || []}
-                    allocations={allocationRequests || []}
-                  />
-                </CardContent>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
+                      <div className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-body">
+                        <span className="hidden sm:inline">
+                          {isMetricsCollapsed ? "Show details" : "Hide details"}
+                        </span>
+                        {isMetricsCollapsed ? (
+                          <ChevronRight className="h-4 w-4 transition-transform collapsible-icon" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4 transition-transform collapsible-icon" />
+                        )}
+                      </div>
+                    </div>
+                  </CardHeader>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="collapsible-content">
+                  <CardContent className="border-t border-row-border px-5 pt-5">
+                    <BudgetMetricsGrid
+                      budgetSummary={budgetSummary}
+                      expenses={expenses || []}
+                      allocations={allocationRequests || []}
+                    />
+                  </CardContent>
+                </CollapsibleContent>
+              </Card>
+            </Collapsible>
+          </>
         )}
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList
-            className={`grid ${
-              "grid-cols-3"
-            } w-full sm:w-auto sm:inline-flex h-auto gap-1 sm:gap-2 bg-muted/50 p-1 rounded-lg`}
-          >
-            <TabsTrigger
-              value="overview"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-2 sm:px-4 py-2 text-xs sm:text-sm"
-            >
-              <FileText className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Overview</span>
-              <span className="xs:hidden">Home</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="expenses"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-2 sm:px-4 py-2 text-xs sm:text-sm"
-            >
-              <DollarSign className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Expenses</span>
-              <span className="sm:hidden">Exp</span>
+          <TopBarTabsList aria-label="Budget sections">
+            <TopBarTabsTrigger value="overview">Home</TopBarTabsTrigger>
+            <TopBarTabsTrigger value="expenses">
+              Expenses
               {hasFullAccess
                 ? activeExpenses &&
-                  activeExpenses.length > 0 && (
-                    <span className="ml-1 sm:ml-2 bg-muted text-muted-foreground rounded-full px-1.5 sm:px-2 text-[10px] sm:text-xs">
-                      {activeExpenses.length}
-                    </span>
-                  )
-                : myExpenses.length > 0 && (
-                    <span className="ml-1 sm:ml-2 bg-muted text-muted-foreground rounded-full px-1.5 sm:px-2 text-[10px] sm:text-xs">
-                      {myExpenses.length}
-                    </span>
-                  )}
-            </TabsTrigger>
-            <TabsTrigger
-              value="allocations"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-2 sm:px-4 py-2 text-xs sm:text-sm"
-            >
-              <Wallet className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Allocations</span>
-              <span className="sm:hidden">Alloc</span>
+                  activeExpenses.length > 0 && <TabCount>{activeExpenses.length}</TabCount>
+                : myExpenses.length > 0 && <TabCount>{myExpenses.length}</TabCount>}
+            </TopBarTabsTrigger>
+            <TopBarTabsTrigger value="allocations">
+              Allocations
               {hasFullAccess
                 ? activeAllocationRequests &&
                   activeAllocationRequests.length > 0 && (
-                    <span className="ml-1 sm:ml-2 bg-muted text-muted-foreground rounded-full px-1.5 sm:px-2 text-[10px] sm:text-xs">
-                      {activeAllocationRequests.length}
-                    </span>
+                    <TabCount>{activeAllocationRequests.length}</TabCount>
                   )
                 : myAllocationRequests.length > 0 && (
-                    <span className="ml-1 sm:ml-2 bg-muted text-muted-foreground rounded-full px-1.5 sm:px-2 text-[10px] sm:text-xs">
-                      {myAllocationRequests.length}
-                    </span>
+                    <TabCount>{myAllocationRequests.length}</TabCount>
                   )}
-            </TabsTrigger>
-          </TabsList>
+            </TopBarTabsTrigger>
+          </TopBarTabsList>
 
           {/* Overview Tab - World Class Analytics */}
-          <TabsContent value="overview" className="space-y-6 mt-6">
+          <TabsContent value="overview" className="mt-0 space-y-5">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -591,15 +571,15 @@ const StaffBudgetDashboard = () => {
 
                 {/* Contributor Flag Notification */}
                 {isContributor && myMinistryFlags.length > 0 && (
-                  <Card className="border-red-200 bg-red-50/30">
+                  <Card className="border-[#FECDCA] bg-bad-bg">
                     <CardHeader className="pb-3">
                       <div className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-red-500" />
-                        <CardTitle className="text-lg text-red-700">
+                        <ShieldAlert className="h-4 w-4 text-bad" />
+                        <CardTitle className="text-[#912018]">
                           Ministry Flagged
                         </CardTitle>
                       </div>
-                      <CardDescription className="text-red-600/70">
+                      <CardDescription className="text-[#912018]/80">
                         Your ministry has been flagged. New expense submissions
                         are blocked until the issue is resolved.
                       </CardDescription>
@@ -609,7 +589,7 @@ const StaffBudgetDashboard = () => {
                         {myMinistryFlags.map((flag) => (
                           <div
                             key={flag.id}
-                            className="p-3 bg-white rounded-lg border border-red-100 space-y-1.5"
+                            className="p-3 bg-white rounded-lg border border-[#FECDCA] space-y-1.5"
                           >
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-medium text-sm">
@@ -629,7 +609,7 @@ const StaffBudgetDashboard = () => {
                               </span>
                               <span>by {flag.created_by_name}</span>
                             </div>
-                            <p className="text-xs text-red-600 font-medium">
+                            <p className="text-xs text-bad font-medium">
                               Please submit the required documents to the finance
                               team to resolve this flag.
                             </p>
@@ -692,8 +672,8 @@ const StaffBudgetDashboard = () => {
                       <Card>
                         <CardContent className="pt-6">
                           <div className="text-center py-12">
-                            <DollarSign className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <h3 className="text-lg font-semibold mb-2">
+                            <DollarSign className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                            <h3 className="text-base font-semibold mb-1.5">
                               No Budget Activity
                             </h3>
                             <p className="text-muted-foreground mb-4">
@@ -715,44 +695,39 @@ const StaffBudgetDashboard = () => {
           </TabsContent>
 
           {/* Expenses Tab */}
-          <TabsContent value="expenses" className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <DollarSign className="h-5 w-5" />
-                  {hasFullAccess
-                    ? "All Organization Expenses"
-                    : `${userMinistryName} Expenses`}
-                </CardTitle>
-                <CardDescription>
-                  {hasFullAccess
-                    ? `View and manage all expense requests across ${currentOrganization.name}`
-                    : `View and manage your ${userMinistryName} expense requests`}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ExpenseList
-                  expenses={hasFullAccess ? activeExpenses || [] : myExpenses}
-                  isLoading={expensesLoading}
-                  userRole={
-                    isAdmin
-                      ? "admin"
-                      : isTreasury
-                      ? "treasury"
-                      : isFinance
-                      ? "finance"
-                      : "requester"
-                  }
-                  onRefresh={handleRefresh}
-                />
-              </CardContent>
-            </Card>
+          <TabsContent value="expenses" className="mt-0 space-y-4">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">
+                {hasFullAccess
+                  ? "All Organization Expenses"
+                  : `${userMinistryName} Expenses`}
+              </h2>
+              <p className="page-sub">
+                {hasFullAccess
+                  ? `View and manage all expense requests across ${currentOrganization.name}`
+                  : `View and manage your ${userMinistryName} expense requests`}
+              </p>
+            </div>
+            <ExpenseList
+              expenses={hasFullAccess ? activeExpenses || [] : myExpenses}
+              isLoading={expensesLoading}
+              userRole={
+                isAdmin
+                  ? "admin"
+                  : isTreasury
+                  ? "treasury"
+                  : isFinance
+                  ? "finance"
+                  : "requester"
+              }
+              onRefresh={handleRefresh}
+            />
           </TabsContent>
 
           {/* Allocations Tab */}
-          <TabsContent value="allocations" className="mt-6">
+          <TabsContent value="allocations" className="mt-0">
             {hasFullAccess && allocationView === "month" ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <AllocationViewSwitch value={allocationView} onChange={setAllocationView} />
                 <BudgetReviewSection
                   year={
@@ -765,50 +740,45 @@ const StaffBudgetDashboard = () => {
                 />
               </div>
             ) : (
-              <>
-                {hasFullAccess && (
-                  <div className="mb-3">
-                    <AllocationViewSwitch value={allocationView} onChange={setAllocationView} />
-                  </div>
-                )}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Wallet className="h-5 w-5" />
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-foreground">
                       {hasFullAccess
                         ? "All Organization Allocations"
                         : `${userMinistryName} Allocations`}
-                    </CardTitle>
-                    <CardDescription>
+                    </h2>
+                    <p className="page-sub">
                       {hasFullAccess
                         ? `View and manage all allocation requests across ${currentOrganization.name}`
                         : `View and manage your ${userMinistryName} allocation requests`}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <AllocationRequestList
-                      requests={
-                        hasFullAccess
-                          ? activeAllocationRequests || []
-                          : myAllocationRequests
-                      }
-                      isLoading={false}
-                      userRole={
-                        isAdmin
-                          ? "admin"
-                          : isTreasury
-                          ? "treasury"
-                          : isFinance
-                          ? "finance"
-                          : isBoard
-                          ? "board"
-                          : "requester"
-                      }
-                      onRefresh={handleRefresh}
-                    />
-                  </CardContent>
-                </Card>
-              </>
+                    </p>
+                  </div>
+                  {hasFullAccess && (
+                    <AllocationViewSwitch value={allocationView} onChange={setAllocationView} />
+                  )}
+                </div>
+                <AllocationRequestList
+                  requests={
+                    hasFullAccess
+                      ? activeAllocationRequests || []
+                      : myAllocationRequests
+                  }
+                  isLoading={false}
+                  userRole={
+                    isAdmin
+                      ? "admin"
+                      : isTreasury
+                      ? "treasury"
+                      : isFinance
+                      ? "finance"
+                      : isBoard
+                      ? "board"
+                      : "requester"
+                  }
+                  onRefresh={handleRefresh}
+                />
+              </div>
             )}
           </TabsContent>
         </Tabs>

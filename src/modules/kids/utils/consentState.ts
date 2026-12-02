@@ -160,7 +160,7 @@ export function familyMessage(state: ConsentState, childName: string): FamilyMes
         headline: "We need a parent or guardian on file first",
         body:
           `We do not have a parent or guardian recorded for ${childName}, and a consent form ` +
-          `without one is not a consent. Please come and find any of the Kids Ministry team and ` +
+          `without one is not a consent. Please come and find any of the Children Ministry team and ` +
           `we will put that right in a moment.`,
         action: null,
       };
@@ -207,7 +207,7 @@ export function deskMessage(state: ConsentState): DeskMessage {
       return {
         tone: "blocked",
         label: "No parent or guardian on file",
-        hint: "Please see a Kids Ministry leader.",
+        hint: "Please see a Children Ministry leader.",
       };
   }
 }

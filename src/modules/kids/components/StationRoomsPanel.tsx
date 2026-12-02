@@ -400,7 +400,7 @@ export function StationRoomsPanel({
               </p>
             </div>
             {child.has_allergy && (
-              <Badge variant="outline" className="border-amber-400 gap-1 shrink-0">
+              <Badge variant="warn" className="gap-1 shrink-0">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Allergy
               </Badge>

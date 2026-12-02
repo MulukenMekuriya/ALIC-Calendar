@@ -339,12 +339,12 @@ export function BudgetReviewSection({
   const busy = sendToBoard.isPending || decideMany.isPending || saveFeedback.isPending || releaseMany.isPending;
 
   return (
-    <Card>
-      <CardHeader className="p-3 sm:p-6">
+    <Card className="overflow-hidden">
+      <CardHeader className="px-5 pb-0 pt-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">
+            <CardTitle>{title}</CardTitle>
+            <CardDescription className="text-[13px]">
               {description ??
                 (mode === "board"
                   ? `${year} budget requests the local leaders have sent for your review`
@@ -375,7 +375,7 @@ export function BudgetReviewSection({
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : rows.length === 0 ? (
-          <p className="p-6 text-sm text-muted-foreground">
+          <p className="px-5 py-6 text-sm text-muted-foreground">
             {mode === "board"
               ? "Nothing has been sent to the Board for this year yet."
               : `No ${year} budget requests have been submitted yet.`}

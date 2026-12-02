@@ -23,13 +23,7 @@
  */
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -45,7 +39,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
-import { AlertTriangle, Loader2, Mail, ShieldAlert, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Mail, ShieldAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   useIncidentQueue,
@@ -61,11 +55,11 @@ import { errorMessage, isDbError } from "../services/rpcError";
 
 const SEVERITY: Record<
   string,
-  { label: string; variant: "destructive" | "secondary" | "outline" }
+  { label: string; variant: "bad" | "warn" | "neu" | "outline" }
 > = {
-  safeguarding: { label: "Safeguarding", variant: "destructive" },
-  injury: { label: "Injury", variant: "destructive" },
-  behaviour: { label: "Behaviour", variant: "secondary" },
+  safeguarding: { label: "Safeguarding", variant: "bad" },
+  injury: { label: "Injury", variant: "warn" },
+  behaviour: { label: "Behaviour", variant: "neu" },
 };
 
 interface IncidentsTabProps {
@@ -96,83 +90,83 @@ export function IncidentsTab({ organizationId }: IncidentsTabProps) {
           </Alert>
         )}
 
-        <Card>
-          <CardHeader className="flex-row items-start justify-between space-y-0">
-            <div>
-              <CardTitle className="text-base">Incident reports</CardTitle>
-              <CardDescription>
-                {rows.length === 0
-                  ? "Nothing to review."
-                  : `${rows.length} report${rows.length === 1 ? "" : "s"}, ${waiting} not yet picked up.`}
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="show-settled" className="text-xs">
-                Include settled
-              </Label>
-              <Switch
-                id="show-settled"
-                checked={showSettled}
-                onCheckedChange={setShowSettled}
-              />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              </div>
-            ) : rows.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No incident reports. Teachers raise these from the check-in
-                station.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {rows.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => setOpenId(row.id)}
-                    className="flex w-full flex-wrap items-center gap-2 rounded-md border p-3 text-left hover:bg-muted/50"
-                  >
-                    <Badge variant={SEVERITY[row.severity]?.variant ?? "outline"}>
-                      {SEVERITY[row.severity]?.label ?? row.severity}
-                    </Badge>
-                    {row.needs_reporting_answer && (
-                      <Badge variant="destructive" className="gap-1">
-                        <ShieldAlert className="h-3 w-3" />
-                        Not answered
-                      </Badge>
-                    )}
-                    <span className="text-sm font-medium">{row.child_name}</span>
-                    {row.room_name && (
-                      <span className="text-xs text-muted-foreground">
-                        {row.room_name}
-                      </span>
-                    )}
-                    <span className="text-xs text-muted-foreground">
-                      by {row.reported_by_name}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-row-border">
+          <p className="py-2.5 text-sm font-semibold text-foreground">
+            {rows.length === 0
+              ? "Nothing to review."
+              : `${rows.length} report${rows.length === 1 ? "" : "s"}, ${waiting} not yet picked up.`}
+          </p>
+          <div className="flex items-center gap-2 py-2.5">
+            <Switch
+              id="show-settled"
+              checked={showSettled}
+              onCheckedChange={setShowSettled}
+            />
+            <Label htmlFor="show-settled" className="text-sm font-normal text-body">
+              Include settled
+            </Label>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-10">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : rows.length === 0 ? (
+          <Card className="flex flex-col items-center gap-2.5 px-6 py-12 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ok-bg text-ok">
+              <CheckCircle2 className="h-6 w-6" />
+            </span>
+            <h2 className="text-base font-semibold">You're all caught up</h2>
+            <p className="page-sub max-w-[420px]">
+              No incident reports. Teachers raise these from the check-in
+              station.
+            </p>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden">
+            {rows.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                onClick={() => setOpenId(row.id)}
+                className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-row-border px-[18px] py-3.5 text-left last:border-b-0 hover:bg-muted/50"
+              >
+                <Badge variant={SEVERITY[row.severity]?.variant ?? "outline"}>
+                  {SEVERITY[row.severity]?.label ?? row.severity}
+                </Badge>
+                {row.needs_reporting_answer && (
+                  <Badge variant="bad" className="gap-1">
+                    <ShieldAlert className="h-3 w-3" />
+                    Not answered
+                  </Badge>
+                )}
+                <span className="font-semibold text-foreground">{row.child_name}</span>
+                {row.room_name && (
+                  <span className="text-[13px] text-text-secondary">
+                    {row.room_name}
+                  </span>
+                )}
+                <span className="text-[13px] text-muted-foreground">
+                  by {row.reported_by_name}
+                </span>
+                {row.status !== "submitted" && (
+                  <Badge variant="neu">
+                    {row.status.replace(/_/g, " ")}
+                  </Badge>
+                )}
+                <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                  {row.occurred_on}
+                  {row.status === "submitted" && row.age_hours >= 24 && (
+                    <span className="ml-2 font-semibold text-warn">
+                      waiting {Math.floor(row.age_hours / 24)}d
                     </span>
-                    {row.status !== "submitted" && (
-                      <Badge variant="outline">
-                        {row.status.replace(/_/g, " ")}
-                      </Badge>
-                    )}
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {row.occurred_on}
-                      {row.status === "submitted" && row.age_hours >= 24 && (
-                        <span className="ml-2 text-amber-700 dark:text-amber-500">
-                          waiting {Math.floor(row.age_hours / 24)}d
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  )}
+                </span>
+              </button>
+            ))}
+          </Card>
+        )}
       </div>
 
       <IncidentDialog

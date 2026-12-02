@@ -11,82 +11,98 @@
   :root {
     /* Core Background & Surface Colors */
     --background: 0 0% 100%;
-    --background-subtle: 210 20% 98%;
-    --background-muted: 210 40% 96%;
-    --foreground: 222.2 84% 4.9%;
-    --foreground-subtle: 215.4 16.3% 46.9%;
+    --background-subtle: 220 20% 97%;
+    --background-muted: 216 24% 96%;
+    --foreground: 221 43% 11%;
+    --foreground-subtle: 216 18% 34%;
 
     /* Card & Surface Layers */
     --card: 0 0% 100%;
     --card-subtle: 210 20% 98%;
-    --card-foreground: 222.2 84% 4.9%;
-    --card-border: 214.3 31.8% 91.4%;
+    --card-foreground: 221 43% 11%;
+    --card-border: 218 17% 91%;
 
     /* Overlay & Modal */
     --overlay: 0 0% 0%;
     --overlay-opacity: 0.6;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --popover-border: 214.3 31.8% 91.4%;
+    --popover-foreground: 221 43% 11%;
+    --popover-border: 218 17% 91%;
 
     /* Primary Brand Colors */
-    --primary: 239 84% 67%;
-    --primary-hover: 239 84% 62%;
-    --primary-active: 239 84% 57%;
-    --primary-subtle: 239 84% 97%;
+    --primary: 219 72% 38%;
+    --primary-hover: 219 74% 31%;
+    --primary-active: 219 74% 27%;
+    --primary-subtle: 219 70% 96%;
     --primary-foreground: 0 0% 100%;
 
     /* Secondary & Neutral Colors */
-    --secondary: 210 40% 96%;
-    --secondary-hover: 210 40% 91%;
-    --secondary-active: 210 40% 86%;
-    --secondary-foreground: 222.2 84% 4.9%;
+    --secondary: 216 24% 96%;
+    --secondary-hover: 218 17% 91%;
+    --secondary-active: 217 16% 84%;
+    --secondary-foreground: 218 24% 27%;
 
     /* Muted & Disabled States */
-    --muted: 210 40% 96%;
-    --muted-hover: 210 40% 91%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 216 24% 96%;
+    --muted-hover: 218 17% 91%;
+    --muted-foreground: 221 13% 46%;
 
     /* Accent & Highlight */
-    --accent: 38 92% 50%;
-    --accent-hover: 38 92% 45%;
-    --accent-subtle: 38 92% 95%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 219 70% 96%;
+    --accent-hover: 219 70% 92%;
+    --accent-subtle: 219 70% 96%;
+    --accent-foreground: 219 74% 31%;
 
     /* Semantic Colors - Enhanced */
-    --destructive: 0 84% 60%;
-    --destructive-hover: 0 84% 55%;
-    --destructive-subtle: 0 84% 97%;
+    --destructive: 4 76% 40%;
+    --destructive-hover: 4 76% 34%;
+    --destructive-subtle: 5 86% 97%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 71% 45%;
-    --success-hover: 142 71% 40%;
-    --success-subtle: 142 71% 95%;
+    --success: 155 90% 24%;
+    --success-hover: 155 90% 20%;
+    --success-subtle: 145 81% 96%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
-    --warning-hover: 38 92% 45%;
-    --warning-subtle: 38 92% 95%;
+    --warning: 22 92% 37%;
+    --warning-hover: 22 92% 32%;
+    --warning-subtle: 45 100% 96%;
     --warning-foreground: 0 0% 100%;
 
-    --info: 217 91% 60%;
-    --info-hover: 217 91% 55%;
-    --info-subtle: 217 91% 95%;
+    --info: 219 72% 38%;
+    --info-hover: 219 74% 31%;
+    --info-subtle: 219 70% 96%;
     --info-foreground: 0 0% 100%;
 
     /* Border & Input States */
-    --border: 214.3 31.8% 91.4%;
-    --border-hover: 214.3 31.8% 86.4%;
-    --border-focus: 239 84% 67%;
-    --border-error: 0 84% 60%;
+    --border: 218 17% 91%;
+    --border-hover: 217 16% 84%;
+    --border-focus: 219 72% 38%;
+    --border-error: 4 76% 40%;
 
-    --input: 0 0% 100%;
-    --input-border: 214.3 31.8% 91.4%;
-    --input-focus: 239 84% 67%;
-    --input-error: 0 84% 60%;
+    --input: 217 16% 84%;
+    --input-border: 217 16% 84%;
+    --input-focus: 219 72% 38%;
+    --input-error: 4 76% 40%;
 
-    --ring: 239 84% 67%;
+    --ring: 219 72% 38%;
     --ring-offset: 0 0% 100%;
+
+
+    /* ALIC church-office palette (redesign/web-ui). Hex in comments is the
+       source of truth from the design handoff. */
+    --page: 220 20% 97%;            /* #F6F7F9 page background */
+    --navy: 220 71% 13%;            /* #0A1A3A sidebar */
+    --cross: 350 85% 42%;           /* #C8102E notification dots only */
+    --primary-tint: 219 70% 96%;    /* #EEF3FC selected rows, info badges */
+    --primary-tint-border: 219 70% 87%; /* #C7D7F5 */
+    --table-head: 210 20% 98%;      /* #F9FAFB */
+    --row-border: 220 17% 93%;      /* #EAECF0 */
+    --text-body: 218 24% 27%;       /* #344054 */
+    --text-secondary: 216 18% 34%;  /* #475467 */
+    --ok-bg: 145 81% 96%;   --ok-fg: 155 90% 24%;
+    --warn-bg: 45 100% 96%; --warn-fg: 22 92% 37%;
+    --bad-bg: 5 86% 97%;    --bad-fg: 4 76% 40%;
 
     /* Modern Border Radius Scale */
     --radius-xs: 0.25rem;
@@ -99,11 +115,7 @@
     --radius-full: 9999px;
 
     /* Enhanced Gradients */
-    --gradient-primary: linear-gradient(
-      135deg,
-      hsl(239 84% 67%) 0%,
-      hsl(262 83% 58%) 100%
-    );
+    --gradient-primary: linear-gradient(135deg, hsl(219 72% 38%) 0%, hsl(220 71% 13%) 100%);
     --gradient-accent: linear-gradient(
       135deg,
       hsl(38 92% 50%) 0%,
@@ -282,6 +294,7 @@
 
   body {
     @apply bg-background text-foreground font-sans;
+    font-family: "Inter", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -379,5 +392,103 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+}
+
+/* ------------------------------------------------------------------------
+ * Redesign utilities (redesign/web-ui)
+ * ---------------------------------------------------------------------- */
+@layer components {
+  /* Page heading: H1 24/700 −0.02em, subtitle 14 secondary. */
+  .page-title {
+    @apply text-2xl font-bold tracking-[-0.02em] text-foreground;
+  }
+  .page-sub {
+    @apply text-sm text-text-secondary;
+  }
+  /* KPI tile number: 28/700 tabular. */
+  .kpi-num {
+    @apply text-[28px] font-bold leading-tight tabular-nums tracking-[-0.01em] text-foreground;
+  }
+  .kpi-label {
+    @apply text-[13px] font-medium text-text-secondary;
+  }
+}
+
+/*
+ * Tables → stacked cards on phones.
+ * Opt in with <Table className="stack-table">, and give every <TableCell> a
+ * data-label="<column header>". The first cell becomes the card's bold title;
+ * the rest show "label ........ value". Checkbox columns are hidden. A cell
+ * with data-label="" shows its value with no label (e.g. an actions cell).
+ */
+@media (max-width: 767px) {
+  table.stack-table,
+  table.stack-table tbody {
+    display: block;
+  }
+  table.stack-table thead {
+    display: none;
+  }
+  table.stack-table tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  }
+  table.stack-table tr:hover {
+    background: #fff;
+  }
+  table.stack-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+    min-height: 28px;
+  }
+  table.stack-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+  }
+  table.stack-table td[data-label=""]::before,
+  table.stack-table td:not([data-label])::before {
+    display: none;
+  }
+  table.stack-table td:first-of-type:not(:has([role="checkbox"])),
+  table.stack-table td.stack-title {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    padding-bottom: 8px;
+  }
+  table.stack-table td:first-of-type:not(:has([role="checkbox"]))::before,
+  table.stack-table td.stack-title::before {
+    display: none;
+  }
+  /* Checkbox cells stay visible on phones: row selection must not be lost. */
+  /* When the checkbox column is first, the next cell is the title. */
+  table.stack-table td:has(> [role="checkbox"]) + td {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    padding-bottom: 8px;
+  }
+  table.stack-table td:has(> [role="checkbox"]) + td::before {
+    display: none;
   }
 }

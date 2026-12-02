@@ -128,7 +128,7 @@ export function registrationErrorMessage(error: unknown): string {
     not_permitted: "You do not have permission to register members.",
     first_and_last_name_required: "First and last name are both required.",
     child_requires_birth_year:
-      "Every child needs a birth year — it decides their Kids Ministry classroom.",
+      "Every child needs a birth year — it decides their Children Ministry classroom.",
     cannot_be_own_spouse: "A person cannot be their own spouse.",
     spouse_not_found_in_organization:
       "That spouse record belongs to a different branch.",

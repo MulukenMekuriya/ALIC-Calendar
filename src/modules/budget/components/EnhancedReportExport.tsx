@@ -1888,7 +1888,7 @@ export const EnhancedReportExport = ({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" disabled={isGenerating}>
+          <Button variant="outline" disabled={isGenerating}>
             <Download className="mr-2 h-4 w-4" />
             {isGenerating ? "Generating..." : "Export Report"}
           </Button>

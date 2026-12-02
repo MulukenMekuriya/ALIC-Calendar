@@ -159,7 +159,7 @@ export function ConsentRuleCard({ organizationId, canEdit = false }: Props) {
               Somebody reaching for this has a queue in front of them.
             */}
             {policy.enforcing_now && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+              <div className="rounded-lg border border-[#FEDF89] bg-[#FFFCF5] p-3 text-[#93370D]">
                 <p className="font-medium">Is this morning going badly?</p>
                 <p className="text-muted-foreground mt-1">
                   Pausing puts every family back to a reminder immediately. Nothing is

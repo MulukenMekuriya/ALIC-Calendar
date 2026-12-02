@@ -49,8 +49,8 @@ export interface ReviewTableProps {
   busyRequestId?: string | null;
 }
 
-const th = "px-2 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap";
-const td = "px-2 py-2 align-top text-sm";
+const th = "px-2.5 py-2.5 text-xs font-semibold text-text-secondary whitespace-nowrap";
+const td = "px-2.5 py-2.5 align-top text-sm text-body";
 
 function RowActions({ row, props }: { row: ReviewRow; props: ReviewTableProps }) {
   const perms = getRowPermissions(row.request, props.roleFor(row.organizationId));
@@ -76,7 +76,7 @@ function RowActions({ row, props }: { row: ReviewRow; props: ReviewTableProps })
         <Button
           size="sm"
           variant="outline"
-          className="h-8 border-emerald-600/60 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+          className="h-8 border-[#ABEFC6] text-ok hover:bg-ok-bg hover:text-ok"
           disabled={busy}
           title="Approve, ready to send to the Board"
           onClick={() => props.onApproveForBoard(row)}
@@ -90,7 +90,7 @@ function RowActions({ row, props }: { row: ReviewRow; props: ReviewTableProps })
         <Button
           size="sm"
           variant="outline"
-          className="h-8 border-amber-500/70 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+          className="h-8 border-[#FEDF89] text-warn hover:bg-warn-bg hover:text-warn"
           disabled={busy}
           title="Mark each line and month Green, Yellow or Red"
           onClick={() => props.onSplit(row, "current")}
@@ -104,7 +104,7 @@ function RowActions({ row, props }: { row: ReviewRow; props: ReviewTableProps })
         <Button
           size="sm"
           variant="outline"
-          className="h-8 border-amber-500/70 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+          className="h-8 border-[#FEDF89] text-warn hover:bg-warn-bg hover:text-warn"
           disabled={busy}
           title="Move Yellow money to Green or Red"
           onClick={() => props.onReleaseYellow(row)}
@@ -212,12 +212,12 @@ function SplitSumCells({ split, bold }: { split: SplitTotals; bold?: boolean }) 
 /** The summary above the table: Green (Approved), Yellow (Pending), Red (Rejected). */
 export function SplitSummary({ split }: { split: SplitTotals }) {
   const tile = (color: SplitColor, label: string, final: number, proposed: number) => (
-    <div className={cn("rounded-md border p-2 sm:p-3", SPLIT_COLORS[color].bg, SPLIT_COLORS[color].border)}>
-      <div className={cn("flex items-center gap-1.5 text-xs font-medium", SPLIT_COLORS[color].text)}>
-        <span className={cn("h-2 w-2 rounded-full", SPLIT_COLORS[color].dot)} aria-hidden />
+    <div className="rounded-xl border bg-card px-4 py-3 shadow-xs">
+      <div className="kpi-label flex items-center gap-1.5">
+        <span className={cn("h-2 w-2 rounded-[2px]", SPLIT_COLORS[color].dot)} aria-hidden />
         {label}
       </div>
-      <div className={cn("text-base sm:text-lg font-bold tabular-nums", SPLIT_COLORS[color].text)}>
+      <div className={cn("text-xl sm:text-2xl font-bold tabular-nums", SPLIT_COLORS[color].text)}>
         {formatReviewAmount(final + proposed)}
       </div>
       {proposed > 0 && (
@@ -228,13 +228,13 @@ export function SplitSummary({ split }: { split: SplitTotals }) {
     </div>
   );
   return (
-    <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:grid-cols-4 sm:px-6">
+    <div className="grid grid-cols-2 gap-3 p-4 sm:px-5 md:grid-cols-4">
       {tile("green", "Green – Approved", split.finalGreen, split.proposedGreen)}
       {tile("yellow", "Yellow – Pending funds", split.finalYellow, split.proposedYellow)}
       {tile("red", "Red – Denied", split.finalRed, split.proposedRed)}
-      <div className="rounded-md border p-2 sm:p-3">
-        <div className="text-xs font-medium text-muted-foreground">Not yet marked</div>
-        <div className="text-base sm:text-lg font-bold tabular-nums">{formatReviewAmount(split.undecided)}</div>
+      <div className="rounded-xl border bg-card px-4 py-3 shadow-xs">
+        <div className="kpi-label">Not yet marked</div>
+        <div className="text-xl sm:text-2xl font-bold tabular-nums text-foreground">{formatReviewAmount(split.undecided)}</div>
       </div>
     </div>
   );
@@ -259,9 +259,9 @@ export function ReviewTable(props: ReviewTableProps) {
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[1240px]">
           <thead>
-            <tr className="border-b bg-muted/50">
+            <tr className="border-y border-row-border bg-table-head">
               <th className={cn(th, "w-8")} />
-              <th className={cn(th, "text-left sticky left-0 z-10 bg-muted min-w-[170px]")}>Ministry</th>
+              <th className={cn(th, "text-left sticky left-0 z-10 bg-table-head min-w-[170px]")}>Ministry</th>
               {MONTH_LABELS.map((m) => (
                 <th key={m} className={cn(th, "text-right min-w-[64px]")}>{m}</th>
               ))}
@@ -282,9 +282,9 @@ export function ReviewTable(props: ReviewTableProps) {
             {groups.map((g) => (
               <GroupRows key={g.key} group={g} props={props} hasAnnual={hasAnnual} anyReadOnlyFeedback={anyReadOnlyFeedback} />
             ))}
-            <tr className="border-t-2 bg-muted/60 font-bold">
+            <tr className="border-t border-row-border bg-table-head font-bold text-foreground">
               <td />
-              <td className={cn(td, "sticky left-0 z-10 bg-muted")}>Total</td>
+              <td className={cn(td, "sticky left-0 z-10 bg-table-head")}>Total</td>
               {grand.months.map((v, i) => (
                 <td key={i} className={cn(td, "text-right tabular-nums")}>{v > 0 ? formatReviewAmount(v) : "-"}</td>
               ))}
@@ -301,7 +301,7 @@ export function ReviewTable(props: ReviewTableProps) {
       </div>
 
       {/* Phone */}
-      <div className="md:hidden divide-y">
+      <div className="md:hidden divide-y divide-row-border">
         {groups.map((g) => (
           <GroupCards key={g.key} group={g} props={props} />
         ))}
@@ -345,10 +345,10 @@ function GroupRows({
     const perms = getRowPermissions(row.request, props.roleFor(row.organizationId));
     const stage = getReviewStage(row.request);
     return (
-      <tr key={row.request.id} className={cn("border-b hover:bg-muted/30", nested && "bg-muted/10")}>
+      <tr key={row.request.id} className={cn("border-b border-row-border hover:bg-table-head", nested && "bg-table-head/50")}>
         <td className={td}><SelectBox row={row} props={props} /></td>
-        <td className={cn(td, "sticky left-0 z-10", nested ? "bg-muted pl-6" : "bg-background")}>
-          <div className={nested ? "text-sm" : "font-medium"}>{row.ministryName}</div>
+        <td className={cn(td, "sticky left-0 z-10", nested ? "bg-table-head pl-6" : "bg-card")}>
+          <div className={nested ? "text-sm" : "font-semibold text-foreground"}>{row.ministryName}</div>
           <div className="text-xs text-muted-foreground">
             {branchOf(props, row) && <>{branchOf(props, row)} · </>}
             {STAGE_LABEL[stage]}
@@ -408,7 +408,7 @@ function GroupRows({
 
   return (
     <>
-      <tr className="border-b bg-muted/20 hover:bg-muted/40 font-medium">
+      <tr className="border-b border-row-border bg-table-head/60 hover:bg-table-head font-medium">
         <td className={td}>
           {selectable.length > 0 && (
             <Checkbox
@@ -418,7 +418,7 @@ function GroupRows({
             />
           )}
         </td>
-        <td className="sticky left-0 z-10 bg-muted px-2 py-2 align-top text-sm">
+        <td className="sticky left-0 z-10 bg-table-head px-2.5 py-2.5 align-top text-sm">
           <button
             type="button"
             onClick={toggle}
@@ -428,7 +428,7 @@ function GroupRows({
           >
             {open ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" />}
             <span>
-              <span className="block font-medium">{group.ministryName}</span>
+              <span className="block font-semibold text-foreground">{group.ministryName}</span>
               <span className="block text-xs font-normal text-muted-foreground">
                 {branchNames(props, group)}{group.rows.length} requests · {stages.join(", ")}
               </span>
@@ -469,7 +469,7 @@ function ReviewCard({ row, props }: { row: ReviewRow; props: ReviewTableProps })
       <div className="flex items-start gap-3">
         <SelectBox row={row} props={props} />
         <div className="min-w-0 flex-1">
-          <div className="font-medium">{row.ministryName}</div>
+          <div className="text-[15px] font-semibold text-foreground">{row.ministryName}</div>
           <div className="text-xs text-muted-foreground">
             {branchOf(props, row) && <>{branchOf(props, row)} · </>}
             {STAGE_LABEL[stage]}
@@ -547,11 +547,11 @@ function GroupCards({ group, props }: { group: ReviewGroup; props: ReviewTablePr
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`${open ? "Hide" : "Show"} the ${group.rows.length} requests of ${group.ministryName}`}
-        className="flex w-full items-center gap-2 bg-muted/20 p-3 text-left"
+        className="flex w-full items-center gap-2 bg-table-head p-3 text-left"
       >
         {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{group.ministryName}</span>
+          <span className="block font-semibold text-foreground">{group.ministryName}</span>
           <span className="block text-xs text-muted-foreground">
             {branchNames(props, group)}{group.rows.length} requests
           </span>

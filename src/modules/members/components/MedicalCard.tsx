@@ -141,7 +141,7 @@ export function MedicalCard({
 
   return (
     <Card className={severe ? "border-amber-400" : undefined}>
-      <CardHeader className="flex-row items-start justify-between space-y-0 gap-4 pb-3">
+      <CardHeader className="flex-row items-start justify-between space-y-0 gap-4 pb-3 border-b border-row-border px-[18px] py-3.5">
         <div>
           <CardTitle className="text-base flex items-center gap-2">
             <HeartPulse className="h-4 w-4" />
@@ -150,7 +150,7 @@ export function MedicalCard({
           <CardDescription>
             {isChild
               ? "Shown on the printed tag and on the safety card a volunteer opens in an emergency."
-              : "Visible to Members and Kids Ministry admins only."}
+              : "Visible to Members and Children Ministry admins only."}
           </CardDescription>
         </div>
         {canEdit && !editing && (
@@ -166,7 +166,7 @@ export function MedicalCard({
         )}
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 px-[18px] py-3.5">
         {!editing && !hasAnything && (
           <p className="text-sm text-muted-foreground">
             {isChild
@@ -236,7 +236,7 @@ export function MedicalCard({
               </Alert>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3">
               <div className="space-y-2">
                 <Label>Severity</Label>
                 <Select

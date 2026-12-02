@@ -80,13 +80,13 @@ export function ConsentCard({ enabled = true, autoOpen = false, onAutoOpened }: 
         return (
           <Card
             key={family.householdId}
-            className={cn(needed || family.resignBy ? "border-amber-300 dark:border-amber-800" : "")}
+            className={cn(needed || family.resignBy ? "border-[#FEDF89]" : "")}
           >
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex flex-wrap items-center gap-2">
                 <ShieldCheck className="h-4 w-4" />
                 {message ? message.headline : "Consent form"}
-                {!needed && !family.resignBy && <Badge variant="secondary">On file</Badge>}
+                {!needed && !family.resignBy && <Badge variant="ok">On file</Badge>}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">

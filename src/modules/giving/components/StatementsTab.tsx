@@ -7,13 +7,7 @@
  */
 
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card } from "@/shared/components/ui/card";
 import {
   Table,
   TableBody,
@@ -106,84 +100,62 @@ export function StatementsTab({ organizationId, year }: StatementsTabProps) {
     }
   };
 
+  const hasRecipients = (recipients?.length ?? 0) > 0;
+
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Year-end contribution statements</CardTitle>
-          <CardDescription>
-            One statement per household, or per person where they have no
-            household. Anonymous gifts count toward the fund totals but cannot
-            be receipted, so they never appear here. Every run is recorded in
-            the giving access log.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="stmt-min">Minimum total</Label>
-              <Input
-                id="stmt-min"
-                className="w-32"
-                inputMode="decimal"
-                value={minimum}
-                onChange={(e) => setMinimum(e.target.value)}
-              />
-            </div>
-            <Button
-              onClick={() => {
-                setLoaded(true);
-                void refetch();
-              }}
-              disabled={isFetching}
-            >
-              {isFetching && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-              <FileText className="h-4 w-4 mr-1" />
-              Find recipients for {year}
-            </Button>
+      <div className="max-w-[760px]">
+        <h2 className="sr-only">Year-end contribution statements</h2>
+        <p className="page-sub">
+          One statement per household, or per person where they have no
+          household. Anonymous gifts count toward the fund totals but cannot
+          be receipted, so they never appear here. Every run is recorded in
+          the giving access log.
+        </p>
+      </div>
 
-            {(recipients?.length ?? 0) > 0 && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => void printFor(recipients!)}
-                  disabled={printing}
-                >
-                  {printing ? (
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                  ) : (
-                    <Printer className="h-4 w-4 mr-1" />
-                  )}
-                  Print all {recipients!.length}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    downloadCsv(
-                      `statement-recipients-${year}.csv`,
-                      recipientsToCsv(recipients!)
-                    )
-                  }
-                >
-                  <Download className="h-4 w-4 mr-1" />
-                  Address list (CSV)
-                </Button>
-              </>
-            )}
+      <Card className="px-5 py-[18px]">
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="stmt-min">Minimum total</Label>
+            <Input
+              id="stmt-min"
+              className="w-36 tabular-nums"
+              inputMode="decimal"
+              value={minimum}
+              onChange={(e) => setMinimum(e.target.value)}
+            />
           </div>
+          <Button
+            onClick={() => {
+              setLoaded(true);
+              void refetch();
+            }}
+            disabled={isFetching}
+          >
+            {isFetching ? (
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4 mr-1" />
+            )}
+            Find recipients for {year}
+          </Button>
+          <span className="min-w-0 flex-[1_1_200px] pb-2.5 text-[13px] text-muted-foreground">
+            Then print the statements or download the address list.
+          </span>
+        </div>
 
-          {noAddress > 0 && (
-            <p className="mt-3 flex items-start gap-2 text-sm text-amber-700">
-              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>
-                {noAddress} recipient{noAddress === 1 ? " has" : "s have"} no
-                postal address on record. Their statement will print without
-                one — fill the address in on the household first if you are
-                posting these.
-              </span>
-            </p>
-          )}
-        </CardContent>
+        {noAddress > 0 && (
+          <p className="mt-4 flex items-start gap-2 rounded-lg bg-warn-bg px-3 py-2.5 text-sm text-warn">
+            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>
+              {noAddress} recipient{noAddress === 1 ? " has" : "s have"} no
+              postal address on record. Their statement will print without
+              one — fill the address in on the household first if you are
+              posting these.
+            </span>
+          </p>
+        )}
       </Card>
 
       {isError && (
@@ -192,80 +164,117 @@ export function StatementsTab({ organizationId, year }: StatementsTabProps) {
         </p>
       )}
 
-      {loaded && !isFetching && (recipients?.length ?? 0) === 0 && !isError && (
+      {loaded && !isFetching && !hasRecipients && !isError && (
         <p className="py-8 text-center text-sm text-muted-foreground">
           Nobody gave a receiptable gift in {year} above that minimum.
         </p>
       )}
 
-      {(recipients?.length ?? 0) > 0 && (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Recipient</TableHead>
-                    <TableHead>Address</TableHead>
-                    <TableHead className="text-right">Gifts</TableHead>
-                    <TableHead className="text-right">Deductible</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="w-24" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recipients!.map((recipient) => (
-                    <TableRow key={recipient.household_id ?? recipient.person_id ?? recipient.recipient_name}>
-                      <TableCell>
-                        <span className="font-medium">{recipient.recipient_name}</span>
+      {hasRecipients && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-row-border px-4 py-3">
+            <h3 className="text-base font-semibold text-foreground">
+              Recipients · <span className="tabular-nums">{recipients!.length}</span>
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  downloadCsv(
+                    `statement-recipients-${year}.csv`,
+                    recipientsToCsv(recipients!)
+                  )
+                }
+              >
+                <Download className="h-4 w-4 mr-1" />
+                Address list (CSV)
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => void printFor(recipients!)}
+                disabled={printing}
+              >
+                {printing ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Printer className="h-4 w-4 mr-1" />
+                )}
+                Print all {recipients!.length}
+              </Button>
+            </div>
+          </div>
+          <div className="overflow-x-auto max-md:p-3">
+            <Table className="stack-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Household or person</TableHead>
+                  <TableHead>Address</TableHead>
+                  <TableHead className="text-right">Gifts</TableHead>
+                  <TableHead className="text-right">Deductible</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="w-24" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recipients!.map((recipient) => (
+                  <TableRow key={recipient.household_id ?? recipient.person_id ?? recipient.recipient_name}>
+                    <TableCell data-label="Household or person">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-foreground">{recipient.recipient_name}</span>
                         {!recipient.household_id && (
-                          <Badge variant="outline" className="ml-2">individual</Badge>
+                          <Badge variant="neu" className="ml-2">individual</Badge>
                         )}
                         {recipient.email && (
-                          <span className="block text-xs text-muted-foreground">
+                          <span className="block text-xs font-normal text-muted-foreground">
                             {recipient.email}
                           </span>
                         )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {recipient.address_line1 || recipient.city ? (
-                          <>
-                            {recipient.address_line1}
-                            {recipient.city && (
-                              <span className="block">
-                                {[recipient.city, recipient.state].filter(Boolean).join(", ")}{" "}
-                                {recipient.postal_code}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-amber-700">no address</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">{recipient.gift_count}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        {formatMoney(recipient.deductible_cents)}
-                      </TableCell>
-                      <TableCell className="text-right font-medium whitespace-nowrap">
-                        {formatMoney(recipient.total_cents)}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={printing}
-                          onClick={() => void printFor([recipient])}
-                        >
-                          <Printer className="h-4 w-4" />
-                          <span className="sr-only">Print this statement</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
+                      </div>
+                    </TableCell>
+                    <TableCell data-label="Address" className="text-sm text-text-secondary">
+                      {recipient.address_line1 || recipient.city ? (
+                        <span>
+                          {recipient.address_line1}
+                          {recipient.city && (
+                            <span className="block">
+                              {[recipient.city, recipient.state].filter(Boolean).join(", ")}{" "}
+                              {recipient.postal_code}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <Badge variant="warn">no address</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell data-label="Gifts" className="text-right tabular-nums">
+                      {recipient.gift_count}
+                    </TableCell>
+                    <TableCell data-label="Deductible" className="text-right whitespace-nowrap tabular-nums">
+                      {formatMoney(recipient.deductible_cents)}
+                    </TableCell>
+                    <TableCell
+                      data-label="Total"
+                      className="text-right font-semibold text-foreground whitespace-nowrap tabular-nums"
+                    >
+                      {formatMoney(recipient.total_cents)}
+                    </TableCell>
+                    <TableCell data-label="" className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={printing}
+                        onClick={() => void printFor([recipient])}
+                      >
+                        <Printer className="h-4 w-4" />
+                        <span className="ml-1 md:sr-only">Print this statement</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </Card>
       )}
     </div>

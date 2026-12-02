@@ -122,6 +122,10 @@ const fmt = {
 
 const number = (n: number) => n.toLocaleString("en-US");
 
+/** Filter chip: the mockup's small .btn2, tinted when chosen. */
+const CHIP = "h-auto gap-0 px-2.5 py-[5px] text-[13px]";
+const CHIP_ON = "border-tint-border bg-tint text-[hsl(var(--primary-hover))] hover:bg-tint";
+
 /** A zero is real data, and quiet. */
 function Count({ value, tone }: { value: number; tone?: "warn" | "bad" }) {
   if (value === 0) return <span className="text-muted-foreground/60">0</span>;
@@ -131,8 +135,8 @@ function Count({ value, tone }: { value: number; tone?: "warn" | "bad" }) {
       className={cn(
         "inline-flex min-w-[1.75rem] justify-center rounded-full px-2 py-0.5 text-xs font-semibold",
         tone === "warn"
-          ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-          : "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200",
+          ? "bg-warn-bg text-warn"
+          : "bg-bad-bg text-bad",
       )}
     >
       {number(value)}
@@ -210,11 +214,13 @@ function StatTile({
   status?: "ok" | "warn";
 }) {
   return (
-    <Card className={cn(status === "warn" && "border-amber-300 dark:border-amber-800")}>
-      <CardContent className="p-4">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="mt-1 text-3xl font-semibold tracking-tight">{value}</p>
-        <div className="mt-1 text-xs text-muted-foreground">{detail}</div>
+    <Card className={cn(status === "warn" && "border-[#FEDF89] bg-[#FFFCF5]")}>
+      <CardContent className="px-4 py-3.5">
+        <p className={cn("kpi-label", status === "warn" && "text-warn")}>{label}</p>
+        <p className={cn("kpi-num mt-1", status === "warn" && "text-warn")}>{value}</p>
+        <div className={cn("mt-0.5 text-xs", status === "warn" ? "text-warn" : "text-muted-foreground")}>
+          {detail}
+        </div>
       </CardContent>
     </Card>
   );
@@ -229,8 +235,8 @@ function Change({ now, before, beforeDate }: { now: number; before: number | nul
       <span
         className={cn(
           "inline-flex items-center gap-0.5 font-medium",
-          diff > 0 && "text-emerald-700 dark:text-emerald-400",
-          diff < 0 && "text-rose-700 dark:text-rose-400",
+          diff > 0 && "text-ok",
+          diff < 0 && "text-bad",
         )}
       >
         <Icon className="h-3.5 w-3.5" aria-hidden />
@@ -443,23 +449,25 @@ export function AttendanceReport({ organizationId, from, to, rows, isLoading, is
         {/* One filter for every layer below, the by-child list included. The
             counts are check-ins, the same number the first tile shows. */}
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Family">
-          <span className="mr-1 text-xs font-medium text-muted-foreground">Family</span>
+          <span className="kpi-label mr-1">Family</span>
           <Button
             type="button"
             size="sm"
-            variant={family === "all" ? "secondary" : "ghost"}
+            variant="outline"
+            className={cn(CHIP, family === "all" && CHIP_ON)}
             aria-pressed={family === "all"}
             onClick={() => setFamily("all")}
           >
             All
-            <span className="ml-1.5 tabular-nums text-muted-foreground">{number(allCheckIns)}</span>
+            <span className="ml-1.5 font-medium tabular-nums text-muted-foreground">{number(allCheckIns)}</span>
           </Button>
           {FAMILIES.map((f) => (
             <Button
               key={f.key}
               type="button"
               size="sm"
-              variant={family === f.key ? "secondary" : "ghost"}
+              variant="outline"
+              className={cn(CHIP, family === f.key && CHIP_ON)}
               aria-pressed={family === f.key}
               title={f.hint}
               disabled={familyCounts[f.key] === 0 && family !== f.key}
@@ -467,7 +475,7 @@ export function AttendanceReport({ organizationId, from, to, rows, isLoading, is
             >
               <span className={cn("mr-1.5 h-2 w-2 rounded-full", f.bg)} aria-hidden />
               {f.label}
-              <span className="ml-1.5 tabular-nums text-muted-foreground">
+              <span className="ml-1.5 font-medium tabular-nums text-muted-foreground">
                 {number(familyCounts[f.key])}
               </span>
             </Button>
@@ -526,7 +534,7 @@ export function AttendanceReport({ organizationId, from, to, rows, isLoading, is
     <div className={cn("space-y-4 transition-opacity", isStale && "opacity-60")}>
       {scope}
       {/* The headline numbers ------------------------------------------- */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <StatTile
           label={family === "all" ? "Check-ins" : `Check-ins · ${FAMILY_BY_KEY[family].label}`}
           value={number(summary.totals.children)}
@@ -576,13 +584,13 @@ export function AttendanceReport({ organizationId, from, to, rows, isLoading, is
           status={exceptions > 0 ? "warn" : undefined}
           detail={
             exceptions > 0 ? (
-              <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 text-warn">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                 {summary.totals.overrides} overrides · {summary.totals.not_checked_out} not collected
               </span>
             ) : (
               <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
+                <CheckCircle2 className="h-3.5 w-3.5 text-ok" aria-hidden />
                 No overrides or uncollected children
               </span>
             )
@@ -716,7 +724,7 @@ export function AttendanceReport({ organizationId, from, to, rows, isLoading, is
             </Tabs>
             {view === "days" && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() =>
                   setOpen(allOpen ? new Set() : new Set(days.map((d) => d.session_date)))

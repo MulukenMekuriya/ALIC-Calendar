@@ -140,7 +140,7 @@ export function FamilyCard({
       {
         onSuccess: () =>
           toast.success(
-            `${tie.firstName} is now a child in Kids Ministry`,
+            `${tie.firstName} is now a child in Children Ministry`,
             { description: "The check-in desk can find them from today." }
           ),
         onError: (e) =>
@@ -217,7 +217,7 @@ export function FamilyCard({
   return (
     <>
       <Card>
-        <CardHeader className="pb-3 flex-row items-start justify-between space-y-0">
+        <CardHeader className="pb-3 flex-row items-start justify-between space-y-0 border-b border-row-border px-[18px] py-3.5">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
               <Home className="h-4 w-4" />
@@ -241,7 +241,7 @@ export function FamilyCard({
           )}
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="px-[18px] py-3.5">
           {isLoading ? (
             <div className="py-6 flex justify-center">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -508,7 +508,7 @@ export function FamilyCard({
             <AlertDialogDescription>
               This removes the relationship from both records. It does not
               archive either person, and it does not change who may collect a
-              child from Kids Ministry &mdash; that list is the household plus
+              child from Children Ministry &mdash; that list is the household plus
               the pickup permissions, which are edited separately.
             </AlertDialogDescription>
           </AlertDialogHeader>

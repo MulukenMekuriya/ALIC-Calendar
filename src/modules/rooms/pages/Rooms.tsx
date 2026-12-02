@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Card } from "@/shared/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -18,7 +19,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { useToast } from "@/shared/hooks/use-toast";
-import { Plus, Edit, Trash2, DoorOpen, Baby } from "lucide-react";
+import { Plus, Edit, Trash2, Baby } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/shared/components/ui/alert-dialog";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
 
@@ -355,17 +356,19 @@ const Rooms = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Room Management</h1>
-            <p className="text-sm sm:text-base text-muted-foreground mt-1">
-              Create and manage event rooms
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0 max-w-[680px]">
+            <h1 className="sr-only">Rooms</h1>
+            <p className="page-sub m-0">
+              {rooms
+                ? `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} for events. Rooms switched on for kids check-in are marked.`
+                : "Create and manage event rooms."}
             </p>
           </div>
-          <Button onClick={() => setIsDialogOpen(true)} size="sm" className="gap-2 w-full sm:w-auto">
-            <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
-            Add Room
+          <Button onClick={() => setIsDialogOpen(true)} className="gap-1.5">
+            <Plus className="h-4 w-4" />
+            Add room
           </Button>
         </div>
 
@@ -374,79 +377,95 @@ const Rooms = () => {
             <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-b-2 border-primary"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-            {rooms?.map((room) => (
-              <Card key={room.id} className="relative">
-                <CardHeader className="p-4 sm:p-6">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div
-                        className="w-3 h-3 sm:w-4 sm:h-4 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: room.color }}
-                      />
-                      <CardTitle className="text-base sm:text-lg truncate">{room.name}</CardTitle>
-                    </div>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleEdit(room)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => setDeleteRoomId(room.id)}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                  <CardDescription className="text-xs sm:text-sm line-clamp-2">
-                    {room.description || "No description"}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <DoorOpen className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-xs sm:text-sm text-muted-foreground">
-                        Status
-                      </span>
-                    </div>
-                    <span
-                      className={`text-xs sm:text-sm font-medium ${
-                        room.is_active ? "text-green-600" : "text-red-600"
-                      }`}
-                    >
-                      {room.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </div>
-                  {/* Whether the room reaches the check-in station, said on
-                      the page where rooms are created. Its absence is why a
-                      new room could look finished here and be missing at the
-                      desk. */}
-                  {configByRoom.get(room.id)?.is_checkin_location && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                      <Badge variant="secondary" className="gap-1">
-                        <Baby className="h-3 w-3" />
-                        Kids check-in
-                      </Badge>
-                      <Badge variant="outline">
-                        {(grades ?? []).find(
-                          (g) =>
-                            g.id === configByRoom.get(room.id)?.school_grade_id
-                        )?.display_name ?? "No grade set"}
-                      </Badge>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Card className="overflow-hidden">
+            <Table className="stack-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Room</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Kids check-in</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rooms?.length === 0 && (
+                  <TableRow>
+                    <TableCell data-label="" colSpan={5} className="py-10 text-center text-muted-foreground">
+                      No rooms yet. Add the first one.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {rooms?.map((room) => {
+                  const kidsConfig = configByRoom.get(room.id);
+                  return (
+                    <TableRow key={room.id}>
+                      <TableCell data-label="Room">
+                        <span className="flex items-center gap-2.5">
+                          <span
+                            className="h-2.5 w-2.5 flex-none rounded-[3px]"
+                            style={{ backgroundColor: room.color }}
+                          />
+                          <span className="font-semibold text-foreground">{room.name}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell data-label="Description" className="text-text-secondary">
+                        <span className="line-clamp-2">{room.description || "No description"}</span>
+                      </TableCell>
+                      {/* Whether the room reaches the check-in station, said on
+                          the page where rooms are created. Its absence is why a
+                          new room could look finished here and be missing at the
+                          desk. */}
+                      <TableCell data-label="Kids check-in">
+                        {kidsConfig?.is_checkin_location ? (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <Badge variant="ok" className="gap-1">
+                              <Baby className="h-3 w-3" />
+                              Kids check-in
+                            </Badge>
+                            <Badge variant="outline">
+                              {(grades ?? []).find(
+                                (g) => g.id === kidsConfig?.school_grade_id
+                              )?.display_name ?? "No grade set"}
+                            </Badge>
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell data-label="Status">
+                        <Badge variant={room.is_active ? "ok" : "neu"}>
+                          {room.is_active ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell data-label="" className="text-right">
+                        <span className="inline-flex gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1.5 px-2.5"
+                            onClick={() => handleEdit(room)}
+                          >
+                            <Edit className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-2.5 text-bad hover:bg-bad-bg hover:text-bad"
+                            aria-label={`Delete ${room.name}`}
+                            onClick={() => setDeleteRoomId(room.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Card>
         )}
 
         {/* Create/Edit Dialog */}
@@ -583,7 +602,7 @@ const Rooms = () => {
                         <p className="text-xs text-muted-foreground">
                           {gradeId === NO_GRADE
                             ? "Without a grade, check-in cannot send anyone here on its own — a volunteer has to pick the room by hand."
-                            : "Check-in sends children in this grade here. Capacity and teachers are set on the Kids Ministry page."}
+                            : "Check-in sends children in this grade here. Capacity and teachers are set on the Children Ministry page."}
                         </p>
                       </div>
                     )}

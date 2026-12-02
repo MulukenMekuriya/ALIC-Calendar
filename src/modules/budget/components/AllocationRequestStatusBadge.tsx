@@ -21,6 +21,19 @@ const iconMap = {
   Users,
 };
 
+/** Design-system tone for each status; the label text is unchanged. */
+const STATUS_VARIANT: Record<AllocationRequestStatus, "ok" | "warn" | "bad" | "info" | "neu"> = {
+  draft: "neu",
+  pending: "neu",
+  under_review: "info",
+  conditionally_approved: "warn",
+  board_review: "warn",
+  approved: "ok",
+  partially_approved: "ok",
+  denied: "bad",
+  cancelled: "neu",
+};
+
 export function AllocationRequestStatusBadge({
   status,
   className = "",
@@ -30,10 +43,10 @@ export function AllocationRequestStatusBadge({
 
   return (
     <Badge
-      variant="outline"
-      className={`${config.bgColor} ${config.color} ${config.borderColor} ${className} px-3 py-1.5 font-semibold text-sm`}
+      variant={STATUS_VARIANT[status] ?? "neu"}
+      className={`gap-1 whitespace-nowrap ${className}`}
     >
-      <IconComponent className="h-4 w-4 mr-1.5" />
+      <IconComponent className="h-3 w-3 shrink-0" />
       {config.label}
     </Badge>
   );
@@ -46,11 +59,11 @@ export function AllocationRequestStatusBadge({
 export function CarriedOverBadge({ className = "" }: { className?: string }) {
   return (
     <Badge
-      variant="outline"
+      variant="neu"
       title="Nothing was submitted by the deadline, so last year's budget was carried over."
-      className={`border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${className} px-2 py-1 text-xs font-medium`}
+      className={`gap-1 whitespace-nowrap ${className}`}
     >
-      <History className="h-3.5 w-3.5 mr-1" />
+      <History className="h-3 w-3 shrink-0" />
       Carried over
     </Badge>
   );

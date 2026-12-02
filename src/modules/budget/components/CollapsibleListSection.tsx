@@ -127,15 +127,15 @@ export function CollapsibleListSection({
       // Lands the header beneath the app header, with a little air.
       className={cn("scroll-mt-20", className)}
     >
-      <div className="sticky top-16 z-20 mb-3 sm:mb-4 bg-background/95 backdrop-blur border-b py-2">
+      <div className="sticky top-16 z-20 mb-3 border-b bg-page/95 py-2 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base sm:text-xl font-semibold flex items-center gap-2">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
               {icon}
               {title}
             </h3>
             {!isOpen && summary && (
-              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              <p className="mt-0.5 text-[13px] tabular-nums text-muted-foreground">
                 {summary}
               </p>
             )}

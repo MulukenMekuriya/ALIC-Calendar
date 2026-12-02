@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Card } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
@@ -190,32 +190,36 @@ const Ministries = () => {
   const rows = (list: MinistryRow[]) =>
     list.map((m) => (
       <TableRow key={m.id} className={m.is_active ? undefined : "text-muted-foreground"}>
-        <TableCell className="font-medium">{m.name}</TableCell>
-        <TableCell className="hidden sm:table-cell">
-          {(m.leader_id && leaders[m.leader_id]) || "-"}
+        <TableCell data-label="Name" className={m.is_active ? "font-semibold text-foreground" : "font-semibold"}>
+          {m.name}
         </TableCell>
-        <TableCell>
-          <Badge variant={m.is_active ? "secondary" : "outline"}>
-            {m.is_active ? "Active" : "Hidden"}
-          </Badge>
+        <TableCell data-label="Leader" className="break-all">
+          {(m.leader_id && leaders[m.leader_id]) || "\u2014"}
         </TableCell>
-        <TableCell>
-          <div className="flex gap-2">
+        <TableCell data-label="Status">
+          <Badge variant={m.is_active ? "ok" : "neu"}>{m.is_active ? "Active" : "Hidden"}</Badge>
+        </TableCell>
+        <TableCell data-label="" className="text-right whitespace-nowrap">
+          <div className="flex w-full justify-end gap-2">
             <Button
               size="sm"
               variant="outline"
+              className="flex-1 md:flex-none"
               aria-label={`Rename ${m.name}`}
               onClick={() => setEditing({ id: m.id, name: m.name, was: m.name })}
             >
-              <Pencil className="h-4 w-4" />
+              <Pencil className="h-3.5 w-3.5" />
+              Rename
             </Button>
             <Button
               size="sm"
               variant="outline"
+              className="flex-1 md:flex-none"
               aria-label={m.is_active ? `Hide ${m.name}` : `Restore ${m.name}`}
               onClick={() => setActive(m, !m.is_active)}
             >
-              {m.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {m.is_active ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {m.is_active ? "Hide" : "Restore"}
             </Button>
           </div>
         </TableCell>
@@ -224,55 +228,54 @@ const Ministries = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Ministries</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="page-sub max-w-[720px]">
             The ministries of {currentOrganization?.name ?? "this branch"}. This is the list the
             Ministry dropdown on Users &amp; Roles and the finance forms use.
           </p>
+          <Button
+            className="w-full sm:w-auto"
+            onClick={() => setEditing({ id: null, name: "", was: "" })}
+          >
+            <Plus className="h-4 w-4" />
+            Add Ministry
+          </Button>
         </div>
 
-        <Card>
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Church className="h-4 w-4 sm:h-5 sm:w-5" />
-              Ministries ({active.length} active
-              {hidden.length > 0 && ` · ${hidden.length} hidden`})
-            </CardTitle>
-            <Button
-              size="sm"
-              className="w-full sm:w-auto"
-              onClick={() => setEditing({ id: null, name: "", was: "" })}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Ministry
-            </Button>
-          </CardHeader>
-          <CardContent className="p-4 sm:p-6">
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-row-border px-4 py-3">
             <Input
               placeholder="Search ministries"
+              aria-label="Search ministries"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="sm:max-w-xs mb-4"
+              className="min-w-0 flex-[1_1_280px]"
             />
-            {loadError && (
-              <div className="text-sm text-destructive mb-4">
-                Error loading ministries: {errorMessage(loadError, "Unknown error")}
-              </div>
-            )}
-            {active.length + hidden.length === 0 ? (
-              <div className="text-center py-6 sm:py-8 text-sm sm:text-base text-muted-foreground">
-                {search.trim() ? "No ministry matches that search." : "No ministries yet."}
-              </div>
-            ) : (
-              <Table>
+            <span className="inline-flex items-center gap-1.5 text-sm text-text-secondary">
+              <Church className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              Ministries ({active.length} active
+              {hidden.length > 0 && ` · ${hidden.length} hidden`})
+            </span>
+          </div>
+          {loadError && (
+            <div className="border-b border-row-border bg-bad-bg px-4 py-3 text-sm text-bad">
+              Error loading ministries: {errorMessage(loadError, "Unknown error")}
+            </div>
+          )}
+          {active.length + hidden.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+              {search.trim() ? "No ministry matches that search." : "No ministries yet."}
+            </div>
+          ) : (
+            <div className="p-3 md:p-0">
+              <Table className="stack-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead className="hidden sm:table-cell">Leader</TableHead>
+                    <TableHead>Leader</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Action</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -280,8 +283,8 @@ const Ministries = () => {
                   {rows(hidden)}
                 </TableBody>
               </Table>
-            )}
-          </CardContent>
+            </div>
+          )}
         </Card>
 
         <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>

@@ -119,7 +119,7 @@ export function HouseholdDialog({ household, open, onOpenChange }: HouseholdDial
                   autoCapitalize="words"
                   value={draft.name}
                   onChange={(e) => set("name", e.target.value)}
-                  placeholder="The Mekuriya Family"
+                  placeholder="Selam & Dawit's household"
                 />
               </Field>
             </div>

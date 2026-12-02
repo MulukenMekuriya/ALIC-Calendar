@@ -19,13 +19,7 @@
  * the people who can rather than offering a button that cannot.
  */
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import { History, HandCoins, Baby, HandHeart, ArrowRight } from "lucide-react";
 import { relativeDay } from "../utils/whenIsIt";
@@ -53,20 +47,20 @@ export function RecentActivityCard({
   const feed = buildActivityFeed({ gifts, checkIns, serving });
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <History className="h-4 w-4" />
+    <Card className="overflow-hidden">
+      <div className="border-b border-row-border px-5 py-3.5">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          <History className="h-4 w-4 text-muted-foreground" />
           Recent activity
-        </CardTitle>
-        <CardDescription>
+        </h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">
           What the church has recorded about you, newest first — gifts entered,
           children collected, service begun.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </p>
+      </div>
+      <CardContent className="space-y-3 px-5 py-4">
         {feed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm leading-relaxed text-text-secondary">
             Nothing recorded yet. Gifts appear here once the finance team has
             entered them, which is usually within a week of the Sunday, and
             children's check-ins appear once the Sunday has finished.

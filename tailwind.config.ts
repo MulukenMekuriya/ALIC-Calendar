@@ -13,7 +13,24 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Inter", "Noto Sans Ethiopic", "ui-sans-serif", "system-ui", "sans-serif"],
+      },
       colors: {
+        page: "hsl(var(--page) / <alpha-value>)",
+        navy: "hsl(var(--navy) / <alpha-value>)",
+        cross: "hsl(var(--cross) / <alpha-value>)",
+        tint: {
+          DEFAULT: "hsl(var(--primary-tint) / <alpha-value>)",
+          border: "hsl(var(--primary-tint-border) / <alpha-value>)",
+        },
+        "table-head": "hsl(var(--table-head))",
+        "row-border": "hsl(var(--row-border))",
+        body: "hsl(var(--text-body))",
+        "text-secondary": "hsl(var(--text-secondary))",
+        ok: { DEFAULT: "hsl(var(--ok-fg) / <alpha-value>)", bg: "hsl(var(--ok-bg) / <alpha-value>)" },
+        warn: { DEFAULT: "hsl(var(--warn-fg) / <alpha-value>)", bg: "hsl(var(--warn-bg) / <alpha-value>)" },
+        bad: { DEFAULT: "hsl(var(--bad-fg) / <alpha-value>)", bg: "hsl(var(--bad-bg) / <alpha-value>)" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -61,6 +78,7 @@ export default {
         'gradient-accent': 'var(--gradient-accent)',
       },
       boxShadow: {
+        'xs': '0 1px 2px rgba(16,24,40,.05)',
         'sm': 'var(--shadow-sm)',
         'md': 'var(--shadow-md)',
         'lg': 'var(--shadow-lg)',
@@ -69,6 +87,7 @@ export default {
         'smooth': 'var(--transition-smooth)',
       },
       borderRadius: {
+        xl: "12px",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

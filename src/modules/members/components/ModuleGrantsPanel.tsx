@@ -20,9 +20,7 @@
 import { useState } from "react";
 import {
   Card,
-  CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
@@ -73,7 +71,7 @@ export const PERMISSIONS: {
   },
   {
     value: "kids_admin",
-    label: "Kids Ministry leader",
+    label: "Children Ministry leader",
     description:
       "Everything a volunteer can do, plus classrooms, teachers, reports, and authorising a pickup override. Includes children's medical information — every access is logged.",
   },
@@ -167,25 +165,23 @@ export function ModuleGrantsPanel({
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex-row items-start justify-between space-y-0 gap-4">
-          <div>
-            <CardTitle className="text-base">Who can use these modules</CardTitle>
-            <CardDescription>
-              Give someone access to the check-in desk, the directory or the
-              Kids Ministry screens without changing their main role.
-            </CardDescription>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            onClick={() => setOpen(true)}
-          >
-            <UserCog className="h-4 w-4" />
-            Manage access
-          </Button>
-        </CardHeader>
+      <Card className="flex h-full flex-wrap items-center gap-3.5 max-sm:items-start bg-table-head px-[18px] py-3.5 shadow-none">
+        <div className="min-w-0 flex-[1_1_220px] space-y-0.5">
+          <CardTitle className="text-sm font-semibold">Who can use these modules</CardTitle>
+          <CardDescription className="text-[13px] text-text-secondary">
+            Give someone access to the check-in desk, the directory or the
+            Children Ministry screens without changing their main role.
+          </CardDescription>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={() => setOpen(true)}
+        >
+          <UserCog className="h-4 w-4" />
+          Manage access
+        </Button>
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>

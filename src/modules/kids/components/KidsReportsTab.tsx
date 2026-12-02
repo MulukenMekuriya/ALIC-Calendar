@@ -20,6 +20,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Badge } from "@/shared/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import {
   ChevronDown,
   ChevronRight,
@@ -161,6 +162,10 @@ const UNGROUPED = {
   tone: "serious" as const,
   startsOpen: true,
 };
+
+/** In-page sub-tabs: the mockup's underline row. */
+const SUB_TAB =
+  "rounded-none border-b-2 border-transparent bg-transparent px-0.5 pb-3 pt-2.5 font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
 
 const KNOWN_CATEGORIES = new Set<string>(EXCEPTION_GROUPS.map((g) => g.category));
 
@@ -345,70 +350,92 @@ export function KidsReportsTab({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs">From</Label>
-          <Input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className="w-40"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">To</Label>
-          <Input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="w-40"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick ranges">
-          {PRESETS.map((preset) => {
-            const range = presetRange(preset.days);
-            const active = range.from === from && range.to === to;
-            return (
-              <Button
-                key={preset.key}
-                type="button"
-                size="sm"
-                variant={active ? "secondary" : "ghost"}
-                aria-pressed={active}
-                onClick={() => {
-                  setFrom(range.from);
-                  setTo(range.to);
-                }}
-              >
-                {preset.label}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-
-      <Tabs defaultValue="attendance">
-        <TabsList>
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="late">Late collections</TabsTrigger>
-          <TabsTrigger value="exceptions">
+    <Tabs defaultValue="attendance" className="space-y-5">
+      <div className="space-y-3">
+        <TabsList className="flex h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-row-border bg-transparent p-0">
+          <TabsTrigger value="attendance" className={SUB_TAB}>
+            Attendance
+          </TabsTrigger>
+          <TabsTrigger value="late" className={SUB_TAB}>
+            Late collections
+          </TabsTrigger>
+          <TabsTrigger value="exceptions" className={SUB_TAB}>
             Exceptions
             {(exceptions.data?.length ?? 0) > 0 && (
-              <Badge variant="secondary" className="ml-1.5">
-                {exceptionTotal || exceptions.data?.length}
+              <Badge variant="warn" className="ml-1.5 px-[7px]">
+                {(exceptionTotal || exceptions.data?.length || 0).toLocaleString()}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="consent">Consent</TabsTrigger>
+          <TabsTrigger value="consent" className={SUB_TAB}>
+            Consent
+          </TabsTrigger>
           {/* kids_admin only — reading who read what is itself a sensitive
               act, and a read-only reporting role is not a safeguarding one.
               The server refuses it too; this just avoids offering a tab that
               would error. */}
-          {canWrite && <TabsTrigger value="access">Records</TabsTrigger>}
+          {canWrite && (
+            <TabsTrigger value="access" className={SUB_TAB}>
+              Records
+            </TabsTrigger>
+          )}
         </TabsList>
 
-        <TabsContent value="attendance" className="pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="kids-report-from" className="text-[13px]">
+            From
+          </Label>
+          <Input
+            id="kids-report-from"
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className="h-9 w-40 py-1.5"
+          />
+          <Label htmlFor="kids-report-to" className="text-[13px]">
+            To
+          </Label>
+          <Input
+            id="kids-report-to"
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="h-9 w-40 py-1.5"
+          />
+          <div
+            className="flex overflow-hidden rounded-lg border border-input"
+            role="group"
+            aria-label="Quick ranges"
+          >
+            {PRESETS.map((preset, i) => {
+              const range = presetRange(preset.days);
+              const active = range.from === from && range.to === to;
+              return (
+                <button
+                  key={preset.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setFrom(range.from);
+                    setTo(range.to);
+                  }}
+                  className={cn(
+                    "px-2.5 py-[7px] text-[13px]",
+                    i > 0 && "border-l border-input",
+                    active
+                      ? "bg-tint font-semibold text-[hsl(var(--primary-hover))]"
+                      : "bg-background font-medium text-body hover:bg-muted"
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+        <TabsContent value="attendance" className="mt-0">
           <AttendanceReport
             organizationId={organizationId}
             from={from}
@@ -420,7 +447,7 @@ export function KidsReportsTab({
           />
         </TabsContent>
 
-        <TabsContent value="late" className="pt-4">
+        <TabsContent value="late" className="mt-0">
           <LatePickupsPanel
             organizationId={organizationId}
             from={from}
@@ -429,7 +456,7 @@ export function KidsReportsTab({
           />
         </TabsContent>
 
-        <TabsContent value="exceptions" className="pt-4">
+        <TabsContent value="exceptions" className="mt-0">
           <Card>
             <CardHeader className="flex-row items-start justify-between space-y-0">
               <div>
@@ -461,7 +488,7 @@ export function KidsReportsTab({
               ) : (
                 <div className="space-y-4">
                   {truncated && (
-                    <p className="rounded-md border border-amber-400 p-2 text-xs text-amber-700 dark:text-amber-500">
+                    <p className="rounded-lg border border-[#FEDF89] bg-[#FFFCF5] px-3 py-2 text-xs text-warn">
                       Showing the first {exceptions.data?.length} of{" "}
                       {exceptionTotal}. Narrow the dates to see the rest.
                     </p>
@@ -484,11 +511,9 @@ export function KidsReportsTab({
                           ) : (
                             <ChevronRight className="h-4 w-4 shrink-0" />
                           )}
-                          <span className="text-sm font-medium">{group.title}</span>
+                          <span className="text-sm font-semibold text-foreground">{group.title}</span>
                           <Badge
-                            variant={
-                              group.tone === "serious" ? "destructive" : "secondary"
-                            }
+                            variant={group.tone === "serious" ? "warn" : "neu"}
                           >
                             {rows.length}
                           </Badge>
@@ -501,22 +526,20 @@ export function KidsReportsTab({
                             {rows.map((row, index) => (
                               <div
                                 key={`${row.occurred_at}-${index}`}
-                                className="rounded-md border p-3 space-y-1"
+                                className="space-y-1 rounded-lg border border-row-border px-3.5 py-3"
                               >
                                 <div className="flex flex-wrap items-center gap-2">
                                   <Badge
                                     variant={
-                                      group.tone === "serious"
-                                        ? "destructive"
-                                        : "outline"
+                                      group.tone === "serious" ? "bad" : "neu"
                                     }
                                   >
                                     {row.action.replace(/_/g, " ")}
                                   </Badge>
                                   {row.outcome !== "success" && (
-                                    <Badge variant="outline">{row.outcome}</Badge>
+                                    <Badge variant="neu">{row.outcome}</Badge>
                                   )}
-                                  <span className="text-sm font-medium">
+                                  <span className="text-sm font-semibold text-foreground">
                                     {row.child_name}
                                   </span>
                                   {row.room_name && (
@@ -560,7 +583,7 @@ export function KidsReportsTab({
           * back to September and read 0% as the current position.
           */}
         {canWrite && (
-          <TabsContent value="access" className="pt-4 space-y-4">
+          <TabsContent value="access" className="mt-0 space-y-5">
             <AccessLogPanel organizationId={organizationId} from={from} to={to} />
             {/* Retention sits with the access log rather than with the
                 attendance reports: both answer "what does the church hold,
@@ -569,7 +592,7 @@ export function KidsReportsTab({
           </TabsContent>
         )}
 
-        <TabsContent value="consent" className="pt-4 space-y-4">
+        <TabsContent value="consent" className="mt-0 space-y-5">
           {/* The families first: who still needs to sign is what the ministry
               opens this tab for, week to week. Then the rule, whose pause
               button is one scroll away on a difficult Sunday, then the
@@ -581,7 +604,6 @@ export function KidsReportsTab({
             enforceFrom={enforceFrom}
           />
         </TabsContent>
-      </Tabs>
-    </div>
+    </Tabs>
   );
 }

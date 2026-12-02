@@ -130,7 +130,7 @@ export function ChildrenTab({
               the check-in desk can do it on Sunday.
             </p>
           ) : (
-            <Table>
+            <Table className="stack-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -142,7 +142,7 @@ export function ChildrenTab({
               <TableBody>
                 {children!.map((child) => (
                   <TableRow key={child.person_id}>
-                    <TableCell className="font-medium">
+                    <TableCell data-label="Name" className="font-medium">
                       <span className="flex items-center gap-2.5">
                         <PersonAvatar
                           url={primaryPhotoUrl(photos, child.person_id)}
@@ -160,17 +160,17 @@ export function ChildrenTab({
                         </span>
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Grade">
                       {child.grade_name ?? (
                         /* Not "—". A missing grade is the one gap on this
                            screen with a consequence on Sunday, so it asks. */
                         <Badge variant="outline">Not set</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Born" className="text-muted-foreground">
                       {child.birth_year ?? "—"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="">
                       {editable && (
                         /* flex-nowrap: this row has clipped off both edges at
                            phone width before, on the check-in screen, for
@@ -220,7 +220,7 @@ export function ChildrenTab({
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="stack-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
@@ -232,15 +232,15 @@ export function ChildrenTab({
                 <TableBody>
                   {checkIns!.map((row) => (
                     <TableRow key={row.check_in_id}>
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell data-label="Date" className="whitespace-nowrap">
                         {row.session_date}
                         <span className="block text-xs text-muted-foreground">
                           {row.service_label}
                         </span>
                       </TableCell>
-                      <TableCell>{row.child_name}</TableCell>
-                      <TableCell>{row.room_name ?? "—"}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Child">{row.child_name}</TableCell>
+                      <TableCell data-label="Room">{row.room_name ?? "—"}</TableCell>
+                      <TableCell data-label="Collected by">
                         {row.picked_up_by_name ?? <Badge variant="outline">{row.status}</Badge>}
                       </TableCell>
                     </TableRow>

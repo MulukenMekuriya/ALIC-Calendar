@@ -10,7 +10,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   AlertDialog,
@@ -45,7 +45,7 @@ function inCommon(group: DuplicateGroup): string[] {
   return [
     same((p) => p.phone?.replace(/\D/g, "")) && "Same phone",
     same((p) => p.email) && "Same email",
-    same((p) => p.household_id) && "Same family",
+    same((p) => p.household_id) && "Same household",
   ].filter((x): x is string => !!x);
 }
 
@@ -75,113 +75,122 @@ export function DuplicatesReview({ organizationId, groups, canWrite }: Props) {
   }
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Likely duplicates</CardTitle>
-          <CardDescription>
-            Active people with the same first and last name. For one person entered twice, open both
-            records, keep the fuller one up to date, and mark the other inactive. Two different people
-            can be marked as such, and they are not shown again.
-          </CardDescription>
-        </CardHeader>
-        {groups.length === 0 && (
-          <CardContent className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-            <CheckCircle2 className="h-4 w-4" aria-hidden /> No likely duplicates.
-          </CardContent>
-        )}
-      </Card>
+    <div className="space-y-5">
+      <p className="page-sub max-w-3xl">
+        {groups.length > 0
+          ? `${groups.length.toLocaleString("en-US")} ${groups.length === 1 ? "name appears" : "names appear"} more than once among active people. `
+          : ""}
+        For one person entered twice, open both records, keep the fuller one up to date, and mark the other
+        inactive. Two different people can be marked as such, and they are not shown again.
+      </p>
 
-      {groups.map((group) => (
-        <Card key={group.key}>
-          <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-3">
-            <div>
-              <CardTitle className="text-base">{personName(group.people[0])}</CardTitle>
-              <CardDescription className="flex flex-wrap items-center gap-1.5">
-                {group.people.length} records with this name
-                {inCommon(group).map((c) => (
-                  <span
-                    key={c}
-                    className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                  >
-                    {c}
-                  </span>
-                ))}
-              </CardDescription>
-            </div>
-            {canWrite && (
-              <Button variant="outline" size="sm" onClick={() => setConfirming(group)}>
-                Different people
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="overflow-x-auto rounded-md border">
-              {/* Fixed columns, so every group lines up with the next. */}
-              <Table className="min-w-[52rem] table-fixed">
-                <TableHeader className="bg-muted/50">
-                  <TableRow>
-                    <TableHead className="w-[20%]">Record</TableHead>
-                    <TableHead className="w-[12%]">Membership</TableHead>
-                    <TableHead className="w-[17%]">Family</TableHead>
-                    <TableHead className="w-[14%]">Phone</TableHead>
-                    <TableHead className="w-[21%]">Email</TableHead>
-                    <TableHead className="w-[12%]">Added</TableHead>
-                    <TableHead className="w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {group.people.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell className="whitespace-nowrap">
-                        <span className="font-medium">{p.is_child ? "Child" : "Adult"}</span>
-                        {p.has_login && (
-                          <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            <KeyRound className="h-3 w-3" aria-hidden /> Signs in
-                          </span>
-                        )}
-                        {p.last_check_in && (
-                          <span className="block text-xs text-muted-foreground">
-                            Last checked in {shortDate(p.last_check_in)}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {p.is_child && !p.membership_code ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          <StatusBadge code={p.membership_code} name={p.membership_name} />
-                        )}
-                      </TableCell>
-                      <TableCell className="truncate text-muted-foreground">{p.household_name ?? "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
-                        {formatPhone(p.phone) || "—"}
-                      </TableCell>
-                      <TableCell className="truncate text-muted-foreground" title={p.email ?? undefined}>
-                        {p.email ?? "—"}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {shortDate(p.created_at)}
-                        {p.created_by_name && <span className="block text-xs">{p.created_by_name}</span>}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => navigate(`/members/${p.id}`)}
-                          aria-label={`Open ${personName(p)}, added ${shortDate(p.created_at)}`}
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+      {groups.length === 0 ? (
+        <div className="flex items-center gap-2 rounded-xl border bg-card px-5 py-4 text-sm font-semibold text-ok shadow-xs">
+          <CheckCircle2 className="h-4 w-4" aria-hidden /> No likely duplicates.
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+          {groups.map((group) => {
+            const common = inCommon(group);
+            return (
+              <section key={group.key} className="border-b border-row-border last:border-b-0">
+                <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4 md:px-5">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <h3 className="font-semibold text-foreground">{personName(group.people[0])}</h3>
+                      <span className="text-xs text-muted-foreground">
+                        {group.people.length} records with this name
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {common.map((c) => (
+                        <Badge key={c} variant="info">
+                          {c}
+                        </Badge>
+                      ))}
+                      {common.length === 0 && <Badge variant="neu">Name only</Badge>}
+                    </div>
+                  </div>
+                  {canWrite && (
+                    <Button variant="outline" size="sm" onClick={() => setConfirming(group)}>
+                      Different people
+                    </Button>
+                  )}
+                </div>
+                <div className="px-4 pb-4 md:px-5">
+                  <div className="overflow-hidden rounded-lg border border-row-border max-md:border-0">
+                    {/* Fixed columns, so every group lines up with the next. */}
+                    <Table className="stack-table md:min-w-[52rem] md:table-fixed">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[20%]">Record</TableHead>
+                          <TableHead className="w-[12%]">Membership</TableHead>
+                          <TableHead className="w-[17%]">Household</TableHead>
+                          <TableHead className="w-[14%]">Phone</TableHead>
+                          <TableHead className="w-[21%]">Email</TableHead>
+                          <TableHead className="w-[12%]">Added</TableHead>
+                          <TableHead className="w-12" />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {group.people.map((p) => (
+                          <TableRow key={p.id}>
+                            <TableCell data-label="Record" className="whitespace-nowrap">
+                              <span className="font-semibold text-foreground">{p.is_child ? "Child" : "Adult"}</span>
+                              {p.has_login && (
+                                <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                                  <KeyRound className="h-3 w-3" aria-hidden /> Signs in
+                                </span>
+                              )}
+                              {p.last_check_in && (
+                                <span className="ml-2 text-xs font-normal text-muted-foreground md:ml-0 md:block">
+                                  Last checked in {shortDate(p.last_check_in)}
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell data-label="Membership">
+                              {p.is_child && !p.membership_code ? (
+                                <span className="text-muted-foreground">—</span>
+                              ) : (
+                                <StatusBadge code={p.membership_code} name={p.membership_name} />
+                              )}
+                            </TableCell>
+                            <TableCell data-label="Household" className="truncate text-text-secondary">
+                              {p.household_name ?? "—"}
+                            </TableCell>
+                            <TableCell data-label="Phone" className="whitespace-nowrap tabular-nums text-text-secondary">
+                              {formatPhone(p.phone) || "—"}
+                            </TableCell>
+                            <TableCell data-label="Email" className="truncate text-text-secondary" title={p.email ?? undefined}>
+                              {p.email ?? "—"}
+                            </TableCell>
+                            <TableCell data-label="Added" className="whitespace-nowrap text-muted-foreground">
+                              {shortDate(p.created_at)}
+                              {p.created_by_name && <span className="ml-1 text-xs md:ml-0 md:block">{p.created_by_name}</span>}
+                            </TableCell>
+                            <TableCell data-label="">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-primary max-md:w-full max-md:justify-center max-md:border max-md:border-input"
+                                onClick={() => navigate(`/members/${p.id}`)}
+                                aria-label={`Open ${personName(p)}, added ${shortDate(p.created_at)}`}
+                              >
+                                <span className="md:hidden">Open this record</span>
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       <AlertDialog open={!!confirming} onOpenChange={(o) => !o && !dismiss.isPending && setConfirming(null)}>
         <AlertDialogContent>

@@ -396,7 +396,7 @@ export function MemberDetailsDialog({
               of the same decision is the grade, which is what picks the
               classroom, so the two sit together. */}
           {canAdmin && (
-            <Field id="f-is-child" label="Kids Ministry (office only)">
+            <Field id="f-is-child" label="Children Ministry (office only)">
               <Select
                 value={draft.is_child}
                 onValueChange={(v) => set("is_child", v)}

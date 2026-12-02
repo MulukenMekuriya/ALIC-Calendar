@@ -31,7 +31,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { Calendar, TrendingUp, Building2, DollarSign } from "lucide-react";
+import { Building2 } from "lucide-react";
 import type { AllocationRequestWithRelations } from "../types";
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -170,17 +170,17 @@ export function MonthlyBudgetSummary({
 
   // Status badge styling
   const getStatusBadge = (status: string) => {
-    const statusConfig: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
-      draft: { variant: "secondary", label: "Draft" },
-      pending: { variant: "outline", label: "Submitted" },
-      under_review: { variant: "outline", label: "Under Review" },
-      conditionally_approved: { variant: "secondary", label: "Conditionally Approved" },
-      board_review: { variant: "secondary", label: "With the Board" },
-      approved: { variant: "default", label: "Final Approval" },
-      partially_approved: { variant: "default", label: "Final (Partial)" },
-      denied: { variant: "destructive", label: "Denied" },
+    const statusConfig: Record<string, { variant: "ok" | "warn" | "bad" | "info" | "neu"; label: string }> = {
+      draft: { variant: "neu", label: "Draft" },
+      pending: { variant: "neu", label: "Submitted" },
+      under_review: { variant: "info", label: "Under Review" },
+      conditionally_approved: { variant: "warn", label: "Conditionally Approved" },
+      board_review: { variant: "warn", label: "With the Board" },
+      approved: { variant: "ok", label: "Final Approval" },
+      partially_approved: { variant: "ok", label: "Final (Partial)" },
+      denied: { variant: "bad", label: "Denied" },
     };
-    const config = statusConfig[status] || { variant: "secondary", label: status };
+    const config = statusConfig[status] || { variant: "neu", label: status };
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
@@ -191,17 +191,12 @@ export function MonthlyBudgetSummary({
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Calendar className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <CardTitle className="text-lg">{title}</CardTitle>
-              <CardDescription>{description}</CardDescription>
-            </div>
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b border-row-border px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <CardTitle>{title}</CardTitle>
+            <CardDescription className="text-[13px]">{description}</CardDescription>
           </div>
           <div className="flex items-center gap-4 text-sm">
             <div className="flex items-center gap-2">
@@ -211,8 +206,7 @@ export function MonthlyBudgetSummary({
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-emerald-600" />
-              <span className="font-semibold text-emerald-600">
+              <span className="font-semibold tabular-nums text-ok">
                 ${overallGrandTotal.toLocaleString()}
               </span>
             </div>
@@ -223,15 +217,15 @@ export function MonthlyBudgetSummary({
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead className="font-semibold min-w-[200px] sticky left-0 bg-muted/50">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="min-w-[200px] sticky left-0 z-10 bg-table-head">
                   Ministry
                 </TableHead>
                 {MONTH_LABELS.map((month, index) => (
                   <TableHead
                     key={month}
-                    className={`text-right font-semibold min-w-[80px] ${
-                      index === maxMonthIndex ? "bg-emerald-50 text-emerald-700" : ""
+                    className={`text-right min-w-[80px] ${
+                      index === maxMonthIndex ? "bg-ok-bg text-ok" : ""
                     }`}
                   >
                     {month}
@@ -239,13 +233,13 @@ export function MonthlyBudgetSummary({
                 ))}
                 {hasAnnual && (
                   <TableHead
-                    className="text-right font-semibold min-w-[90px]"
+                    className="text-right min-w-[90px]"
                     title="Requests filed as annual, with no month-by-month split"
                   >
                     Annual
                   </TableHead>
                 )}
-                <TableHead className="text-right font-semibold min-w-[100px] bg-primary/5">
+                <TableHead className="text-right min-w-[100px] bg-tint text-[hsl(var(--primary-hover))]">
                   Total
                 </TableHead>
               </TableRow>
@@ -255,8 +249,8 @@ export function MonthlyBudgetSummary({
                 <TooltipProvider key={ministry.ministryId}>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <TableRow className="hover:bg-muted/30 cursor-pointer">
-                        <TableCell className="font-medium sticky left-0 bg-white">
+                      <TableRow className="cursor-pointer">
+                        <TableCell className="sticky left-0 bg-white font-semibold text-foreground">
                           <div className="flex flex-col">
                             <span className="truncate max-w-[180px]">{ministry.ministryName}</span>
                             <span className="text-xs text-muted-foreground">
@@ -268,7 +262,7 @@ export function MonthlyBudgetSummary({
                           <TableCell
                             key={index}
                             className={`text-right tabular-nums ${
-                              index === maxMonthIndex && total > 0 ? "bg-emerald-50" : ""
+                              index === maxMonthIndex && total > 0 ? "bg-ok-bg/60" : ""
                             } ${total === 0 ? "text-muted-foreground" : ""}`}
                           >
                             {formatCurrency(total)}
@@ -283,7 +277,7 @@ export function MonthlyBudgetSummary({
                             {formatCurrency(ministry.annualTotal)}
                           </TableCell>
                         )}
-                        <TableCell className="text-right font-semibold tabular-nums bg-primary/5 text-primary">
+                        <TableCell className="text-right font-semibold tabular-nums bg-tint/60 text-primary">
                           ${ministry.grandTotal.toLocaleString()}
                         </TableCell>
                       </TableRow>
@@ -309,18 +303,15 @@ export function MonthlyBudgetSummary({
               ))}
 
               {/* Totals Row */}
-              <TableRow className="bg-muted/70 font-bold border-t-2">
-                <TableCell className="sticky left-0 bg-muted/70">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-primary" />
-                    <span>Total</span>
-                  </div>
+              <TableRow className="bg-table-head font-bold text-foreground hover:bg-table-head">
+                <TableCell className="sticky left-0 bg-table-head">
+                  Total
                 </TableCell>
                 {overallMonthlyTotals.map((total, index) => (
                   <TableCell
                     key={index}
                     className={`text-right tabular-nums ${
-                      index === maxMonthIndex ? "bg-emerald-100 text-emerald-700" : ""
+                      index === maxMonthIndex ? "bg-ok-bg text-ok" : ""
                     }`}
                   >
                     {formatCurrency(total)}
@@ -331,7 +322,7 @@ export function MonthlyBudgetSummary({
                     {formatCurrency(overallAnnualTotal)}
                   </TableCell>
                 )}
-                <TableCell className="text-right tabular-nums bg-primary/10 text-primary text-lg">
+                <TableCell className="text-right tabular-nums bg-tint text-primary">
                   ${overallGrandTotal.toLocaleString()}
                 </TableCell>
               </TableRow>
@@ -340,28 +331,28 @@ export function MonthlyBudgetSummary({
         </div>
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 border-t bg-muted/20">
-          <div className="text-center">
-            <p className="text-2xl font-bold text-primary">{ministryDataList.length}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Ministries</p>
+        <div className="grid grid-cols-2 gap-4 border-t border-row-border px-5 py-4 md:grid-cols-4">
+          <div>
+            <p className="text-2xl font-bold tabular-nums text-foreground">{ministryDataList.length}</p>
+            <p className="kpi-label">Ministries</p>
           </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-primary">
+          <div>
+            <p className="text-2xl font-bold tabular-nums text-foreground">
               {ministryDataList.reduce((sum, m) => sum + m.requests.length, 0)}
             </p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Requests</p>
+            <p className="kpi-label">Requests</p>
           </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-emerald-600">
+          <div>
+            <p className="text-2xl font-bold tabular-nums text-foreground">
               ${Math.round(overallGrandTotal / 12).toLocaleString()}
             </p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Avg/Month</p>
+            <p className="kpi-label">Avg/Month</p>
           </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-emerald-600">
+          <div>
+            <p className="text-2xl font-bold tabular-nums text-foreground">
               ${overallGrandTotal.toLocaleString()}
             </p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Budget</p>
+            <p className="kpi-label">Total Budget</p>
           </div>
         </div>
       </CardContent>

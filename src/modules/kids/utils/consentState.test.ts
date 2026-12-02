@@ -119,7 +119,7 @@ describe("familyMessage", () => {
     // person rather than leave them at a dead end.
     const m = familyMessage("no_household", "Selam");
     expect(m.action).toBeNull();
-    expect(m.body).toMatch(/Kids Ministry team/);
+    expect(m.body).toMatch(/Children Ministry team/);
   });
 
   it("reads pastorally: no exclamation marks anywhere", () => {

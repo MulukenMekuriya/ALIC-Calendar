@@ -32,6 +32,20 @@ const iconMap = {
   Ban,
 } as const;
 
+/** Design-system tone for each status; the label text is unchanged. */
+const STATUS_VARIANT: Record<ExpenseStatus, "ok" | "warn" | "bad" | "info" | "neu"> = {
+  draft: "neu",
+  pending_leader: "neu",
+  leader_approved: "info",
+  leader_denied: "bad",
+  pending_treasury: "warn",
+  treasury_approved: "info",
+  treasury_denied: "bad",
+  pending_finance: "warn",
+  completed: "ok",
+  cancelled: "neu",
+};
+
 export function ExpenseStatusBadge({
   status,
   showIcon = true,
@@ -40,31 +54,13 @@ export function ExpenseStatusBadge({
   const config = EXPENSE_STATUS_CONFIG[status];
   const Icon = iconMap[config.icon as keyof typeof iconMap];
 
-  const sizeClasses = {
-    sm: "text-xs px-2 py-0.5",
-    default: "text-sm px-3 py-1.5",
-    lg: "text-sm px-4 py-2",
-  };
-
-  const iconSizes = {
-    sm: "h-3 w-3",
-    default: "h-4 w-4",
-    lg: "h-5 w-5",
-  };
-
   return (
     <Badge
-      variant="outline"
-      className={cn(
-        "font-semibold",
-        config.bgColor,
-        config.borderColor,
-        config.color,
-        sizeClasses[size]
-      )}
+      variant={STATUS_VARIANT[status] ?? "neu"}
+      className={cn("gap-1 whitespace-nowrap", size === "lg" && "px-3 py-1 text-sm")}
     >
       {showIcon && Icon && (
-        <Icon className={cn("mr-1.5", iconSizes[size], config.color)} />
+        <Icon className={cn("shrink-0", size === "lg" ? "h-4 w-4" : "h-3 w-3")} />
       )}
       {config.label}
     </Badge>
