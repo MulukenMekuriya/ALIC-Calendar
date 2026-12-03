@@ -14,7 +14,7 @@
  */
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import {
@@ -83,7 +83,18 @@ export default function HouseholdsPage() {
   const orgId = currentOrganization?.id;
   const canWrite = isAdmin || can("members.write");
 
-  const [openId, setOpenId] = useState<string | null>(null);
+  // ?household=<id> opens that household straight away: the Children
+  // Ministry consent list links parents' names here.
+  const [params, setParams] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get("household"));
+  const closeHousehold = () => {
+    setOpenId(null);
+    if (params.has("household")) {
+      const next = new URLSearchParams(params);
+      next.delete("household");
+      setParams(next, { replace: true });
+    }
+  };
 
   // Every family, with its status and last check-in: the table filters,
   // sorts and exports in the browser (utils/directory).
@@ -201,7 +212,7 @@ export default function HouseholdsPage() {
         householdId={openId}
         organizationId={orgId}
         canWrite={canWrite}
-        onClose={() => setOpenId(null)}
+        onClose={closeHousehold}
       />
     </DashboardLayout>
   );

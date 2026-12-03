@@ -10,6 +10,11 @@
  * the two numbers diverge by a factor of two and a half: reading only the
  * child count makes the job look larger than it is, and reading only the
  * household count hides a family who signed without naming a new baby.
+ *
+ * MEMBER FAMILIES ONLY since 20260322441750: the server counts children who
+ * live in a Member household (the Status People › Households shows), the
+ * families who are asked to sign. Visitors and families with no status are on
+ * the Households list, under its Membership filter.
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
@@ -78,7 +83,7 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
       <CardContent className="space-y-4">
         <div className="space-y-1.5">
           <div className="flex justify-between text-sm">
-            <span>Children covered</span>
+            <span>Member children covered</span>
             <span className="tabular-nums">
               {data.children_covered} of {data.children_total}
             </span>
@@ -88,7 +93,7 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
 
         <div className="space-y-1.5">
           <div className="flex justify-between text-sm">
-            <span>Families who have signed</span>
+            <span>Member families who have signed</span>
             <span className="tabular-nums">
               {data.households_signed} of {data.households_total}
             </span>
@@ -99,6 +104,11 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
             still to have — not {data.children_uncovered}.
           </p>
         </div>
+
+        <p className="text-xs text-muted-foreground">
+          Counts member families only. Visitors and families with no membership status are not
+          counted here and are not sent reminders.
+        </p>
 
         {data.children_no_household > 0 && (
           /*

@@ -489,7 +489,16 @@ export type ConsentRosterStatus =
 export interface ConsentRosterRow {
   household_id: string;
   household_name: string;
-  children: { id: string; name: string; state: ConsentStateValue }[];
+  /** Each child with what the directory holds about their age (20260322441750). */
+  children: {
+    id: string;
+    name: string;
+    state: ConsentStateValue;
+    birth_year?: number | null;
+    birth_month?: number | null;
+    grade?: string | null;
+    grade_order?: number | null;
+  }[];
   status: ConsentRosterStatus;
   resign_due_by: string | null;
   signature_id: string | null;
@@ -501,4 +510,13 @@ export interface ConsentRosterRow {
   emailable_adults: number;
   last_check_in: string | null;
   last_reminded_at: string | null;
+  /**
+   * member | regular_attendee | visitor | not_recorded: the household's
+   * status exactly as People › Households shows it (the strongest among its
+   * current members). Only member families are sent requests, and only
+   * children in member families are counted in the coverage card.
+   */
+  family_status?: string | null;
+  /** The household's current adults, primary contact first, for the People link. */
+  adults?: { id: string; name: string }[];
 }
