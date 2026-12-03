@@ -10,9 +10,18 @@
  * kids admins and the office only, decided by the server (can_open, and again
  * by consent_pdf_signed_url, which logs every opening). Sending reminders is
  * kids admins and leaders.
+ *
+ * WHO IS ASKED (20260322441750). Requests and reminders go to member and
+ * regular-attendee families only, and the coverage card counts only their
+ * children under 18, so the list opens on those families; the Membership
+ * filter shows the others (visitors, and "No status" for the office to fix).
+ * The Age filter uses the ages and grades the directory holds, with "No birth
+ * date" for children to fix. The parents' names open the household in People,
+ * for those who may open People.
  */
 
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -24,6 +33,16 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
+import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import { FileText, Loader2, Mail, Search } from "lucide-react";
 import { useToast } from "@/shared/hooks/use-toast";
 import { useConsentRoster, useSendConsentReminders } from "../hooks/useConsent";
@@ -33,6 +52,18 @@ import {
   type ConsentRosterStatus,
 } from "../services/consentService";
 import { isCovered } from "../utils/consentState";
+import { FAMILY_BY_KEY } from "../utils/attendanceFamilies";
+import {
+  AGE_RANGES,
+  MEMBERSHIP_OPTIONS,
+  childrenWithoutBirthDate,
+  familyStatus,
+  gradeOptions,
+  isAskedToSign,
+  matchesFilters,
+  type AgeFilter,
+  type MembershipFilter,
+} from "../utils/consentRosterFilters";
 import { errorMessage } from "../services/rpcError";
 
 type Filter = "needs" | "signed" | "all";
@@ -72,29 +103,47 @@ interface Props {
   canRemind: boolean;
 }
 
+/** Who the server would remind: member and regular-attendee families not signed, with an email. */
+const canBeReminded = (r: ConsentRosterRow) =>
+  needsForm(r) && isAskedToSign(r) && r.emailable_adults > 0;
+
 export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
   const { toast } = useToast();
+  const { can } = useCapabilities();
+  // The household view lives in People; only those who may open People get the link.
+  const canOpenHousehold = can("members.read");
   const { data: rows, isLoading, error } = useConsentRoster(organizationId);
   const send = useSendConsentReminders(organizationId);
   const [filter, setFilter] = useState<Filter>("needs");
+  const [membership, setMembership] = useState<MembershipFilter>("counted");
+  const [age, setAge] = useState<AgeFilter>("all");
   const [query, setQuery] = useState("");
   const [confirmAll, setConfirmAll] = useState(false);
   const [sendingFor, setSendingFor] = useState<string | null>(null);
 
+  const grades = useMemo(() => gradeOptions(rows ?? []), [rows]);
+  const undated = useMemo(() => childrenWithoutBirthDate(rows ?? []), [rows]);
+
+  // Membership and age narrow the list first; the tabs count within that.
+  const filtered = useMemo(() => {
+    const today = new Date();
+    return (rows ?? []).filter((r) => matchesFilters(r, membership, age, today));
+  }, [rows, membership, age]);
+
   const counts = useMemo(() => {
-    const all = rows ?? [];
     return {
-      needs: all.filter(needsForm).length,
-      signed: all.length - all.filter(needsForm).length,
-      all: all.length,
-      remindable: all.filter((r) => needsForm(r) && cameRecently(r) && r.emailable_adults > 0)
-        .length,
+      needs: filtered.filter(needsForm).length,
+      signed: filtered.length - filtered.filter(needsForm).length,
+      all: filtered.length,
+      // The "everyone" button is the server's rule: every member family not
+      // signed whose children came recently, whatever the filters show.
+      remindable: (rows ?? []).filter((r) => canBeReminded(r) && cameRecently(r)).length,
     };
-  }, [rows]);
+  }, [rows, filtered]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (rows ?? [])
+    return filtered
       .filter((r) =>
         filter === "needs" ? needsForm(r) : filter === "signed" ? !needsForm(r) : true,
       )
@@ -102,9 +151,10 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
         (r) =>
           !q ||
           r.household_name.toLowerCase().includes(q) ||
+          (r.adults ?? []).some((a) => a.name.toLowerCase().includes(q)) ||
           r.children.some((c) => c.name.toLowerCase().includes(q)),
       );
-  }, [rows, filter, query]);
+  }, [filtered, filter, query]);
 
   async function remind(householdIds: string[] | null) {
     setSendingFor(householdIds?.[0] ?? "all");
@@ -147,8 +197,9 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
         <div>
           <CardTitle className="text-base">Households</CardTitle>
           <CardDescription>
-            Who has signed, and who still needs to. Reminders go by email with a link to the form
-            in My Church; families are also reminded automatically every Thursday evening.
+            Who has signed, and who still needs to. Reminders go to members and regular attendees
+            only, by email with a link to the form in My Church; they are also reminded
+            automatically every Thursday evening. Children 18 and over are not listed.
           </CardDescription>
         </div>
         {canRemind && counts.remindable > 0 && (
@@ -161,7 +212,7 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
             ) : (
               <div className="rounded-md border p-2.5 text-sm space-y-2 sm:max-w-xs">
                 <p>
-                  Email about {counts.remindable} families whose children came in the last eight
+                  Email {counts.remindable} families whose children came in the last eight
                   weeks? Anyone reminded in the last hour is skipped.
                 </p>
                 <div className="flex gap-2">
@@ -193,12 +244,67 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Family or child"
+              placeholder="Parent, family or child"
               className="pl-8"
               aria-label="Search families"
             />
           </div>
         </div>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Select value={membership} onValueChange={(v) => setMembership(v as MembershipFilter)}>
+            <SelectTrigger aria-label="Membership">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MEMBERSHIP_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={age} onValueChange={setAge}>
+            <SelectTrigger aria-label="Age">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All ages</SelectItem>
+              <SelectGroup>
+                <SelectLabel>Age</SelectLabel>
+                {AGE_RANGES.map((r) => (
+                  <SelectItem key={r.key} value={`age:${r.key}`}>
+                    {r.label}
+                  </SelectItem>
+                ))}
+                <SelectItem value="age:none">No birth date</SelectItem>
+              </SelectGroup>
+              {grades.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>Grade</SelectLabel>
+                  {grades.map((g) => (
+                    <SelectItem key={g.value} value={g.value}>
+                      {g.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+            </SelectContent>
+          </Select>
+        </div>
+        {membership !== "counted" && (
+          <p className="text-xs text-muted-foreground">
+            Only members and regular attendees are sent requests and reminders, and only their
+            children are counted in the coverage figures.
+          </p>
+        )}
+        {undated > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {undated} {undated === 1 ? "child has" : "children have"} no birth date on file. They
+            are counted; choose <span className="font-medium">No birth date</span> under Age to
+            find them.
+          </p>
+        )}
 
         {error ? (
           <p className="text-sm text-muted-foreground">The list could not be loaded.</p>
@@ -206,12 +312,16 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
           <p className="text-sm text-muted-foreground">Loading families…</p>
         ) : shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            {filter === "needs" && !query ? "Every family has signed." : "No families match."}
+            {filter === "needs" && !query && membership === "counted" && age === "all"
+              ? "Every family has signed."
+              : "No families match."}
           </p>
         ) : (
           <ul className="divide-y rounded-md border">
             {shown.map((r) => {
               const status = STATUS[r.status];
+              const fam = FAMILY_BY_KEY[familyStatus(r)];
+              const adults = r.adults ?? [];
               return (
                 <li
                   key={r.household_id}
@@ -219,7 +329,31 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{r.household_name}</span>
+                      <span className="font-medium">
+                        {adults.length === 0
+                          ? r.household_name
+                          : adults.map((a, i) => (
+                              <span key={a.id}>
+                                {i > 0 && " & "}
+                                {canOpenHousehold ? (
+                                  <Link
+                                    to={`/members/households?household=${r.household_id}`}
+                                    className="underline-offset-2 hover:underline focus-visible:underline text-primary"
+                                    title="Open this household in People"
+                                  >
+                                    {a.name}
+                                  </Link>
+                                ) : (
+                                  a.name
+                                )}
+                              </span>
+                            ))}
+                      </span>
+                      {membership !== "member" && membership !== "regular_attendee" && (
+                        <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                          {fam.one}
+                        </span>
+                      )}
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE[status.tone]}`}>
                         {status.label}
                         {r.status === "resign_due" && r.resign_due_by
@@ -254,7 +388,7 @@ export function ConsentFamiliesPanel({ organizationId, canRemind }: Props) {
                         Open form
                       </Button>
                     )}
-                    {canRemind && needsForm(r) && r.emailable_adults > 0 && (
+                    {canRemind && canBeReminded(r) && (
                       <Button
                         size="sm"
                         variant="outline"

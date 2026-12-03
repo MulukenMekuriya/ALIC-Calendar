@@ -6219,9 +6219,11 @@ export type Database = {
       kids_consent_roster: {
         Args: { _organization_id: string }
         Returns: {
+          adults: Json
           can_open: boolean
           children: Json
           emailable_adults: number
+          family_status: string
           has_pdf: boolean
           household_id: string
           household_name: string
@@ -6234,6 +6236,10 @@ export type Database = {
           source: string
           status: string
         }[]
+      }
+      kids_consent_under_18: {
+        Args: { _birth_month: number; _birth_year: number }
+        Returns: boolean
       }
       kids_decline_incident: {
         Args: { _incident_id: string; _reason: string }
@@ -6322,6 +6328,10 @@ export type Database = {
           _kids_session_id: string
           _reason: string
         }
+        Returns: string
+      }
+      kids_household_family_status: {
+        Args: { _household_id: string }
         Returns: string
       }
       kids_incident_detail: {

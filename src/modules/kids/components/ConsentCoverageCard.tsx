@@ -10,6 +10,11 @@
  * the two numbers diverge by a factor of two and a half: reading only the
  * child count makes the job look larger than it is, and reading only the
  * household count hides a family who signed without naming a new baby.
+ *
+ * WHO COUNTS since 20260322441750: children under 18 who live in a Member or
+ * Regular attendee household (the Status People › Households shows), the
+ * families who are asked to sign. Visitors and families with no status are on
+ * the Households list, under its Membership filter, but are not counted.
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
@@ -99,6 +104,12 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
             still to have — not {data.children_uncovered}.
           </p>
         </div>
+
+        <p className="text-xs text-muted-foreground">
+          Counts children under 18 in member and regular-attendee families. Visitors, families
+          with no membership status, and anyone 18 or over are not counted and are not sent
+          reminders.
+        </p>
 
         {data.children_no_household > 0 && (
           /*
