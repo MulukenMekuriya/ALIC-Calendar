@@ -4,8 +4,13 @@
  * MEMBERSHIP is the household's status from the server
  * (church.kids_household_family_status, 20260322441750), the same Status
  * People › Households shows: the strongest among its current members. Member
- * families are the ones asked to sign and the ones the coverage card counts,
- * so the list opens on them.
+ * and Regular attendee families are the ones asked to sign and the ones the
+ * coverage card counts (Mulu, 3 Dec 2026), so the list opens on them.
+ * Visitors and families with no status stay findable so the office can fix
+ * their records, but are not counted.
+ *
+ * The server leaves children 18 and over off the list altogether; a child
+ * with no birth year is kept and counted, and "No birth date" finds them.
  *
  * AGE is what the directory already holds for each child: school grade where
  * one is on file, and birth year and month. A family matches when ANY of its
@@ -18,7 +23,19 @@
  * which may be one too many until their birthday comes round.
  */
 
-import { asFamily, type FamilyFilter, type FamilyStatus } from "./attendanceFamilies";
+import { asFamily, type FamilyStatus } from "./attendanceFamilies";
+
+/** "counted" is members and regular attendees together: the families asked to sign. */
+export type MembershipFilter = "counted" | FamilyStatus | "all";
+
+export const MEMBERSHIP_OPTIONS: { value: MembershipFilter; label: string }[] = [
+  { value: "counted", label: "Members & regular attendees" },
+  { value: "member", label: "Members" },
+  { value: "regular_attendee", label: "Regular attendees" },
+  { value: "visitor", label: "Visitors" },
+  { value: "not_recorded", label: "No status" },
+  { value: "all", label: "All families" },
+];
 
 export interface RosterChild {
   id: string;
@@ -69,7 +86,7 @@ export const AGE_RANGES: readonly AgeRange[] = [
  * The age filter's value:
  *   "all"          every family
  *   "age:<key>"    a range from AGE_RANGES
- *   "age:none"     a child with no birth year on file
+ *   "age:none"     a child with no birth year on file ("No birth date")
  *   "grade:<n>"    a school grade, by its sort order (Grade 1 is 30)
  *   "grade:none"   a child with no grade on file
  */
@@ -121,18 +138,29 @@ export function familyStatus(f: FilterableFamily): FamilyStatus {
   return asFamily(f.family_status);
 }
 
-/** Whether the server would send this family a request: member families only. */
+/** Whether the server would send this family a request: members and regular attendees. */
 export function isAskedToSign(f: FilterableFamily): boolean {
-  return familyStatus(f) === "member";
+  const s = familyStatus(f);
+  return s === "member" || s === "regular_attendee";
+}
+
+/** Children in counted families with no birth year on file: counted, but worth fixing. */
+export function childrenWithoutBirthDate(families: readonly FilterableFamily[]): number {
+  return families
+    .filter(isAskedToSign)
+    .reduce((n, f) => n + f.children.filter((c) => !c.birth_year).length, 0);
 }
 
 export function matchesFilters(
   f: FilterableFamily,
-  membership: FamilyFilter,
+  membership: MembershipFilter,
   age: AgeFilter,
   today: Date,
 ): boolean {
-  if (membership !== "all" && familyStatus(f) !== membership) return false;
+  const ok =
+    membership === "all" ||
+    (membership === "counted" ? isAskedToSign(f) : familyStatus(f) === membership);
+  if (!ok) return false;
   if (age === "all") return true;
   return f.children.some((c) => childMatchesAge(c, age, today));
 }

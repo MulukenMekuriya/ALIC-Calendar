@@ -7,6 +7,7 @@
 #   ./run-local.sh                      the assertions (all roll back)
 #   ./run-local.sh --negative-coverage  production's old coverage function: must FAIL
 #   ./run-local.sh --negative-reminders production's old reminder function: must FAIL
+#   ./run-local.sh --negative-age       the under-18 rule switched off: must FAIL
 #
 # Env: DB_URL (default the local test project on 45722), API_URL, SERVICE_KEY
 # (the LOCAL service key from `supabase status`, used only to create the two
@@ -15,7 +16,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:45722/postgres}"
 API_URL="${API_URL:-http://127.0.0.1:45721}"
-MIGRATION="${MIGRATION:-$HERE/../../../migrations/20260322441750_consent_is_for_member_families.sql}"
+MIGRATION="${MIGRATION:-$HERE/../../../migrations/20260322441750_consent_is_for_member_and_regular_families.sql}"
 PSQL="${PSQL:-psql}"
 for u in "$DB_URL" "$API_URL"; do
   case "$u" in *@127.0.0.1:*|http://127.0.0.1:*) ;; *) echo "refusing non-local target: $u" >&2; exit 2;; esac
@@ -34,7 +35,7 @@ case "${1:-}" in
     run -f "$HERE/seed.sql"
     echo "seeded"
     ;;
-  --negative-coverage|--negative-reminders)
+  --negative-coverage|--negative-reminders|--negative-age)
     f="$HERE/before_${1#--negative-}.sql"
     run -f "$f"
     set +e; out="$(run -f "$HERE/assertions.sql" 2>&1)"; rc=$?; set -e

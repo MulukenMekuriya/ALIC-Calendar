@@ -3,6 +3,7 @@ import {
   childAge,
   childMatchesAge,
   gradeOptions,
+  childrenWithoutBirthDate,
   isAskedToSign,
   matchesFilters,
   type FilterableFamily,
@@ -72,8 +73,18 @@ describe("matchesFilters", () => {
   const visitor: FilterableFamily = { family_status: "visitor", children: [kid({ birth_year: 2019 })] };
   const noStatus: FilterableFamily = { family_status: null, children: [kid()] };
 
+  const regular: FilterableFamily = { family_status: "regular_attendee", children: [kid({ birth_year: 2015 })] };
+
+  it("counts members and regular attendees together, and nobody else", () => {
+    expect(matchesFilters(member, "counted", "all", today)).toBe(true);
+    expect(matchesFilters(regular, "counted", "all", today)).toBe(true);
+    expect(matchesFilters(visitor, "counted", "all", today)).toBe(false);
+    expect(matchesFilters(noStatus, "counted", "all", today)).toBe(false);
+  });
+
   it("filters by membership", () => {
     expect(matchesFilters(member, "member", "all", today)).toBe(true);
+    expect(matchesFilters(regular, "member", "all", today)).toBe(false);
     expect(matchesFilters(visitor, "member", "all", today)).toBe(false);
     expect(matchesFilters(visitor, "visitor", "all", today)).toBe(true);
     expect(matchesFilters(noStatus, "not_recorded", "all", today)).toBe(true);
@@ -91,11 +102,25 @@ describe("matchesFilters", () => {
 });
 
 describe("isAskedToSign", () => {
-  it("is member families only, as the server sends", () => {
+  it("is members and regular attendees, as the server sends", () => {
     expect(isAskedToSign({ family_status: "member", children: [] })).toBe(true);
-    for (const s of ["visitor", "regular_attendee", "not_recorded", null, "something_new"]) {
+    expect(isAskedToSign({ family_status: "regular_attendee", children: [] })).toBe(true);
+    for (const s of ["visitor", "not_recorded", null, "something_new"]) {
       expect(isAskedToSign({ family_status: s, children: [] })).toBe(false);
     }
+  });
+});
+
+describe("childrenWithoutBirthDate", () => {
+  it("counts undated children in counted families only", () => {
+    expect(
+      childrenWithoutBirthDate([
+        { family_status: "member", children: [kid(), kid({ birth_year: 2018 })] },
+        { family_status: "regular_attendee", children: [kid()] },
+        { family_status: "visitor", children: [kid()] },
+        { family_status: null, children: [kid()] },
+      ]),
+    ).toBe(2);
   });
 });
 

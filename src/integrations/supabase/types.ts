@@ -6237,6 +6237,10 @@ export type Database = {
           status: string
         }[]
       }
+      kids_consent_under_18: {
+        Args: { _birth_month: number; _birth_year: number }
+        Returns: boolean
+      }
       kids_decline_incident: {
         Args: { _incident_id: string; _reason: string }
         Returns: boolean

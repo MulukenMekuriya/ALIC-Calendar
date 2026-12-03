@@ -1,31 +1,43 @@
--- Consent: asked of member families, counted over member families.
+-- Consent: asked of, and counted over, member and regular-attendee families,
+-- and children under 18.
 --
--- Mulu, 3 Dec 2026: consent requests and reminders go to MEMBER households
--- only, not visitors, and the coverage numbers count only children in member
--- households. The Families list gains what the report needs to filter by
--- membership and by age, and the parents' names so the list can open the
--- household in People.
+-- Mulu, 3 Dec 2026:
+--   * Requests and reminders go only to MEMBER and REGULAR ATTENDEE
+--     households. Visitor households and households with no status recorded
+--     get none.
+--   * Coverage counts only children under 18 who live in such a household.
+--   * Under 18 by birth year and month (no day is on file). A child with no
+--     birth year is still counted (they are marked as a child); the report
+--     makes them findable so the office can fix them.
+-- The Families list gains the household's status, its parents, and each
+-- child's age and grade, for the report's Membership and Age filters and the
+-- link to the household in People. Families with no status stay on the list
+-- (shown as "No status") but are not counted.
 --
--- THE RULE IS THE ONE PEOPLE SHOWS, NOT A NEW ONE. A household's status is
--- the strongest membership status among its current members, exactly as
+-- THE HOUSEHOLD RULE IS THE ONE PEOPLE SHOWS. A household's status is the
+-- strongest membership status among its current members, exactly as
 -- church.directory_families computes the Status column on People ›
--- Households: member > regular_attendee > visitor > not_recorded. So a
--- household People calls Visitor is never asked, whatever its children.
--- Never inferred from attendance.
+-- Households: member > regular_attendee > visitor > not_recorded. Never
+-- inferred from attendance.
 --
--- A CHILD is counted when they live in at least one Member household. That
--- keeps the two views reconciled: every child the coverage card counts sits
--- in a household the list shows as Member. (A child of a Member mother and a
--- Visitor father is counted, and asked for through the mother's household;
--- the father's Visitor household is not written to. Either parent's
--- signature covers the child, as before.)
+-- A CHILD is counted when they are under 18 and live in at least one counted
+-- household. Every counted child therefore sits in a household the list shows
+-- as Member or Regular attendee. (A child of a Member mother and a Visitor
+-- father is counted, and asked for through the mother's household; the
+-- father's Visitor household is not written to. Either parent's signature
+-- covers the child, as before.)
+--
+-- Children 18 and over are left off the Families list and out of the
+-- reminder's names; a household whose only children are 18 or over is not
+-- on the list and is not written to.
 --
 -- What does NOT change: the check-in gate (kids_consent_gate) still applies to
--- every child, members or not, and a family can still sign at the desk or in
--- My Church whatever its status. The re-sign reminders, which go to families
--- who already signed, are unchanged.
+-- every child checked in, and a family can still sign at the desk or in My
+-- Church whatever its status. The re-sign reminders, which go to families who
+-- already signed, are unchanged.
 --
--- Not callable by clients; the functions below use it as their owner.
+-- The two helpers are not callable by clients; the functions below use them
+-- as their owner.
 
 -- directory_families' Status column, for one household.
 CREATE OR REPLACE FUNCTION church.kids_household_family_status(_household_id UUID)
@@ -52,9 +64,28 @@ $$;
 
 REVOKE ALL ON FUNCTION church.kids_household_family_status(UUID) FROM PUBLIC, anon, authenticated;
 
+-- Under 18 on today's date, from birth year and month. In the birth month the
+-- birthday counts as had (the day is not on file). With no month, the year
+-- difference. With no year: true; the child is counted until the office adds
+-- one.
+CREATE OR REPLACE FUNCTION church.kids_consent_under_18(_birth_year INTEGER, _birth_month INTEGER)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SET search_path = church, public, extensions
+AS $$
+  SELECT _birth_year IS NULL
+      OR (extract(year FROM current_date)::INTEGER - _birth_year
+          - CASE WHEN _birth_month BETWEEN 1 AND 12
+                  AND extract(month FROM current_date)::INTEGER < _birth_month
+                 THEN 1 ELSE 0 END) < 18;
+$$;
 
--- 1. Coverage: children in member households, and those households. Same
---    signature, so the grants stay.
+REVOKE ALL ON FUNCTION church.kids_consent_under_18(INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
+
+
+-- 1. Coverage: children under 18 in member or regular-attendee households,
+--    and those households. Same signature, so the grants stay.
 CREATE OR REPLACE FUNCTION church.kids_consent_coverage(_organization_id uuid)
  RETURNS TABLE(children_total integer, children_covered integer, children_uncovered integer, children_no_household integer, households_total integer, households_signed integer, signatures_unreviewed integer)
  LANGUAGE plpgsql
@@ -74,9 +105,11 @@ BEGIN
     FROM church.people p
     WHERE p.organization_id = _organization_id
       AND p.is_child AND p.is_active AND p.merged_into_person_id IS NULL
+      AND church.kids_consent_under_18(p.birth_year, p.birth_month)
       AND EXISTS (SELECT 1 FROM church.household_members mh
                    WHERE mh.person_id = p.id AND mh.end_date IS NULL
-                     AND church.kids_household_family_status(mh.household_id) = 'member')
+                     AND church.kids_household_family_status(mh.household_id)
+                         IN ('member', 'regular_attendee'))
   ),
   scored AS (
     SELECT k.id, (church.child_consent_state(k.id)).state AS state FROM kids k
@@ -85,7 +118,7 @@ BEGIN
     SELECT DISTINCT hm.household_id
     FROM church.household_members hm JOIN kids k ON k.id = hm.person_id
     WHERE hm.end_date IS NULL
-      AND church.kids_household_family_status(hm.household_id) = 'member'
+      AND church.kids_household_family_status(hm.household_id) IN ('member', 'regular_attendee')
   )
   SELECT
     (SELECT count(*)::INTEGER FROM scored),
@@ -105,8 +138,9 @@ END;
 $function$;
 
 
--- 2. The Families list: every family still (the report filters), now with
---    its membership status, its parents, and each child's age and grade.
+-- 2. The Families list: every family with a child under 18, whatever its
+--    status (the report filters), now with its membership status, its
+--    parents, and each child's age and grade.
 --    New columns change the return type, so drop and create, and grant as
 --    20260322370000 did.
 DROP FUNCTION church.kids_consent_roster(uuid);
@@ -134,6 +168,7 @@ BEGIN
     LEFT JOIN church.school_grades g ON g.id = p.school_grade_id
     WHERE p.organization_id = _organization_id
       AND p.is_child AND p.is_active AND p.merged_into_person_id IS NULL
+      AND church.kids_consent_under_18(p.birth_year, p.birth_month)
   ),
   scored AS (
     SELECT k.*, st.state, st.resign_due_by
@@ -201,9 +236,10 @@ REVOKE ALL ON FUNCTION church.kids_consent_roster(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION church.kids_consent_roster(UUID) TO authenticated;
 
 
--- 3. Requests and reminders: member households only, for the Thursday sweep
---    AND for the Remind buttons (a visitor household named by id is skipped,
---    and counts as nothing sent). Otherwise as 20260322400000.
+-- 3. Requests and reminders: member and regular-attendee households only,
+--    naming only their children under 18, for the Thursday sweep AND for the
+--    Remind buttons (any other household named by id is skipped, and counts
+--    as nothing sent). Otherwise as 20260322400000.
 CREATE OR REPLACE FUNCTION church.kids_queue_consent_reminders(_organization_id uuid, _household_ids uuid[], _manual boolean, _actor uuid, _actor_name text, OUT households integer, OUT emails integer)
  RETURNS record
  LANGUAGE plpgsql
@@ -241,10 +277,11 @@ BEGIN
       CROSS JOIN LATERAL church.child_consent_state(c.id, hh.id) st
       WHERE cm.household_id = hh.id AND cm.end_date IS NULL
         AND c.is_child AND c.is_active AND c.merged_into_person_id IS NULL
+        AND church.kids_consent_under_18(c.birth_year, c.birth_month)
         AND st.state NOT IN ('covered', 'covered_elsewhere')
     ) x ON true
     WHERE hh.organization_id = _organization_id
-      AND church.kids_household_family_status(hh.id) = 'member'
+      AND church.kids_household_family_status(hh.id) IN ('member', 'regular_attendee')
       AND (CASE WHEN _household_ids IS NULL THEN
              EXISTS (SELECT 1 FROM church.kids_check_ins ci
                      JOIN church.household_members km

@@ -2,9 +2,10 @@
 
 /**
  * The consent Households list, with the database calls mocked: it opens on
- * member families, the Membership and Age filters narrow it, Remind is offered
- * to member families only, and a parent's name opens the household in People
- * for those who may open People.
+ * members and regular attendees, the Membership and Age filters narrow it
+ * ("No status" and "No birth date" stay findable), Remind is offered to
+ * members and regular attendees only, and a parent's name opens the household
+ * in People for those who may open People.
  */
 
 import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from "vitest";
@@ -53,7 +54,7 @@ const ROWS: ConsentRosterRow[] = [
   row({
     household_id: "h-rahel",
     household_name: "CT Rahel",
-    family_status: "member",
+    family_status: "regular_attendee",
     adults: [{ id: "p-rahel", name: "Rahel Teen" }],
     children: [
       { id: "c2", name: "Sami Teen", state: "no_signature", birth_year: 2012, birth_month: 11, grade: "Grade 8", grade_order: 100 },
@@ -72,6 +73,14 @@ const ROWS: ConsentRosterRow[] = [
     family_status: "not_recorded",
     adults: [],
     children: [{ id: "c4", name: "Mimi Nostatus", state: "no_signature" }],
+  }),
+  row({
+    household_id: "h-meron",
+    household_name: "CT Meron",
+    family_status: "member",
+    status: "signed",
+    adults: [{ id: "p-meron", name: "Meron Undated" }],
+    children: [{ id: "c5", name: "Bini Undated", state: "covered", birth_year: null }],
   }),
 ];
 
@@ -112,10 +121,10 @@ async function choose(label: string, option: string) {
 }
 
 describe("ConsentFamiliesPanel", () => {
-  it("opens on member families only", () => {
+  it("opens on members and regular attendees only", () => {
     renderPanel();
     expect(screen.getByText("Abeba Memberson")).toBeInTheDocument();
-    expect(screen.getByText("Rahel Teen")).toBeInTheDocument();
+    expect(screen.getByText("Rahel Teen")).toBeInTheDocument(); // regular attendee
     expect(screen.queryByText("Vera Visitorova")).not.toBeInTheDocument();
     expect(screen.queryByText("CT Nolan")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Still needed (2)" })).toBeInTheDocument();
@@ -140,17 +149,28 @@ describe("ConsentFamiliesPanel", () => {
 
   it("shows visitors under the Membership filter, with no Remind button", async () => {
     renderPanel();
-    await choose("Membership", "Visitor families");
+    await choose("Membership", "Visitors");
     expect(screen.getByText("Vera Visitorova")).toBeInTheDocument();
     expect(screen.queryByText("Abeba Memberson")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Remind$/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/Only member families are sent requests/)).toBeInTheDocument();
+    expect(screen.getByText(/Only members and regular attendees are sent requests/)).toBeInTheDocument();
   });
 
-  it("falls back to the household name when no adult is on file", async () => {
+  it("keeps no-status families findable as No status, without Remind", async () => {
     renderPanel();
-    await choose("Membership", "Families with no status");
-    expect(screen.getByText("CT Nolan")).toBeInTheDocument();
+    expect(screen.queryByText("CT Nolan")).not.toBeInTheDocument();
+    await choose("Membership", "No status");
+    expect(screen.getByText("CT Nolan")).toBeInTheDocument(); // no adult: the household's name
+    expect(screen.queryByRole("button", { name: /^Remind$/ })).not.toBeInTheDocument();
+  });
+
+  it("finds children with no birth date, and says how many are counted", async () => {
+    renderPanel();
+    expect(screen.getByText(/1 child has no birth date on file/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /^All \(/ }));
+    await choose("Age", "No birth date");
+    expect(screen.getByText("Meron Undated")).toBeInTheDocument();
+    expect(screen.queryByText("Abeba Memberson")).not.toBeInTheDocument();
   });
 
   it("narrows by age range and by grade", async () => {
@@ -164,7 +184,7 @@ describe("ConsentFamiliesPanel", () => {
     expect(screen.queryByText("Abeba Memberson")).not.toBeInTheDocument();
   });
 
-  it("offers Remind to member families and the everyone button counts members only", async () => {
+  it("offers Remind to members and regular attendees, and the everyone button counts only them", async () => {
     renderPanel();
     const remind = screen.getAllByRole("button", { name: /^Remind$/ });
     expect(remind).toHaveLength(2);
@@ -172,6 +192,6 @@ describe("ConsentFamiliesPanel", () => {
     expect(mutateAsync).toHaveBeenCalledWith(["h-abeba"]);
 
     await userEvent.click(screen.getByRole("button", { name: /Remind everyone not signed/ }));
-    expect(screen.getByText(/Email 2 member families/)).toBeInTheDocument();
+    expect(screen.getByText(/Email 2 families/)).toBeInTheDocument();
   });
 });

@@ -513,8 +513,9 @@ export interface ConsentRosterRow {
   /**
    * member | regular_attendee | visitor | not_recorded: the household's
    * status exactly as People › Households shows it (the strongest among its
-   * current members). Only member families are sent requests, and only
-   * children in member families are counted in the coverage card.
+   * current members). Only member and regular-attendee families are sent
+   * requests, and only their children under 18 are counted in the coverage
+   * card.
    */
   family_status?: string | null;
   /** The household's current adults, primary contact first, for the People link. */

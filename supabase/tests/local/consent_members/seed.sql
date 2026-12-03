@@ -18,6 +18,16 @@
 --   Victor's (unsigned)    Victor (Visitor)               Tsion (again)   visitor, though Tsion is a member child:
 --                                                                          never written to; Tsion is asked for via Meron
 --
+-- Added for Mulu's second rule (children under 18), ages relative to today
+-- so the file stays true whenever it runs:
+--   Abeba's also has   Bini, no birth year             counted (no birth date)
+--   Kebede's (member)  Kebede (Member) adult;
+--                      Elias, 18 this month            NOT counted, never named
+--                      Ruth, 17 this month             counted
+--   Selam's (member)   Selam (Member) adult;
+--                      Samuel, 18 this month           only child is 18: not on the
+--                                                      list, never written to
+--
 -- Every child came to church two weeks ago, so the Thursday sweep would
 -- consider every family; only membership should decide who it writes to.
 -- =====================================================================
@@ -29,19 +39,24 @@ $$ SELECT id FROM auth.users WHERE email = _email $$;
 
 -- Logins: one branch (MD). The admin is an org admin, the way production's
 -- admins are; the leader holds only the kids_leader grant.
+-- (Re-runnable: new logins land in VA as members; move them once.)
 DELETE FROM public.user_organizations
- WHERE user_id IN (SELECT id FROM auth.users WHERE email LIKE '%@consent.test');
+ WHERE user_id IN (SELECT id FROM auth.users WHERE email LIKE '%@consent.test')
+   AND organization_id <> 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
 INSERT INTO public.user_organizations (user_id, organization_id, role, is_primary, email)
 SELECT u.id, 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
        (CASE WHEN u.email = 'admin@consent.test' THEN 'admin' ELSE 'member' END)::public.app_role,
        true, u.email
-FROM auth.users u WHERE u.email LIKE '%@consent.test';
+FROM auth.users u WHERE u.email LIKE '%@consent.test'
+  AND NOT EXISTS (SELECT 1 FROM public.user_organizations uo
+                   WHERE uo.user_id = u.id AND uo.organization_id = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11');
 UPDATE public.profiles SET default_organization_id = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
                            full_name = CASE WHEN email = 'admin@consent.test' THEN 'Test Admin' ELSE 'Test Leader' END
  WHERE email LIKE '%@consent.test';
 INSERT INTO church.module_grants (user_id, organization_id, permission, granted_by_name, notes)
-VALUES (pg_temp.uid('leader@consent.test'), 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-        'kids_leader', 'Local test', 'CONSENT_TEST');
+SELECT pg_temp.uid('leader@consent.test'), 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+       'kids_leader', 'Local test', 'CONSENT_TEST'
+WHERE NOT EXISTS (SELECT 1 FROM church.module_grants WHERE notes = 'CONSENT_TEST');
 
 DO $seed$
 DECLARE
@@ -130,5 +145,49 @@ BEGIN
   END LOOP;
 END
 $seed$;
+
+DO $seed2$
+DECLARE
+  org CONSTANT UUID := 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+  st_member UUID;
+  y INT := extract(year FROM current_date)::INT;
+  m INT := extract(month FROM current_date)::INT;
+  ses UUID; room UUID; batch UUID; h UUID; a UUID; c UUID; kid RECORD; n INT := 50;
+BEGIN
+  SELECT id INTO st_member FROM church.membership_statuses WHERE organization_id = org AND code = 'member';
+  SELECT s.id INTO ses FROM church.kids_sessions s WHERE s.service_label = 'CONSENT_TEST';
+  SELECT r.room_id INTO room FROM church.kids_session_rooms r WHERE r.kids_session_id = ses;
+  SELECT b.id INTO batch FROM church.kids_check_in_batches b WHERE b.kids_session_id = ses;
+
+  -- Bini: no birth year, in Abeba's member household.
+  INSERT INTO church.people (organization_id, first_name, last_name, is_child)
+  VALUES (org, 'Bini', 'Memberson', true) RETURNING id INTO c;
+  INSERT INTO church.household_members (organization_id, household_id, person_id, household_role)
+  VALUES (org, (SELECT id FROM church.households WHERE name = 'CT Abeba'), c, 'child');
+
+  FOR kid IN SELECT * FROM (VALUES
+      ('CT Kebede', 'Kebede', 'Elias',  y - 18),
+      ('CT Kebede', 'Kebede', 'Ruth',   y - 17),
+      ('CT Selam',  'Selam',  'Samuel', y - 18)) v(hname, adult, first, byear)
+  LOOP
+    SELECT id INTO h FROM church.households WHERE name = kid.hname;
+    IF h IS NULL THEN
+      INSERT INTO church.households (organization_id, name) VALUES (org, kid.hname) RETURNING id INTO h;
+      INSERT INTO church.people (organization_id, first_name, last_name, membership_status_id, email, notify_by_email)
+      VALUES (org, kid.adult, 'Agecheck', st_member, lower(kid.adult) || '@example.test', true) RETURNING id INTO a;
+      INSERT INTO church.household_members (organization_id, household_id, person_id, household_role, is_primary_contact)
+      VALUES (org, h, a, 'head', true);
+    END IF;
+    INSERT INTO church.people (organization_id, first_name, last_name, is_child, birth_year, birth_month)
+    VALUES (org, kid.first, 'Agecheck', true, kid.byear, m) RETURNING id INTO c;
+    INSERT INTO church.household_members (organization_id, household_id, person_id, household_role)
+    VALUES (org, h, c, 'child');
+    n := n + 1;
+    INSERT INTO church.kids_check_ins (organization_id, batch_id, kids_session_id, child_person_id, room_id,
+                                       status, tag_number, label_child_name, checked_in_at, checked_in_by_name)
+    VALUES (org, batch, ses, c, room, 'expired', 900 + n, kid.first, now() - interval '14 days', 'CONSENT_TEST');
+  END LOOP;
+END
+$seed2$;
 
 COMMIT;
