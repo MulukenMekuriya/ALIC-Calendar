@@ -188,4 +188,27 @@ describe("Ministries - OLD", () => {
     );
     expect(writes).not.toHaveBeenCalledWith(expect.objectContaining({ op: "delete" }));
   });
+
+  // My Ministry: the care-type tag. Children Ministry is never one.
+  it("tags a ministry with a care type, and offers no Children type", async () => {
+    renderPage();
+    await screen.findByRole("table");
+
+    const select = screen.getByLabelText("Care type for Youth VA") as HTMLSelectElement;
+    const offered = [...select.options].map((o) => o.textContent);
+    expect(offered).toEqual(["\u2014", "Home cell / Bible study", "Visitation", "Youth", "True Vine", "SMT"]);
+    expect(offered.join(" ")).not.toMatch(/child/i);
+
+    await userEvent.selectOptions(select, "youth");
+    await waitFor(() =>
+      expect(writes).toHaveBeenCalledWith(
+        expect.objectContaining({
+          table: "ministries",
+          op: "update",
+          values: expect.objectContaining({ care_type: "youth" }),
+          filters: [["id", "m-youth"]],
+        }),
+      ),
+    );
+  });
 });

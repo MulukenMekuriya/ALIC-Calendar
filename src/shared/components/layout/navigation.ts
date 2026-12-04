@@ -24,6 +24,7 @@ import {
   Package,
   ShieldCheck,
   UserCircle,
+  HandHeart,
 } from "lucide-react";
 
 export type ModuleKey =
@@ -34,6 +35,7 @@ export type ModuleKey =
   | "budget"
   | "inventory"
   | "admin"
+  | "ministry"
   | "my";
 
 export interface RouteTab {
@@ -74,6 +76,8 @@ export interface NavPermissions {
   canViewKids: boolean;
   canRunStation: boolean;
   canViewGiving: boolean;
+  /** church.my_care_workspaces() returned at least one row in this branch. */
+  hasCareWorkspace?: boolean;
 }
 
 const is = (...paths: string[]) => (p: string) => paths.includes(p);
@@ -168,6 +172,23 @@ export function buildNavigation(perm: NavPermissions): {
     ],
   };
 
+  /*
+   * My Ministry: the workspaces of the care ministries the user serves in
+   * (Home cell, Visitation, SMT, Youth, True Vine). Offered only when
+   * church.my_care_workspaces() has a row for this branch; the page has its own
+   * workspace switcher and section tabs.
+   */
+  const ministry: AppModule = {
+    key: "ministry",
+    label: "My Ministry",
+    shortLabel: "Ministry",
+    title: "My Ministry",
+    icon: HandHeart,
+    href: "/my-ministry",
+    owns: under("/my-ministry"),
+    tabs: [],
+  };
+
   const giving: AppModule = {
     key: "giving",
     label: "Giving",
@@ -235,6 +256,7 @@ export function buildNavigation(perm: NavPermissions): {
         ...(perm.isStaff ? [calendar] : []),
         ...(perm.canViewMembers ? [people] : []),
         ...(perm.canViewKids || perm.canRunStation ? [kids] : []),
+        ...(perm.hasCareWorkspace ? [ministry] : []),
       ],
     },
     {
@@ -255,7 +277,7 @@ export function buildNavigation(perm: NavPermissions): {
    * by URL still gets its title. /workflows is reachable with members.read
    * even for a non-contributor.
    */
-  const modules = [calendar, people, kids, giving, budget, inventory, admin, myChurch];
+  const modules = [calendar, people, kids, ministry, giving, budget, inventory, admin, myChurch];
 
   return { groups, modules, myChurch };
 }

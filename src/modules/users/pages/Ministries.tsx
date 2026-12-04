@@ -13,6 +13,9 @@ import { useToast } from "@/shared/hooks/use-toast";
 import { Church, Plus, Pencil, EyeOff, Eye } from "lucide-react";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
 import { errorMessage } from "@/shared/lib/errorMessage";
+import { careTypeKeys, CARE_TYPE_CHOICES, type CareTypeValue } from "./careTypes";
+import { careWorkspaceKeys } from "@/shared/hooks/useCareWorkspaces";
+import { useQueryClient } from "@tanstack/react-query";
 
 /**
  * Ministries - OLD: the branch's budget.ministries, edited by its admin.
@@ -27,6 +30,9 @@ import { errorMessage } from "@/shared/lib/errorMessage";
  *     ministry by profiles.ministry_name == ministries.name, so renaming the
  *     ministry alone would leave every login on it looking for a name that no
  *     longer exists.
+ *   - Care type (My Ministry) is a tag: it gives the ministry's team the
+ *     matching My Ministry workspace. Children Ministry is never one; it keeps
+ *     its own module.
  */
 
 interface MinistryRow {
@@ -34,6 +40,7 @@ interface MinistryRow {
   name: string;
   is_active: boolean;
   leader_id: string | null;
+  care_type: CareTypeValue | null;
 }
 
 /** Same name, ignoring case and stray spaces: what the unique key and the forms care about. */
@@ -56,15 +63,16 @@ const Ministries = () => {
       const { data, error } = await supabase
         .schema("budget")
         .from("ministries")
-        .select("id, name, is_active, leader_id")
+        .select("id, name, is_active, leader_id, care_type")
         .eq("organization_id", currentOrganization!.id)
         .order("name");
 
       if (error) throw error;
-      return data || [];
+      return (data || []) as MinistryRow[];
     },
     enabled: !!currentOrganization?.id,
   });
+  const queryClient = useQueryClient();
 
   const leaderIds = useMemo(
     () => [...new Set(ministries.map((m) => m.leader_id).filter((id): id is string => !!id))],
@@ -187,6 +195,33 @@ const Ministries = () => {
     }
   };
 
+  const setCareType = async (ministry: MinistryRow, value: CareTypeValue | null) => {
+    try {
+      const { data, error } = await supabase
+        .schema("budget")
+        .from("ministries")
+        .update({ care_type: value, updated_at: new Date().toISOString() })
+        .eq("id", ministry.id)
+        .select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("Nothing changed. You may not have permission in this branch.");
+      }
+      const label = CARE_TYPE_CHOICES.find((c) => c.value === value)?.label;
+      toast({
+        title: value ? "Care type set" : "Care type cleared",
+        description: value
+          ? `${ministry.name}'s team now has the ${label} workspace in My Ministry.`
+          : `${ministry.name} no longer has a My Ministry workspace. Nothing it recorded is deleted.`,
+      });
+      refetch();
+      void queryClient.invalidateQueries({ queryKey: careWorkspaceKeys.all });
+      void queryClient.invalidateQueries({ queryKey: careTypeKeys.all });
+    } catch (error) {
+      toast({ title: "Error", description: errorMessage(error), variant: "destructive" });
+    }
+  };
+
   const rows = (list: MinistryRow[]) =>
     list.map((m) => (
       <TableRow key={m.id} className={m.is_active ? undefined : "text-muted-foreground"}>
@@ -195,6 +230,20 @@ const Ministries = () => {
         </TableCell>
         <TableCell data-label="Leader" className="break-all">
           {(m.leader_id && leaders[m.leader_id]) || "\u2014"}
+        </TableCell>
+        <TableCell data-label="Care type">
+          <select
+            aria-label={`Care type for ${m.name}`}
+            className="h-9 w-full max-w-[220px] rounded-md border border-input bg-background px-2 text-sm text-foreground md:w-[200px]"
+            value={m.care_type ?? ""}
+            onChange={(e) => setCareType(m, (e.target.value || null) as CareTypeValue | null)}
+          >
+            {CARE_TYPE_CHOICES.map((c) => (
+              <option key={c.value ?? "none"} value={c.value ?? ""}>
+                {c.label}
+              </option>
+            ))}
+          </select>
         </TableCell>
         <TableCell data-label="Status">
           <Badge variant={m.is_active ? "ok" : "neu"}>{m.is_active ? "Active" : "Hidden"}</Badge>
@@ -232,7 +281,8 @@ const Ministries = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="page-sub max-w-[720px]">
             The ministries of {currentOrganization?.name ?? "this branch"}. This is the list the
-            Ministry dropdown on Users &amp; Roles and the finance forms use.
+            Ministry dropdown on Users &amp; Roles and the finance forms use. A care type gives the
+            ministry&rsquo;s team its My Ministry workspace (Children Ministry keeps its own module).
           </p>
           <Button
             className="w-full sm:w-auto"
@@ -274,6 +324,7 @@ const Ministries = () => {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Leader</TableHead>
+                    <TableHead title="Gives the ministry's team a My Ministry workspace">Care type</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Action</TableHead>
                   </TableRow>

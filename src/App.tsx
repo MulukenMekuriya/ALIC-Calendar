@@ -23,6 +23,9 @@ import { useIsKiosk } from "@/shared/hooks/useIsKiosk";
 import { signInFor } from "@/modules/auth/utils/safeNext";
 import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import type { Capability } from "@/shared/lib/capabilities";
+import { KIDS_ROUTE_CAPS } from "@/shared/lib/roleHome";
+import { rememberReturnTo, rememberSignedInUser } from "@/shared/lib/returnTo";
+import { RoleHomeRedirect } from "@/shared/components/RoleHomeRedirect";
 
 // Module page imports
 import {
@@ -58,6 +61,7 @@ import {
 import { GivingDashboard, GivingImportPage } from "@/modules/giving";
 import { WorkflowsPage } from "@/modules/workflows";
 import { MyChurchPage } from "@/modules/portal";
+import { MyMinistryPage } from "@/modules/ministry";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -124,7 +128,8 @@ const ProtectedRoute = ({
   adminOnly = false,
   staffOnly = false,
   requireAny,
-  fallbackTo = "/dashboard",
+  // Their role home, never an empty page for a module they cannot use.
+  fallbackTo = "/home",
 }: {
   children: React.ReactNode;
   adminOnly?: boolean;
@@ -170,9 +175,13 @@ const ProtectedRoute = ({
 
   if (!user) {
     // Carry the page through sign-in: a parent opening the consent form from
-    // an email lands back on it, not on the dashboard. safeNext checks it.
+    // an email lands back on it, not on the dashboard. safeNext checks it,
+    // and returnTo records WHOSE page it was: after a sign-out it belongs to
+    // the person who just left, not to whoever signs in next.
+    rememberReturnTo(location.pathname + location.search);
     return <Navigate to={signInFor(location.pathname + location.search)} replace />;
   }
+  rememberSignedInUser(user.id);
 
   /*
    * A KIOSK BELONGS ON ONE SCREEN AND NOWHERE ELSE.
@@ -241,12 +250,14 @@ const ProtectedRoute = ({
   // portal: their household, their giving, their children's check-ins and
   // their own contact details. It used to be /members, which rendered a
   // self-only panel inside a screen built for the directory.
+  // /home sends a plain member to /my as before, and a Children Ministry
+  // volunteer or ministry team member to the module they actually use.
   if (staffOnly && !isStaff) {
-    return <Navigate to="/my" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   if (adminOnly && !isAdmin) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   if (requireAny && !canAny(requireAny)) {
@@ -443,10 +454,21 @@ const App = () => (
                     kids_volunteer deliberately does NOT hold — a volunteer at
                     the desk can check children in but cannot browse the
                     ministry's records. */}
+                {/* The signed-in person's role home (roleHome): where sign-in and
+                    every "not for you" redirect land. */}
+                <Route
+                  path="/home"
+                  element={
+                    <ProtectedRoute>
+                      <RoleHomeRedirect />
+                    </ProtectedRoute>
+                  }
+                />
+
                 <Route
                   path="/kids"
                   element={
-                    <ProtectedRoute requireAny={["kids.read", "kids.write"]}>
+                    <ProtectedRoute requireAny={KIDS_ROUTE_CAPS}>
                       <KidsDashboardPage />
                     </ProtectedRoute>
                   }
@@ -548,6 +570,27 @@ const App = () => (
                   element={
                     <ProtectedRoute requireAny={["members.read"]} fallbackTo="/my">
                       <WorkflowsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* My Ministry. Authentication only: which workspaces a
+                    person gets is church.my_care_workspaces(), and RLS decides
+                    every read and write inside them. Someone with none sees a
+                    sentence saying so. */}
+                <Route
+                  path="/my-ministry"
+                  element={
+                    <ProtectedRoute>
+                      <MyMinistryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-ministry/:ministryId"
+                  element={
+                    <ProtectedRoute>
+                      <MyMinistryPage />
                     </ProtectedRoute>
                   }
                 />

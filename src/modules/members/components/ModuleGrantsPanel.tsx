@@ -108,6 +108,12 @@ export const PERMISSIONS: {
     description:
       "Read the ledger and the fund totals without being able to change anything or issue statements. For a pastor or a board member who needs the numbers.",
   },
+  {
+    value: "pastoral_care",
+    label: "Pastoral care",
+    description:
+      "For pastors. Sees all visits and every prayer request, including private ones, and gets the Visitation workspace in My Ministry. Being an admin does not include this.",
+  },
 ];
 
 export const grantKeys = {

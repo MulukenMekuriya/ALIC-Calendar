@@ -97,8 +97,11 @@ export function describeMeeting(
 
   const trimmedDay = day?.trim();
   if (trimmedDay) {
+    // Stored lowercase by some forms ("friday"); shown capitalised, "Fridays".
     parts.push(
-      WEEKDAYS.includes(trimmedDay.toLowerCase()) ? `${trimmedDay}s` : trimmedDay
+      WEEKDAYS.includes(trimmedDay.toLowerCase())
+        ? `${trimmedDay.charAt(0).toUpperCase()}${trimmedDay.slice(1).toLowerCase()}s`
+        : trimmedDay
     );
   }
 
