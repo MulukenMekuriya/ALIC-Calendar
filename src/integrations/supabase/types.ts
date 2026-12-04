@@ -4213,6 +4213,7 @@ export type Database = {
           organization_id: string | null
           person_id: string | null
           phone: string
+          program: string // Budget SMS (hand-added until 20260322442700 is applied)
           source: string
         }
         Insert: {
@@ -4229,6 +4230,7 @@ export type Database = {
           organization_id?: string | null
           person_id?: string | null
           phone: string
+          program?: string // Budget SMS (hand-added until 20260322442700 is applied)
           source: string
         }
         Update: {
@@ -4245,6 +4247,7 @@ export type Database = {
           organization_id?: string | null
           person_id?: string | null
           phone?: string
+          program?: string // Budget SMS (hand-added until 20260322442700 is applied)
           source?: string
         }
         Relationships: []
@@ -8101,6 +8104,26 @@ export type Database = {
       // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
       office_set_sms_consent: {
         Args: { _consent: boolean; _note: string; _person_id: string }
+        Returns: undefined
+      }
+      // Budget SMS (hand-added until 20260322442700 is applied; regenerate after)
+      my_budget_sms_status: {
+        Args: never
+        Returns: {
+          can_text: boolean
+          consent_at: string | null
+          consent_phone: string | null
+          consent_text: string | null
+          eligible: boolean
+          linked: boolean
+          opted_out_at: string | null
+          phone: string | null
+          phone_changed: boolean
+        }[]
+      }
+      // Budget SMS (hand-added until 20260322442700 is applied; regenerate after)
+      set_my_budget_sms_consent: {
+        Args: { _consent: boolean }
         Returns: undefined
       }
       // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)

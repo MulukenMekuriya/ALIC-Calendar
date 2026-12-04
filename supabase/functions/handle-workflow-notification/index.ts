@@ -7,6 +7,13 @@
  * What each notice says is in content.ts, and how it looks in
  * _shared/financeEmail.ts: the church's email, as the Children's Ministry
  * and the budget request reminder send it.
+ *
+ * Who each one goes to is in plan.ts. Budget SMS (20260322442700): eleven of
+ * the twelve approved texts ride on these emails. Once the emails are sent,
+ * each sent email's text (if it has one) is queued through
+ * church.queue_budget_sms, which texts only logins that said yes. A text never
+ * holds up or changes an email: it is queued after them, and a failure to
+ * queue is logged and nothing more.
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -24,12 +31,17 @@ import {
 import {
   type AllocationRecord,
   type ExpenseRecord,
-  getAllocationNotificationContent,
-  getBoardDigestContent,
-  getBoardDecisionDigestContent,
-  getExpenseNotificationContent,
   getYellowReleasedContent,
 } from "./content.ts";
+import {
+  type PlannedEmail,
+  planBoardDecision,
+  planBoardDigest,
+  planStatusChange,
+  type Recipient,
+  reviewerRoleFor,
+  textsToQueue,
+} from "./plan.ts";
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -66,10 +78,8 @@ interface TriggerPayload {
   to_red?: number;
 }
 
-interface EmailRecipient {
-  email: string;
-  name: string;
-}
+/** A login written to. id (profiles.id) is for its budget text. */
+type EmailRecipient = Recipient;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -161,6 +171,7 @@ async function getExpenseRecord(
     organizationId: expense.organization_id,
     requesterName: expense.requester_name,
     requesterEmail: requesterProfile?.email || expense.requester_email || null,
+    requesterId: expense.requester_id ?? null,
     reviewerName,
     reviewerNotes,
     paymentReference: expense.payment_reference,
@@ -207,6 +218,7 @@ async function getAllocationRecord(
     organizationId: allocation.organization_id,
     requesterName: allocation.requester_name || requesterProfile?.full_name || "Unknown",
     requesterEmail: requesterProfile?.email || null,
+    requesterId: allocation.requester_id ?? null,
     requestedAmount: Number(allocation.requested_amount),
     approvedAmount: allocation.approved_amount != null ? Number(allocation.approved_amount) : null,
     greenAmount: allocation.green_amount != null ? Number(allocation.green_amount) : null,
@@ -254,12 +266,54 @@ async function getUsersByRole(
   const recipients = (profiles as Profile[])
     .filter((p): p is Profile & { email: string } => !!p.email)
     .map((p) => ({
+      id: p.id,
       email: p.email,
       name: p.full_name || "Team Member",
     }));
 
   console.log(`Resolved ${recipients.length} ${role} recipient(s):`, recipients.map(r => r.email));
   return recipients;
+}
+
+/**
+ * The login(s) whose address is the Board's inbox, for the Board's text. The
+ * email goes to BOARD_EMAIL itself; the text goes to whoever signs in as it.
+ */
+async function getLoginIdsByEmail(supabase: AdminClient, email: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id")
+    .ilike("email", email.replace(/[\\%_]/g, (c) => `\\${c}`));
+  if (error) {
+    console.error("Failed to look up the Board's login:", error);
+    return [];
+  }
+  return (data ?? []).map((row: { id: string }) => row.id);
+}
+
+// ─── Budget texts ────────────────────────────────────────────────────────────
+
+/**
+ * Queue the texts of the emails that were sent. Never throws: a text that
+ * cannot be queued is logged, and the emails' result stands.
+ */
+async function queueTexts(supabase: AdminClient, planned: PlannedEmail[], sent: string[]): Promise<number> {
+  let queued = 0;
+  for (const t of textsToQueue(planned, sent)) {
+    try {
+      const { data, error } = await supabase.schema("church").rpc("queue_budget_sms", {
+        _kind: t.kind,
+        _organization_id: t.organizationId,
+        _user_ids: t.userIds,
+        _body: t.body,
+      });
+      if (error) console.error(`Could not queue ${t.kind} texts:`, error.message);
+      else queued += Number(data ?? 0);
+    } catch (error) {
+      console.error(`Could not queue ${t.kind} texts:`, error);
+    }
+  }
+  return queued;
 }
 
 // ─── Email Sending ───────────────────────────────────────────────────────────
@@ -351,10 +405,12 @@ serve(async (req) => {
       const records = (
         await Promise.all((payload.record_ids || []).map((id) => getAllocationRecord(supabase, id)))
       ).filter((r): r is AllocationRecord => r !== null);
-      const content = getBoardDigestContent(records);
-      const result = content
-        ? await sendAllEmails([addressed(BOARD_EMAIL, "Board", content)])
+      const planned = planBoardDigest(records, BOARD_EMAIL,
+        records.length > 0 ? await getLoginIdsByEmail(supabase, BOARD_EMAIL) : []);
+      const result = planned.length > 0
+        ? await sendAllEmails(planned.map((p) => addressed(p.to, p.name, p.content)))
         : { sent: [], failed: [] };
+      await queueTexts(supabase, planned, result.sent);
 
       return new Response(
         JSON.stringify({ success: true, sent: result.sent.length, failed: result.failed.length }),
@@ -375,15 +431,14 @@ serve(async (req) => {
       const byOrg = new Map<string, AllocationRecord[]>();
       for (const r of records) byOrg.set(r.organizationId, [...(byOrg.get(r.organizationId) ?? []), r]);
 
-      const pending: PendingEmail[] = [];
+      const planned: PlannedEmail[] = [];
       for (const [orgId, group] of byOrg) {
-        const content = getBoardDecisionDigestContent(payload.kind, group, payload.note ?? null);
-        if (!content) continue;
-        for (const admin of await getUsersByRole(supabase, orgId, "admin")) {
-          pending.push(addressed(admin.email, admin.name, content));
-        }
+        if (group.length === 0) continue;
+        planned.push(...planBoardDecision(payload.kind, group, payload.note ?? null,
+          await getUsersByRole(supabase, orgId, "admin")));
       }
-      const result = await sendAllEmails(pending);
+      const result = await sendAllEmails(planned.map((p) => addressed(p.to, p.name, p.content)));
+      await queueTexts(supabase, planned, result.sent);
 
       return new Response(
         JSON.stringify({ success: true, sent: result.sent.length, failed: result.failed.length }),
@@ -426,64 +481,34 @@ serve(async (req) => {
     }
 
     const supabase = createAdminClient();
-    const pendingEmails: PendingEmail[] = [];
+    let planned: PlannedEmail[] = [];
 
-    if (table === "expense_requests") {
-      const record = await getExpenseRecord(supabase, record_id);
+    if (table === "expense_requests" || table === "allocation_requests") {
+      const record = table === "expense_requests"
+        ? await getExpenseRecord(supabase, record_id)
+        : await getAllocationRecord(supabase, record_id);
       if (!record) {
         return new Response(
-          JSON.stringify({ error: "Expense record not found" }),
+          JSON.stringify({
+            error: table === "expense_requests" ? "Expense record not found" : "Allocation record not found",
+          }),
           { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      const { requesterContent, reviewerContent, reviewerRole } =
-        getExpenseNotificationContent(old_status, new_status, record);
-
-      // Queue requester email
-      if (requesterContent && record.requesterEmail) {
-        pendingEmails.push(addressed(record.requesterEmail, record.requesterName, requesterContent));
-      }
-
-      // Queue reviewer emails
-      if (reviewerContent && reviewerRole) {
-        const reviewers = await getUsersByRole(supabase, record.organizationId, reviewerRole);
-        for (const reviewer of reviewers) {
-          if (reviewer.email === record.requesterEmail) continue;
-          pendingEmails.push(addressed(reviewer.email, reviewer.name, reviewerContent));
-        }
-      }
-    } else if (table === "allocation_requests") {
-      const record = await getAllocationRecord(supabase, record_id);
-      if (!record) {
-        return new Response(
-          JSON.stringify({ error: "Allocation record not found" }),
-          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      const { requesterContent, reviewerContent, reviewerRole } =
-        getAllocationNotificationContent(old_status, new_status, record);
-
-      // Queue requester email
-      if (requesterContent && record.requesterEmail) {
-        pendingEmails.push(addressed(record.requesterEmail, record.requesterName, requesterContent));
-      }
-
-      // Queue reviewer emails
-      if (reviewerContent && reviewerRole) {
-        const reviewers = await getUsersByRole(supabase, record.organizationId, reviewerRole);
-        for (const reviewer of reviewers) {
-          if (reviewer.email === record.requesterEmail) continue;
-          pendingEmails.push(addressed(reviewer.email, reviewer.name, reviewerContent));
-        }
-      }
+      // The requester's email, then the next role's (plan.ts; unchanged).
+      const role = reviewerRoleFor(table, old_status, new_status, record);
+      const reviewers = role ? await getUsersByRole(supabase, record.organizationId, role) : [];
+      planned = planStatusChange(table, old_status, new_status, record, reviewers);
     }
+
+    const pendingEmails: PendingEmail[] = planned.map((p) => addressed(p.to, p.name, p.content));
 
     // Send all emails in a single batch request
     const { sent: emailsSent, failed: emailsFailed } = await sendAllEmails(pendingEmails);
+    const textsQueued = await queueTexts(supabase, planned, emailsSent);
 
-    console.log(`Notification complete: ${emailsSent.length} sent, ${emailsFailed.length} failed`);
+    console.log(`Notification complete: ${emailsSent.length} sent, ${emailsFailed.length} failed, ${textsQueued} text(s) queued`);
 
     return new Response(
       JSON.stringify({

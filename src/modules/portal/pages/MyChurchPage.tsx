@@ -90,6 +90,7 @@ import {
   HouseholdTab,
   ChildrenTab,
   GivingByYearCard,
+  BudgetSmsCard,
 } from "../components";
 import { useMyWorkflowCards } from "@/modules/workflows/hooks";
 import {
@@ -529,6 +530,8 @@ export default function MyChurchPage() {
             */}
             <TabsContent value="details" className="mt-0 space-y-4">
               <MyRecordCard userId={user?.id} />
+              {/* Budget SMS: only for logins that get budget emails. */}
+              <BudgetSmsCard enabled={linked} />
               <MyServingCard organizationId={orgId} enabled={linked} />
               <MyGroupsCard organizationId={orgId} enabled={linked} />
             </TabsContent>
