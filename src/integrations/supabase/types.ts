@@ -4145,6 +4145,144 @@ export type Database = {
           },
         ]
       }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      kids_parent_pages: {
+        Row: {
+          check_in_id: string
+          child_person_id: string | null
+          created_at: string
+          household_id: string | null
+          id: string
+          kids_session_id: string | null
+          organization_id: string
+          reason: string
+          recipients: number
+          room_name: string | null
+          sent_by_auth_user: string | null
+          sent_by_name: string
+          sent_by_person_id: string | null
+          sent_by_volunteer_id: string | null
+        }
+        Insert: {
+          check_in_id: string
+          child_person_id?: string | null
+          created_at?: string
+          household_id?: string | null
+          id?: string
+          kids_session_id?: string | null
+          organization_id: string
+          reason: string
+          recipients: number
+          room_name?: string | null
+          sent_by_auth_user?: string | null
+          sent_by_name: string
+          sent_by_person_id?: string | null
+          sent_by_volunteer_id?: string | null
+        }
+        Update: {
+          check_in_id?: string
+          child_person_id?: string | null
+          created_at?: string
+          household_id?: string | null
+          id?: string
+          kids_session_id?: string | null
+          organization_id?: string
+          reason?: string
+          recipients?: number
+          room_name?: string | null
+          sent_by_auth_user?: string | null
+          sent_by_name?: string
+          sent_by_person_id?: string | null
+          sent_by_volunteer_id?: string | null
+        }
+        Relationships: []
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      sms_consent_events: {
+        Row: {
+          actor_auth_user: string | null
+          actor_name: string | null
+          consent_document_version: number | null
+          consent_signature_id: string | null
+          consent_text: string | null
+          consent_version: number | null
+          created_at: string
+          event: string
+          id: string
+          note: string | null
+          organization_id: string | null
+          person_id: string | null
+          phone: string
+          source: string
+        }
+        Insert: {
+          actor_auth_user?: string | null
+          actor_name?: string | null
+          consent_document_version?: number | null
+          consent_signature_id?: string | null
+          consent_text?: string | null
+          consent_version?: number | null
+          created_at?: string
+          event: string
+          id?: string
+          note?: string | null
+          organization_id?: string | null
+          person_id?: string | null
+          phone: string
+          source: string
+        }
+        Update: {
+          actor_auth_user?: string | null
+          actor_name?: string | null
+          consent_document_version?: number | null
+          consent_signature_id?: string | null
+          consent_text?: string | null
+          consent_version?: number | null
+          created_at?: string
+          event?: string
+          id?: string
+          note?: string | null
+          organization_id?: string | null
+          person_id?: string | null
+          phone?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      sms_program: {
+        Row: {
+          consent_version: number
+          help_phone: string
+          help_web: string
+          id: number
+          page_cooldown: unknown
+          prompt_snooze: unknown
+          terms_url: string
+          updated_at: string
+        }
+        Insert: {
+          consent_version?: number
+          help_phone?: string
+          help_web?: string
+          id?: number
+          page_cooldown?: unknown
+          prompt_snooze?: unknown
+          terms_url?: string
+          updated_at?: string
+        }
+        Update: {
+          consent_version?: number
+          help_phone?: string
+          help_web?: string
+          id?: number
+          page_cooldown?: unknown
+          prompt_snooze?: unknown
+          terms_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       people: {
         Row: {
           accepted_lord_is_approximate: boolean
@@ -4184,6 +4322,8 @@ export type Database = {
           search_name: string | null
           sms_consent_at: string | null
           sms_opted_out_at: string | null
+          // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+          sms_consent_phone: string | null
           updated_at: string
         }
         Insert: {
@@ -4224,6 +4364,8 @@ export type Database = {
           search_name?: string | null
           sms_consent_at?: string | null
           sms_opted_out_at?: string | null
+          // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+          sms_consent_phone?: string | null
           updated_at?: string
         }
         Update: {
@@ -4264,6 +4406,8 @@ export type Database = {
           search_name?: string | null
           sms_consent_at?: string | null
           sms_opted_out_at?: string | null
+          // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+          sms_consent_phone?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -6715,16 +6859,29 @@ export type Database = {
         Args: { _kids_session_id: string; _room_id: string }
         Returns: undefined
       }
+      // Children SMS / Grade 8 (hand-added until 20260322442600 is applied)
       kids_consent_coverage: {
         Args: { _organization_id: string }
         Returns: {
           children_covered: number
+          children_needs_grade: number
           children_no_household: number
           children_total: number
           children_uncovered: number
           households_signed: number
           households_total: number
           signatures_unreviewed: number
+        }[]
+      }
+      // Children SMS / Grade 8 (hand-added until 20260322442600 is applied)
+      kids_needs_grade_list: {
+        Args: { _organization_id: string }
+        Returns: {
+          child_name: string
+          household_id: string | null
+          household_name: string | null
+          last_check_in: string | null
+          person_id: string
         }[]
       }
       kids_consent_gate: {
@@ -7919,8 +8076,67 @@ export type Database = {
           state: string
         }[]
       }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      kids_page_status: {
+        Args: { _kids_session_id: string; _shift_token?: string }
+        Returns: {
+          can_page: boolean
+          check_in_id: string
+          last_paged_at: string | null
+          last_paged_by: string | null
+          last_reason: string | null
+          next_allowed_at: string | null
+          recipient_list: Json
+          recipients: number
+        }[]
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      my_classroom_scope: {
+        Args: { _kids_session_id: string; _shift_token?: string }
+        Returns: {
+          room_ids: string[] | null
+          scope_kind: string
+        }[]
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      office_set_sms_consent: {
+        Args: { _consent: boolean; _note: string; _person_id: string }
+        Returns: undefined
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      sms_consent_status: {
+        Args: { _person_id: string }
+        Returns: {
+          can_text: boolean
+          consent_at: string | null
+          consent_phone: string | null
+          consent_text: string
+          notify_by_sms: boolean
+          opted_out_at: string | null
+          phone: string | null
+          phone_changed: boolean
+        }[]
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      sms_consent_text: { Args: { _phone: string }; Returns: string }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      sms_go_live_blockers: {
+        Args: never
+        Returns: {
+          setting: string
+          value: string
+        }[]
+      }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+      sms_phone_display: { Args: { _phone: string }; Returns: string }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
       send_parent_message: {
-        Args: { _check_in_id: string; _message: string; _shift_token?: string }
+        Args: {
+          _check_in_id: string
+          _message?: string
+          _reason?: string
+          _shift_token?: string
+        }
         Returns: {
           channel: string
           destination: string
@@ -8212,8 +8428,13 @@ export type Database = {
           needs_staff: boolean
         }[]
       }
+      // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
       station_session_rooms: {
-        Args: { _kids_session_id: string; _shift_token?: string }
+        Args: {
+          _for_roster?: boolean
+          _kids_session_id: string
+          _shift_token?: string
+        }
         Returns: {
           age_band_name: string
           capacity: number
@@ -8314,6 +8535,8 @@ export type Database = {
           search_name: string | null
           sms_consent_at: string | null
           sms_opted_out_at: string | null
+          // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+          sms_consent_phone: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -8363,6 +8586,8 @@ export type Database = {
           search_name: string | null
           sms_consent_at: string | null
           sms_opted_out_at: string | null
+          // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+          sms_consent_phone: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -8439,6 +8664,8 @@ export type Database = {
           search_name: string | null
           sms_consent_at: string | null
           sms_opted_out_at: string | null
+          // Children SMS (hand-added until 20260322442400/442500 are applied; regenerate after)
+          sms_consent_phone: string | null
           updated_at: string
         }
         SetofOptions: {

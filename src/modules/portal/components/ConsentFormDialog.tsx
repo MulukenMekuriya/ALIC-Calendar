@@ -31,9 +31,16 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { useToast } from "@/shared/hooks/use-toast";
 import { ConsentQuestions } from "@/modules/kids/components/ConsentQuestions";
 import { useConsentDocument, useSignConsentAtHome } from "@/modules/kids/hooks/useConsent";
-import { unansweredSections, type PerChildAnswers } from "@/modules/kids/utils/consentDocument";
+import {
+  unansweredSections,
+  withSmsPhone,
+  type PerChildAnswers,
+} from "@/modules/kids/utils/consentDocument";
 import { errorMessage } from "@/modules/kids/services/rpcError";
 import { joinNames } from "../utils/nextSteps";
+import { useAuth } from "@/shared/contexts/AuthContext";
+import { useMyRecord } from "@/modules/members/hooks";
+import { displayMobile } from "@/modules/kids/utils/kioskPhone";
 
 export interface ConsentHousehold {
   organizationId: string;
@@ -56,6 +63,18 @@ export function ConsentFormDialog({ open, onOpenChange, household }: Props) {
     "portal",
   );
   const sign = useSignConsentAtHome();
+  // The parent signs as themselves, so the texts option names the number on
+  // their own record. Unknown while it loads (the box waits); none on file
+  // means they type one, sent as answers.sms_phone.
+  const { user } = useAuth();
+  const myRecord = useMyRecord(open ? user?.id : undefined);
+  const me = myRecord.data;
+  const signerPhone = myRecord.isLoading
+    ? undefined
+    : me && me.id === household.signerPersonId
+      ? displayMobile(me.phone)
+      : null;
+  const [smsPhone, setSmsPhone] = useState("");
 
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [perChild, setPerChild] = useState<PerChildAnswers>({});
@@ -77,7 +96,7 @@ export function ConsentFormDialog({ open, onOpenChange, household }: Props) {
         childPersonIds: childIds,
         signerPersonId: household.signerPersonId,
         signerPrintedName: printedName.trim(),
-        answers,
+        answers: withSmsPhone(answers, signerPhone === null ? smsPhone : null),
         perChildAnswers: perChild,
         signerRelationship: relationship.trim() || null,
       });
@@ -135,6 +154,9 @@ export function ConsentFormDialog({ open, onOpenChange, household }: Props) {
               onAnswersChange={setAnswers}
               onPerChildChange={setPerChild}
               unanswered={unanswered}
+              signerPhone={signerPhone}
+              smsPhone={smsPhone}
+              onSmsPhoneChange={setSmsPhone}
             />
 
             <section className="rounded-md border p-3 space-y-3">

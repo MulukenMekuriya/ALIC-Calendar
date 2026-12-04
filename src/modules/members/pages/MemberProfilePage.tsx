@@ -24,6 +24,7 @@ import { MemberDetailsDialog } from "../components/MemberDetailsDialog";
 import { ServingCard } from "../components/ServingCard";
 import { GroupsCard } from "../components/GroupsCard";
 import { LinkedLoginCard } from "../components/LinkedLoginCard";
+import { OfficeSmsConsentCard } from "@/modules/kids/components/SmsConsentCards";
 import { PersonAvatar } from "../components/PersonAvatar";
 import { StatusBadge } from "../components/StatusBadge";
 import { PersonPhotoManager } from "../components/PersonPhotoManager";
@@ -80,6 +81,10 @@ export default function MemberProfilePage() {
   const { currentOrganization } = useOrganization();
   const { can } = useCapabilities();
   const canWrite = isAdmin || can("members.write");
+  // Children Ministry texts, recorded by the office: members_admin or
+  // kids_admin (kids.override is kids_admin's alone). A kids_volunteer holds
+  // neither, and office_set_sms_consent refuses them in the database too.
+  const canSetSmsConsent = isAdmin || can("members.write") || can("kids.override");
   const orgId = currentOrganization?.id;
 
   const profileQuery = useMemberProfile(memberId);
@@ -346,6 +351,10 @@ export default function MemberProfilePage() {
               organizationId={orgId}
               canEdit={canWrite}
             />
+
+            {canSetSmsConsent && !member.is_child && (
+              <OfficeSmsConsentCard personId={member.id} />
+            )}
           </div>
 
           <div className="flex min-w-0 flex-col gap-5">

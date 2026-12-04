@@ -1,4 +1,5 @@
 import { Toaster } from "@/shared/components/ui/toaster";
+import { KIDS_PAGE_REQUIRES } from "@/shared/components/layout/navigation";
 import { Toaster as Sonner } from "@/shared/components/ui/sonner";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { PageLoader } from "@/shared/components/ui/loading";
@@ -23,7 +24,6 @@ import { useIsKiosk } from "@/shared/hooks/useIsKiosk";
 import { signInFor } from "@/modules/auth/utils/safeNext";
 import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import type { Capability } from "@/shared/lib/capabilities";
-import { KIDS_ROUTE_CAPS } from "@/shared/lib/roleHome";
 import { rememberReturnTo, rememberSignedInUser } from "@/shared/lib/returnTo";
 import { RoleHomeRedirect } from "@/shared/components/RoleHomeRedirect";
 
@@ -449,11 +449,6 @@ const App = () => (
                   }
                 />
 
-                {/* Kids Ministry leader view: live board, classrooms,
-                    volunteers and reports. Requires kids.read, which a
-                    kids_volunteer deliberately does NOT hold — a volunteer at
-                    the desk can check children in but cannot browse the
-                    ministry's records. */}
                 {/* The signed-in person's role home (roleHome): where sign-in and
                     every "not for you" redirect land. */}
                 <Route
@@ -465,10 +460,16 @@ const App = () => (
                   }
                 />
 
+                {/* Kids Ministry. Leaders (kids.read / kids.write) get the
+                    live board, classrooms, volunteers and reports. A teacher
+                    (kids_volunteer: kids.checkin only) is let in too, and the
+                    page shows them ONLY "Still here" for their own room(s):
+                    church.kids_still_here scopes it in the database, and they
+                    still cannot browse the ministry's records. */}
                 <Route
                   path="/kids"
                   element={
-                    <ProtectedRoute requireAny={KIDS_ROUTE_CAPS}>
+                    <ProtectedRoute requireAny={[...KIDS_PAGE_REQUIRES]}>
                       <KidsDashboardPage />
                     </ProtectedRoute>
                   }

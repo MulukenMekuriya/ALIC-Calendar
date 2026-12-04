@@ -199,3 +199,63 @@ export function unansweredSections(
     return (section.options ?? []).some((o) => required.has(o.key) && answers[o.key] !== true);
   });
 }
+
+/**
+ * The Children Ministry texts option in section 3 (20260322442500). REQUIRED
+ * like the other acknowledgments (it is in required_acknowledgments). Its
+ * stored words carry a literal "[phone]" that the screen fills with the
+ * signer's mobile number; the signing trigger freezes the number into the
+ * signature, and saves a typed one (answers.sms_phone) to a record that had
+ * none.
+ */
+export const SMS_CONSENT_OPTION_KEY = "sms_consent";
+/** The answer that carries a number typed on the form by a signer who had none. */
+export const SMS_PHONE_ANSWER_KEY = "sms_phone";
+/** The token in the stored option text that the signer's number replaces. */
+export const SMS_PHONE_TOKEN = "[phone]";
+
+/** The option's words with the signer's number in place of "[phone]". */
+export function fillSmsOptionText(text: string, phone: string | null | undefined): string {
+  return text.split(SMS_PHONE_TOKEN).join(phone || "your mobile number");
+}
+
+/**
+ * Split "… Terms & Privacy: <url>" so the url can be a link. `url` is null
+ * while it is still the [TERMS_URL] placeholder (or absent): then the whole
+ * text is shown as it is.
+ */
+export function splitTermsLink(text: string): { before: string; url: string | null; href: string | null } {
+  const m = text.match(/^([\s\S]*Terms & Privacy:\s*)(\S+?)(\.?)\s*$/);
+  if (!m) return { before: text, url: null, href: null };
+  const url = m[2];
+  if (url.startsWith("[")) return { before: text, url: null, href: null };
+  const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  return { before: m[1], url, href };
+}
+
+/** A whole US number: ten digits (a leading +1 dropped), area code 2–9. */
+export function isValidUsPhone(raw: string | null | undefined): boolean {
+  const digits = (raw ?? "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return /^[2-9]\d{9}$/.test(digits);
+}
+
+/** "301-555-0144", the shape answers.sms_phone is sent in; null when not valid. */
+export function smsPhoneAnswer(raw: string | null | undefined): string | null {
+  if (!isValidUsPhone(raw)) return null;
+  const d = (raw ?? "").replace(/\D/g, "").slice(-10);
+  return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
+/** What the signing call's answers object holds: ticks, plus the typed number. */
+export type SignAnswers = Record<string, boolean | string>;
+
+/** The ticks, plus sms_phone when the signer typed a number on the form. */
+export function withSmsPhone(
+  answers: Record<string, boolean>,
+  typedPhone: string | null | undefined,
+): SignAnswers {
+  const phone = smsPhoneAnswer(typedPhone);
+  return phone && answers[SMS_CONSENT_OPTION_KEY] === true
+    ? { ...answers, [SMS_PHONE_ANSWER_KEY]: phone }
+    : { ...answers };
+}

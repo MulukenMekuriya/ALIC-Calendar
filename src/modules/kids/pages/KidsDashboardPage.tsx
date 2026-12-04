@@ -10,7 +10,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
@@ -27,6 +27,7 @@ import {
   ScanLine,
   RefreshCw,
   DoorOpen,
+  UserX,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrganization } from "@/shared/contexts/OrganizationContext";
@@ -34,16 +35,64 @@ import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import { LiveBoardCard } from "../components/LiveBoardCard";
 import { RoomRosterSheet } from "../components/RoomRosterSheet";
 import { StillHerePanel } from "../components/StillHerePanel";
+import { VolunteerLive } from "../components/VolunteerLive";
 import { ClassroomsTab } from "../components/ClassroomsTab";
 import { VolunteersTab } from "../components/VolunteersTab";
 import { KidsReportsTab } from "../components/KidsReportsTab";
 import { FamilyMessagesTab } from "../components/FamilyMessagesTab";
 import { IncidentsTab } from "../components/IncidentsTab";
 import { useLiveBoard, useKidsRealtime } from "../hooks/useKidsLeader";
+import { useClassroomScope } from "../hooks/useChildrenSms";
+import { NOT_SERVING_MESSAGE, isNotAssigned } from "../utils/parentPage";
 import { kidsSessionService } from "../services/kidsSessionService";
 import type { LiveBoardRoom } from "../services/kidsLeaderService";
 
+/**
+ * Who sees what (Mulu, 2 Dec). Anyone holding kids.read or kids.write gets the
+ * full page, unchanged. A teacher (kids_volunteer: kids.checkin only) gets the
+ * volunteer view: Live, and on it only "Still here" for their own room(s).
+ * Two components rather than one with a flag, so a volunteer's render never
+ * calls the leader's queries (kids_live_board refuses them anyway).
+ */
 export default function KidsDashboardPage() {
+  const { can, loading } = useCapabilities();
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center py-16 text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+  return can("kids.read") || can("kids.write") ? <LeaderKidsDashboard /> : <VolunteerKidsDashboard />;
+}
+
+/** A teacher's Children Ministry: Live only, their own room(s) only. */
+function VolunteerKidsDashboard() {
+  const { currentOrganization } = useOrganization();
+  return (
+    <DashboardLayout>
+      <div className="space-y-5">
+        <Tabs defaultValue="live">
+          {/* Live is the only page tab. The station, Check-out and their own
+              incident reports are the module's route tabs, as before. */}
+          <TopBarTabsList>
+            <TopBarTabsTrigger value="live">Live</TopBarTabsTrigger>
+          </TopBarTabsList>
+          <TabsContent value="live" className="mt-0 space-y-5">
+            <VolunteerLive
+              organizationId={currentOrganization?.id}
+              timeZone={currentOrganization?.timezone || undefined}
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+function LeaderKidsDashboard() {
   const navigate = useNavigate();
   const { currentOrganization } = useOrganization();
   const { can } = useCapabilities();
@@ -233,7 +282,11 @@ export default function KidsDashboardPage() {
             {/* The end-of-service question, above the room tiles because at
                 12:40 it is the only one that matters — and because a child in
                 a session that has already closed appears on no tile at all. */}
-            <StillHerePanel organizationId={orgId} />
+            <StillHerePanel
+              organizationId={orgId}
+              sessionIds={sessions.map((s) => s.id)}
+              timeZone={currentOrganization?.timezone || undefined}
+            />
 
             {totals.restrictions > 0 && (
               <Alert variant="destructive">
@@ -281,15 +334,11 @@ export default function KidsDashboardPage() {
                       <Badge variant="neu">{session.date}</Badge>
                     </div>
                   )}
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {session.rooms.map((room) => (
-                      <LiveBoardCard
-                        key={`${room.kids_session_id}-${room.room_id}`}
-                        room={room}
-                        onOpenRoster={setSelectedRoom}
-                      />
-                    ))}
-                  </div>
+                  <ScopedRoomTiles
+                    sessionId={session.id}
+                    rooms={session.rooms}
+                    onOpenRoster={setSelectedRoom}
+                  />
                 </section>
               ))
             )}
@@ -328,6 +377,58 @@ export default function KidsDashboardPage() {
         onOpenChange={(open) => !open && setSelectedRoom(null)}
       />
     </DashboardLayout>
+  );
+}
+
+/**
+ * The room tiles a person may open a roster from (20260322442400).
+ *
+ * The live board is already narrowed to a team lead's rooms by the database;
+ * my_classroom_scope adds the volunteer case. A volunteer serving in no room
+ * yet gets a way to the station's room picker ("I'm serving here", unchanged)
+ * instead of tiles they could not open. A scope that cannot be read (a
+ * read-only viewer, who cannot check in) leaves the board as it was.
+ */
+function ScopedRoomTiles({
+  sessionId,
+  rooms,
+  onOpenRoster,
+}: {
+  sessionId: string;
+  rooms: LiveBoardRoom[];
+  onOpenRoster: (room: LiveBoardRoom) => void;
+}) {
+  const { data: scope } = useClassroomScope(sessionId);
+
+  if (isNotAssigned(scope)) {
+    return (
+      <Card className="border-dashed">
+        <CardContent className="flex items-center gap-3 px-[18px] py-6">
+          <UserX className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+          <p className="flex-1 text-sm font-medium">{NOT_SERVING_MESSAGE}</p>
+          <Button asChild size="sm" variant="outline" className="shrink-0">
+            <Link to="/checkin?rooms=1">Choose your room</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const visible =
+    scope?.scope_kind === "assigned"
+      ? rooms.filter((r) => (scope.room_ids ?? []).includes(r.room_id))
+      : rooms;
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {visible.map((room) => (
+        <LiveBoardCard
+          key={`${room.kids_session_id}-${room.room_id}`}
+          room={room}
+          onOpenRoster={onOpenRoster}
+        />
+      ))}
+    </div>
   );
 }
 

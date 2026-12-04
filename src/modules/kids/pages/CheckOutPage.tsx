@@ -21,7 +21,6 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import {
   Card,
@@ -38,7 +37,6 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import {
   AlertTriangle,
-  ArrowLeft,
   Loader2,
   ShieldAlert,
   UserCheck,
@@ -52,7 +50,6 @@ import type { PickupCandidate } from "../utils/checkInMachine";
 import { defaultCollector } from "../utils/pickupDefault";
 
 export default function CheckOutPage() {
-  const navigate = useNavigate();
   const { currentOrganization } = useOrganization();
   const orgId = currentOrganization?.id;
 
@@ -214,13 +211,9 @@ export default function CheckOutPage() {
   return (
     <DashboardLayout>
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="page-sub">Hand a child back to the person collecting them.</p>
-        <Button variant="outline" size="sm" onClick={() => navigate("/kids")}>
-          <ArrowLeft className="h-4 w-4" />
-          Children Ministry
-        </Button>
-      </div>
+      {/* No "<- Children Ministry" button here (Mulu, 2 Dec): the module's
+          tabs above already lead back, with Live first. */}
+      <p className="page-sub">Hand a child back to the person collecting them.</p>
 
       {!session ? (
         <Alert>

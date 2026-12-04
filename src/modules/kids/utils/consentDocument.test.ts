@@ -10,6 +10,12 @@ import {
   chosenOption,
   choose,
   unansweredSections,
+  SMS_CONSENT_OPTION_KEY,
+  fillSmsOptionText,
+  splitTermsLink,
+  isValidUsPhone,
+  smsPhoneAnswer,
+  withSmsPhone,
   type ConsentDocument,
   type ConsentSection,
 } from "./consentDocument";
@@ -259,5 +265,85 @@ describe("unansweredSections", () => {
       ["c1", "c2"],
     ).map((s) => s.key);
     expect(keys).toEqual(["safety_acknowledgment"]);
+  });
+});
+
+/**
+ * 20260322442500: the form gains a REQUIRED "I agree to receive Children
+ * Ministry text messages at [phone]" tick in section 3, after
+ * safety_reachable, listed in required_acknowledgments.
+ */
+describe("the Children Ministry texts option", () => {
+  const TEXT =
+    "I agree to receive Children Ministry text messages at [phone]: pickup codes. Terms & Privacy: [TERMS_URL]";
+  const WITH_SMS: ConsentDocument = {
+    ...DOC,
+    version: 2,
+    required_acknowledgments: [...REQUIRED, SMS_CONSENT_OPTION_KEY],
+    body: BODY.map((s) =>
+      s.key === "safety_acknowledgment"
+        ? { ...s, options: [...(s.options ?? []), { key: SMS_CONSENT_OPTION_KEY, text: TEXT }] }
+        : s,
+    ),
+  };
+  const complete: Record<string, boolean> = {
+    ...Object.fromEntries(REQUIRED.map((k) => [k, true])),
+    sick_policy_understood: true,
+    health_none_known: true,
+    health_condition_known: false,
+    snack_authorized: true,
+    snack_declined: false,
+  };
+  const perChild = { c1: { photo_permitted: true, photo_declined: false } };
+
+  it("holds the form until it is ticked, on both surfaces", () => {
+    for (const surface of ["kiosk", "portal"] as const) {
+      expect(
+        unansweredSections(WITH_SMS, surface, complete, perChild, ["c1"]).map((s) => s.key),
+      ).toEqual(["safety_acknowledgment"]);
+      expect(
+        unansweredSections(WITH_SMS, surface, { ...complete, sms_consent: true }, perChild, ["c1"]),
+      ).toEqual([]);
+    }
+    expect(missingAcknowledgments(WITH_SMS.required_acknowledgments, Object.keys(complete))).toEqual([
+      SMS_CONSENT_OPTION_KEY,
+    ]);
+  });
+
+  it("does not turn section 3 into a single choice", () => {
+    const s3 = WITH_SMS.body.find((s) => s.key === "safety_acknowledgment")!;
+    expect(isSingleChoice(s3)).toBe(false);
+  });
+
+  it("fills [phone] with the signer's number", () => {
+    expect(fillSmsOptionText(TEXT, "(301) 555-0101")).toContain("text messages at (301) 555-0101:");
+    expect(fillSmsOptionText(TEXT, null)).toContain("at your mobile number:");
+  });
+
+  it("links Terms & Privacy only once it is a real address", () => {
+    expect(splitTermsLink("Reply STOP. Terms & Privacy: [TERMS_URL]").url).toBeNull();
+    expect(splitTermsLink("Reply STOP. Terms & Privacy: https://alic.org/terms")).toEqual({
+      before: "Reply STOP. Terms & Privacy: ",
+      url: "https://alic.org/terms",
+      href: "https://alic.org/terms",
+    });
+    expect(splitTermsLink("Terms & Privacy: alic.org/privacy").href).toBe("https://alic.org/privacy");
+  });
+
+  it("takes a whole US number and sends it as 301-555-0144", () => {
+    expect(isValidUsPhone("(301) 555-0144")).toBe(true);
+    expect(isValidUsPhone("+1 301 555 0144")).toBe(true);
+    expect(isValidUsPhone("301-555-014")).toBe(false);
+    expect(isValidUsPhone("101-555-0144")).toBe(false);
+    expect(smsPhoneAnswer("+1 (301) 555-0144")).toBe("301-555-0144");
+  });
+
+  it("adds sms_phone only for a ticked box and a whole typed number", () => {
+    expect(withSmsPhone({ sms_consent: true }, "3015550144")).toEqual({
+      sms_consent: true,
+      sms_phone: "301-555-0144",
+    });
+    expect(withSmsPhone({ sms_consent: true }, null)).toEqual({ sms_consent: true });
+    expect(withSmsPhone({ sms_consent: false }, "3015550144")).toEqual({ sms_consent: false });
   });
 });

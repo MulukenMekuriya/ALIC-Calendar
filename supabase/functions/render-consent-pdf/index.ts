@@ -408,7 +408,15 @@ async function renderConsent(payload: any): Promise<Uint8Array> {
     const options: any[] = Array.isArray(section.options) ? section.options : [];
     if (options.length) c.gap(3);
     for (const option of options) {
-      c.checkbox(isTicked(answers, option.key), option.text ?? option.key);
+      let label: string = option.text ?? option.key;
+      // Children Ministry texts (20260322442500): the hashed wording holds the
+      // token [phone]; print the number consent was given for, frozen into the
+      // signature when it was signed.
+      if (option.key === "sms_consent") {
+        const phone = typeof answers?.sms_consent_phone === "string" ? answers.sms_consent_phone : null;
+        label = label.replace("[phone]", phone ?? "(no mobile number on file when signed)");
+      }
+      c.checkbox(isTicked(answers, option.key), label);
     }
   }
 

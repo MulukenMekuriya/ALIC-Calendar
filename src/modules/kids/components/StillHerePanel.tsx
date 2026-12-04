@@ -40,13 +40,13 @@ import {
 import {
   AlertTriangle,
   Loader2,
-  Phone,
   ShieldAlert,
   CheckCircle2,
   Eraser,
   UserCheck,
 } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useCapabilities } from "@/shared/hooks/useCapabilities";
@@ -57,6 +57,14 @@ import {
 } from "../hooks/useKidsLeader";
 import type { StillHereRow } from "../services/kidsLeaderService";
 import { errorMessage, isDbError } from "../services/rpcError";
+import { usePageStatus } from "../hooks/useChildrenSms";
+import { ParentMessageDialog, PagedRowNote } from "./ParentMessageDialog";
+import {
+  CallButton,
+  PageParentButton,
+  RowOverflowMenu,
+  callMenuItem,
+} from "./ChildRowActions";
 
 /** Past this, a child has been waiting long enough to chase. */
 const LONG_STAY_MINUTES = 150;
@@ -64,12 +72,31 @@ const LONG_STAY_MINUTES = 150;
 interface StillHerePanelProps {
   organizationId: string | undefined;
   onOpenChild?: (checkInId: string) => void;
+  /**
+   * The open sessions, for kids_page_status ("Paged 10:42 AM by Saron" and
+   * the cooldown). A child in a session that has already closed has no
+   * status, and can still be messaged.
+   */
+  sessionIds?: string[];
+  timeZone?: string;
+  /** The card's title instead of "Still here (n)", e.g. the volunteer's rooms. */
+  title?: (count: number) => string;
+  /**
+   * For someone without the release override (a volunteer): Check out takes
+   * them to the ordinary checkout (code / QR / override) at /checkout.
+   */
+  checkoutPath?: string;
 }
 
 export function StillHerePanel({
   organizationId,
   onOpenChild,
+  sessionIds = [],
+  timeZone,
+  title,
+  checkoutPath,
 }: StillHerePanelProps) {
+  const navigate = useNavigate();
   const { data, isLoading } = useStillHere(organizationId);
   const { can } = useCapabilities();
   const [confirming, setConfirming] = useState(false);
@@ -79,6 +106,11 @@ export function StillHerePanel({
   // 20260321001100 argued against — and releasing a child without the pickup
   // code is the same authority, so both buttons hang off the same capability.
   const canOverride = can("kids.override");
+  // The same chat icon as the classroom roster. send_parent_message needs
+  // can_check_in, so a read-only viewer is not offered it.
+  const canMessage = can("kids.checkin");
+  const pageStatus = usePageStatus(sessionIds);
+  const [messaging, setMessaging] = useState<StillHereRow | null>(null);
 
   // The child a lead is releasing without a code, and who they say is taking
   // them. Held here rather than on the row so only one dialog can ever be open.
@@ -111,7 +143,7 @@ export function StillHerePanel({
               Everyone has been collected
             </span>{" "}
             <span className="text-muted-foreground">
-              · No child is checked in anywhere.
+              {title ? `· ${title(0)}` : "· No child is checked in anywhere."}
             </span>
           </p>
         </CardContent>
@@ -128,7 +160,7 @@ export function StillHerePanel({
           {afterHours.length > 0 && (
             <AlertTriangle className="h-4 w-4 text-destructive" />
           )}
-          Still here ({children.length})
+          {title ? title(children.length) : `Still here (${children.length})`}
         </CardTitle>
         <CardDescription>
           {afterHours.length > 0
@@ -161,14 +193,17 @@ export function StillHerePanel({
           const stale = c.session_status !== "open";
           const long = c.minutes_in_room >= LONG_STAY_MINUTES;
           return (
+            // ONE LINE at every width (Mulu, 2 Dec). Under sm the tag moves
+            // into the subtitle, Call moves into the ⋯ menu and Check out
+            // drops its word, so "Page parent" and the name keep their room.
             <div
               key={c.check_in_id}
               className={cn(
-                "flex items-center gap-3 rounded-md border p-2.5",
+                "flex items-center gap-2 rounded-md border p-2.5 sm:gap-3",
                 stale && "border-destructive/50 bg-destructive/5"
               )}
             >
-              <span className="font-mono text-xs text-muted-foreground w-10 shrink-0">
+              <span className="hidden font-mono text-xs text-muted-foreground w-10 shrink-0 sm:inline">
                 #{c.tag_number}
               </span>
 
@@ -178,56 +213,72 @@ export function StillHerePanel({
               >
                 <p className="text-sm font-medium truncate">{c.child_name}</p>
                 <p className="text-xs text-muted-foreground truncate">
+                  {/* Under sm the badges ride in this line, so the name keeps its width. */}
+                  {c.has_restriction && (
+                    <ShieldAlert className="mr-1 inline h-3 w-3 text-destructive sm:hidden" aria-label="Pickup restriction" />
+                  )}
+                  {c.has_allergy && (
+                    <AlertTriangle className="mr-1 inline h-3 w-3 text-warn sm:hidden" aria-label="Allergy" />
+                  )}
+                  <span className="sm:hidden">#{c.tag_number} · </span>
                   {c.room_name ?? "No room"} · {c.minutes_in_room} min
                   {stale && ` · ${c.session_label ?? "service"} has ended`}
                 </p>
+                <PagedRowNote status={pageStatus.get(c.check_in_id)} timeZone={timeZone} />
               </button>
 
               {c.has_restriction && (
-                <Badge variant="destructive" className="gap-1 shrink-0">
+                <Badge variant="destructive" className="hidden gap-1 shrink-0 sm:inline-flex">
                   <ShieldAlert className="h-3 w-3" />
                 </Badge>
               )}
               {c.has_allergy && (
-                <Badge variant="warn" className="shrink-0">
+                <Badge variant="warn" className="hidden shrink-0 sm:inline-flex">
                   <AlertTriangle className="h-3 w-3" />
                 </Badge>
               )}
               {(stale || long) && !c.has_restriction && (
-                <Badge variant="warn" className="shrink-0">
+                <Badge variant="warn" className="hidden shrink-0 sm:inline-flex">
                   {stale ? "After hours" : "Long stay"}
                 </Badge>
               )}
 
-              {c.guardian_phone ? (
+              {canMessage && (
+                <PageParentButton
+                  status={pageStatus.get(c.check_in_id)}
+                  childName={c.child_name}
+                  onClick={() => setMessaging(c)}
+                />
+              )}
+              <CallButton name={c.guardian_name} phone={c.guardian_phone} />
+              <RowOverflowMenu
+                label={`More for ${c.child_name}`}
+                items={[callMenuItem(c.guardian_name, c.guardian_phone)]}
+              />
+
+              {/* A volunteer checks out the ordinary way, at the door's own
+                  screen (code / QR / override): the same flow, not a new one. */}
+              {!canOverride && checkoutPath && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  className="shrink-0"
-                  asChild
+                  className="shrink-0 px-2.5 sm:px-3"
+                  aria-label={`Check out ${c.child_name}`}
+                  onClick={() => navigate(checkoutPath)}
                 >
-                  <a href={`tel:${c.guardian_phone}`}>
-                    <Phone className="h-4 w-4" />
-                    {c.guardian_name?.split(" ")[0] ?? "Call"}
-                  </a>
+                  <UserCheck className="h-4 w-4" />
+                  <span className="hidden sm:inline">Check out</span>
                 </Button>
-              ) : (
-                <span className="text-xs text-muted-foreground shrink-0">
-                  No number
-                </span>
               )}
 
-              {/*
-                A lead can release a child from here without the pickup code.
-                The label is hidden on a narrow screen rather than the button:
-                on a phone this row is already four items wide, and the icon is
-                the one thing that must survive.
-              */}
+              {/* A lead can release a child from here without the pickup
+                  code. The word goes on a phone; the icon is what survives. */}
               {canOverride && (
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="shrink-0"
+                  className="shrink-0 px-2.5 sm:px-3"
+                  aria-label={`Check out ${c.child_name}`}
                   onClick={() => {
                     setReleasing(c);
                     setCollectedBy(c.guardian_name ?? "");
@@ -242,6 +293,17 @@ export function StillHerePanel({
         })}
       </CardContent>
     </Card>
+
+    <ParentMessageDialog
+      target={
+        messaging
+          ? { checkInId: messaging.check_in_id, childName: messaging.child_name }
+          : null
+      }
+      status={messaging ? pageStatus.get(messaging.check_in_id) : null}
+      timeZone={timeZone}
+      onOpenChange={(open) => !open && setMessaging(null)}
+    />
 
     {/*
       Releasing a child without the pickup code.
