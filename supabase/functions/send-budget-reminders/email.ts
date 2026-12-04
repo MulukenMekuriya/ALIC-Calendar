@@ -29,6 +29,9 @@ export type Stage = "upcoming" | "opened" | "reminder" | "final";
 /** A row of budget.request_reminders, as claim_request_reminders returns it. */
 export interface ReminderRow {
   id: string;
+  /** The login written to, and its branch: for the budget text (budget SMS). */
+  user_id?: string;
+  organization_id?: string;
   stage: Stage;
   fiscal_year: number;
   send_on: string;

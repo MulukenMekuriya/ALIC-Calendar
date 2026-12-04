@@ -24,6 +24,7 @@ import {
   Package,
   ShieldCheck,
   UserCircle,
+  HandHeart,
 } from "lucide-react";
 
 export type ModuleKey =
@@ -34,6 +35,7 @@ export type ModuleKey =
   | "budget"
   | "inventory"
   | "admin"
+  | "ministry"
   | "my";
 
 export interface RouteTab {
@@ -66,6 +68,12 @@ export interface NavGroup {
   modules: AppModule[];
 }
 
+/**
+ * Who may open /kids. kids.checkin is in it since Mulu's 2 Dec change: a
+ * teacher lands on Live and sees only "Still here" for their own room(s).
+ */
+export const KIDS_PAGE_REQUIRES = ["kids.read", "kids.write", "kids.checkin"] as const;
+
 export interface NavPermissions {
   isAdmin: boolean;
   isStaff: boolean;
@@ -74,6 +82,8 @@ export interface NavPermissions {
   canViewKids: boolean;
   canRunStation: boolean;
   canViewGiving: boolean;
+  /** church.my_care_workspaces() returned at least one row in this branch. */
+  hasCareWorkspace?: boolean;
 }
 
 const is = (...paths: string[]) => (p: string) => paths.includes(p);
@@ -133,9 +143,10 @@ export function buildNavigation(perm: NavPermissions): {
   };
 
   /*
-   * A kids_volunteer holds kids.checkin and NOT kids.read: they cannot open
-   * /kids, so the module's front door for them is Check-out, which sits
-   * inside the shell. The station (/checkin) is full-screen on purpose.
+   * A kids_volunteer holds kids.checkin and NOT kids.read. Since Mulu's 2 Dec
+   * change they open /kids too, where the page shows them only "Still here"
+   * for their own room(s), so it is their front door as well. The station
+   * (/checkin) is full-screen on purpose.
    */
   const kids: AppModule = {
     key: "kids",
@@ -143,17 +154,19 @@ export function buildNavigation(perm: NavPermissions): {
     shortLabel: "Children",
     title: "Children Ministry",
     icon: Smile,
-    href: perm.canViewKids ? "/kids" : "/checkout",
+    href: "/kids",
     owns: under("/kids", "/checkout", "/incidents"),
     tabs: [
-      ...(perm.canViewKids
+      ...(perm.canViewKids || perm.canRunStation
         ? [
             {
-              label: "Children Ministry",
+              // "Live" (Mulu, 2 Dec): the first tab is the Live screen, for
+              // volunteers and leaders alike, not a repeat of the module name.
+              label: "Live",
               href: "/kids",
               isActive: is("/kids"),
               // On /kids the page's own Live…Messages tabs fill the row; a
-              // second active "Kids Ministry" tab would read as a duplicate.
+              // second active "Live" tab would read as a duplicate.
               hideOn: is("/kids"),
             },
           ]
@@ -166,6 +179,23 @@ export function buildNavigation(perm: NavPermissions): {
           ]
         : []),
     ],
+  };
+
+  /*
+   * My Ministry: the workspaces of the care ministries the user serves in
+   * (Home cell, Visitation, SMT, Youth, True Vine). Offered only when
+   * church.my_care_workspaces() has a row for this branch; the page has its own
+   * workspace switcher and section tabs.
+   */
+  const ministry: AppModule = {
+    key: "ministry",
+    label: "My Ministry",
+    shortLabel: "Ministry",
+    title: "My Ministry",
+    icon: HandHeart,
+    href: "/my-ministry",
+    owns: under("/my-ministry"),
+    tabs: [],
   };
 
   const giving: AppModule = {
@@ -235,6 +265,7 @@ export function buildNavigation(perm: NavPermissions): {
         ...(perm.isStaff ? [calendar] : []),
         ...(perm.canViewMembers ? [people] : []),
         ...(perm.canViewKids || perm.canRunStation ? [kids] : []),
+        ...(perm.hasCareWorkspace ? [ministry] : []),
       ],
     },
     {
@@ -255,7 +286,7 @@ export function buildNavigation(perm: NavPermissions): {
    * by URL still gets its title. /workflows is reachable with members.read
    * even for a non-contributor.
    */
-  const modules = [calendar, people, kids, giving, budget, inventory, admin, myChurch];
+  const modules = [calendar, people, kids, ministry, giving, budget, inventory, admin, myChurch];
 
   return { groups, modules, myChurch };
 }

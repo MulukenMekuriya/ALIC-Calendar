@@ -27,6 +27,7 @@ export type Database = {
           round: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           board_member_id: string
           board_member_name: string
@@ -71,6 +72,7 @@ export type Database = {
           period_number: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           allocation_request_id: string
           amount: number
@@ -115,6 +117,7 @@ export type Database = {
             | null
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id: string
@@ -182,6 +185,7 @@ export type Database = {
           yellow_amount: number | null
           yellow_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           approved_amount?: number | null
@@ -271,6 +275,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allocated_amount?: number
           approved_at?: string | null
@@ -324,6 +329,7 @@ export type Database = {
           notes: string | null
           previous_status: Database["budget"]["Enums"]["expense_status"] | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id: string
@@ -392,6 +398,7 @@ export type Database = {
           treasury_reviewer_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           attachments?: Json | null
@@ -489,6 +496,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -511,6 +519,7 @@ export type Database = {
       }
       ministries: {
         Row: {
+          care_type: string | null
           created_at: string
           description: string | null
           id: string
@@ -521,7 +530,9 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          care_type?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -533,6 +544,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          care_type?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -562,6 +574,7 @@ export type Database = {
           resolved_by_name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -633,6 +646,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           claimed_at?: string | null
@@ -686,6 +700,7 @@ export type Database = {
           signed_by: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           carry_over?: boolean
           enforce_window?: boolean
@@ -848,11 +863,14 @@ export type Database = {
         Args: {
           _amount: number
           _note: string
-          _r: Database["budget"]["Tables"]["allocation_requests"]["Row"]
+          _r: Omit<
+            Database["budget"]["Tables"]["allocation_requests"]["Row"],
+            Database["budget"]["Tables"]["allocation_requests"]["ComputedFields"]
+          >
         }
         Returns: undefined
       }
-      current_actor_name: { Args: never; Returns: string }
+      current_actor_name: { Args: Record<PropertyKey, never>; Returns: string }
       edit_request_month: {
         Args: {
           _amounts: Json
@@ -893,7 +911,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      ensure_next_fiscal_year: { Args: never; Returns: undefined }
+      ensure_next_fiscal_year: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_active_fiscal_year: {
         Args: { _organization_id: string }
         Returns: string
@@ -991,7 +1012,10 @@ export type Database = {
         Args: { _notes?: string; _request_ids: string[] }
         Returns: Json
       }
-      request_carry_over_sweep: { Args: never; Returns: number }
+      request_carry_over_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       request_cells: {
         Args: { _breakdown: Json }
         Returns: {
@@ -1001,7 +1025,10 @@ export type Database = {
         }[]
       }
       request_reminder_stage: { Args: { _on: string }; Returns: string }
-      request_reminder_sweep: { Args: never; Returns: number }
+      request_reminder_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       request_season: {
         Args: { _organization_id: string }
         Returns: {
@@ -1081,6 +1108,7 @@ export type Database = {
           station_id: string | null
           volunteer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_auth_user_id?: string | null
@@ -1131,6 +1159,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           code: string
@@ -1168,6 +1197,7 @@ export type Database = {
           ip: string | null
           outcome: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -1197,7 +1227,7 @@ export type Database = {
           id: string
           medical_changed_at: string | null
           organization_id: string
-          per_child_answers: Json
+          per_child_answers: NonNullable<Json>
           resign_due_by: string | null
           resign_overdue_notified_at: string | null
           resign_reminded_at: string | null
@@ -1206,6 +1236,7 @@ export type Database = {
           withdrawn_by_name: string | null
           withdrawn_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           child_dob_text?: string | null
           child_grade_text?: string | null
@@ -1216,7 +1247,7 @@ export type Database = {
           id?: string
           medical_changed_at?: string | null
           organization_id: string
-          per_child_answers?: Json
+          per_child_answers?: NonNullable<Json>
           resign_due_by?: string | null
           resign_overdue_notified_at?: string | null
           resign_reminded_at?: string | null
@@ -1235,7 +1266,7 @@ export type Database = {
           id?: string
           medical_changed_at?: string | null
           organization_id?: string
-          per_child_answers?: Json
+          per_child_answers?: NonNullable<Json>
           resign_due_by?: string | null
           resign_overdue_notified_at?: string | null
           resign_reminded_at?: string | null
@@ -1259,11 +1290,18 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_consent_child_person"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       consent_documents: {
         Row: {
-          body: Json
+          body: NonNullable<Json>
           body_sha256: string
           code: string
           created_at: string
@@ -1277,8 +1315,9 @@ export type Database = {
           title: string
           version: number
         }
+        ComputedFields: never
         Insert: {
-          body: Json
+          body: NonNullable<Json>
           body_sha256: string
           code: string
           created_at?: string
@@ -1293,7 +1332,7 @@ export type Database = {
           version: number
         }
         Update: {
-          body?: Json
+          body?: NonNullable<Json>
           body_sha256?: string
           code?: string
           created_at?: string
@@ -1311,7 +1350,7 @@ export type Database = {
       }
       consent_signatures: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           client_ip_reported: string | null
           consent_document_id: string
           created_at: string
@@ -1350,8 +1389,9 @@ export type Database = {
           witness_station_id: string | null
           witness_volunteer_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           client_ip_reported?: string | null
           consent_document_id: string
           created_at?: string
@@ -1391,7 +1431,7 @@ export type Database = {
           witness_volunteer_id?: string | null
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           client_ip_reported?: string | null
           consent_document_id?: string
           created_at?: string
@@ -1446,6 +1486,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "consent_signatures_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["household_id"]
+          },
+          {
             foreignKeyName: "consent_signatures_superseded_by_signature_id_fkey"
             columns: ["superseded_by_signature_id"]
             isOneToOne: false
@@ -1459,6 +1506,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_consent_signature_signer"
+            columns: ["signer_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       crypto_config: {
@@ -1467,6 +1521,7 @@ export type Database = {
           id: boolean
           pickup_pepper: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: boolean
@@ -1506,6 +1561,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           batch_id?: string | null
@@ -1587,6 +1643,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_donations_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       giving_access_audit: {
@@ -1602,6 +1665,7 @@ export type Database = {
           subject_person_id: string | null
           tax_year: number | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_name?: string | null
@@ -1635,11 +1699,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "giving_access_audit_subject_household_id_fkey"
+            columns: ["subject_household_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["household_id"]
+          },
+          {
             foreignKeyName: "giving_access_audit_subject_person_id_fkey"
             columns: ["subject_person_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "giving_access_audit_subject_person_id_fkey"
+            columns: ["subject_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
           },
         ]
       }
@@ -1661,6 +1739,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1712,6 +1791,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1755,6 +1835,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date?: string | null
@@ -1795,6 +1876,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_group_memberships_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "group_memberships_role_id_fkey"
             columns: ["role_id"]
             isOneToOne: false
@@ -1814,6 +1902,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1844,6 +1933,7 @@ export type Database = {
           created_by_name: string | null
           description: string | null
           group_type_id: string
+          host_person_id: string | null
           id: string
           is_active: boolean
           location: string | null
@@ -1855,6 +1945,7 @@ export type Database = {
           room_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -1862,6 +1953,7 @@ export type Database = {
           created_by_name?: string | null
           description?: string | null
           group_type_id: string
+          host_person_id?: string | null
           id?: string
           is_active?: boolean
           location?: string | null
@@ -1880,6 +1972,7 @@ export type Database = {
           created_by_name?: string | null
           description?: string | null
           group_type_id?: string
+          host_person_id?: string | null
           id?: string
           is_active?: boolean
           location?: string | null
@@ -1893,11 +1986,83 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "fk_groups_host"
+            columns: ["host_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_groups_host"
+            columns: ["host_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "groups_group_type_id_fkey"
             columns: ["group_type_id"]
             isOneToOne: false
             referencedRelation: "group_types"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_history: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          created_at: string
+          field_name: string | null
+          household_id: string
+          id: string
+          new_value: string | null
+          notes: string | null
+          old_value: string | null
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name: string
+          created_at?: string
+          field_name?: string | null
+          household_id: string
+          id?: string
+          new_value?: string | null
+          notes?: string | null
+          old_value?: string | null
+          organization_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          field_name?: string | null
+          household_id?: string
+          id?: string
+          new_value?: string | null
+          notes?: string | null
+          old_value?: string | null
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_history_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_history_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["household_id"]
           },
         ]
       }
@@ -1915,6 +2080,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date?: string | null
@@ -1956,6 +2122,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_household_members_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       households: {
@@ -1977,6 +2150,7 @@ export type Database = {
           state: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_line1?: string | null
           address_line2?: string | null
@@ -2017,7 +2191,7 @@ export type Database = {
       }
       import_batches: {
         Row: {
-          column_mapping: Json
+          column_mapping: NonNullable<Json>
           committed_at: string | null
           created_at: string
           created_by: string | null
@@ -2031,8 +2205,9 @@ export type Database = {
           summary: Json | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          column_mapping?: Json
+          column_mapping?: NonNullable<Json>
           committed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -2047,7 +2222,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          column_mapping?: Json
+          column_mapping?: NonNullable<Json>
           committed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -2069,30 +2244,31 @@ export type Database = {
           created_at: string
           created_person_id: string | null
           diff: Json | null
-          errors: Json
+          errors: NonNullable<Json>
           id: string
           include: boolean
           match_person_id: string | null
           match_reason: string | null
           organization_id: string
-          parsed: Json
-          raw: Json
+          parsed: NonNullable<Json>
+          raw: NonNullable<Json>
           row_number: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
           created_person_id?: string | null
           diff?: Json | null
-          errors?: Json
+          errors?: NonNullable<Json>
           id?: string
           include?: boolean
           match_person_id?: string | null
           match_reason?: string | null
           organization_id: string
-          parsed?: Json
-          raw: Json
+          parsed?: NonNullable<Json>
+          raw: NonNullable<Json>
           row_number: number
           status?: string
         }
@@ -2101,14 +2277,14 @@ export type Database = {
           created_at?: string
           created_person_id?: string | null
           diff?: Json | null
-          errors?: Json
+          errors?: NonNullable<Json>
           id?: string
           include?: boolean
           match_person_id?: string | null
           match_reason?: string | null
           organization_id?: string
-          parsed?: Json
-          raw?: Json
+          parsed?: NonNullable<Json>
+          raw?: NonNullable<Json>
           row_number?: number
           status?: string
         }
@@ -2128,11 +2304,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "import_rows_created_person_id_fkey"
+            columns: ["created_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
+          {
             foreignKeyName: "import_rows_match_person_id_fkey"
             columns: ["match_person_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_rows_match_person_id_fkey"
+            columns: ["match_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
           },
         ]
       }
@@ -2149,6 +2339,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -2189,6 +2380,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_batch_key?: string | null
           created_at?: string
@@ -2271,6 +2463,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           child_person_id: string
           created_at?: string
@@ -2328,6 +2521,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_hold_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "kids_check_in_holds_serving_kids_session_id_fkey"
             columns: ["serving_kids_session_id"]
             isOneToOne: false
@@ -2355,6 +2555,7 @@ export type Database = {
           reason: string | null
           to_room_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by_name: string
@@ -2409,6 +2610,7 @@ export type Database = {
           rotated_at: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           batch_id: string
@@ -2486,6 +2688,7 @@ export type Database = {
           today_note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assignment_reason?: string | null
           batch_id: string
@@ -2571,11 +2774,25 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_check_ins_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_kids_check_ins_picked_up_by"
             columns: ["picked_up_by_person_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_kids_check_ins_picked_up_by"
+            columns: ["picked_up_by_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
           },
           {
             foreignKeyName: "fk_kids_check_ins_session"
@@ -2646,6 +2863,7 @@ export type Database = {
           set_by: string | null
           set_by_name: string
         }
+        ComputedFields: never
         Insert: {
           child_person_id: string
           grade_sort_at_set?: number | null
@@ -2674,6 +2892,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_kids_room_pref_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       kids_classroom_teachers: {
@@ -2692,6 +2917,7 @@ export type Database = {
           room_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -2730,6 +2956,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_kids_classroom_teachers_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       kids_consent_exceptions: {
@@ -2743,6 +2976,7 @@ export type Database = {
           organization_id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           child_person_id: string
           granted_at?: string
@@ -2772,6 +3006,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_consent_exception_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "kids_consent_exceptions_kids_session_id_fkey"
             columns: ["kids_session_id"]
             isOneToOne: false
@@ -2792,6 +3033,7 @@ export type Database = {
           updated_by: string | null
           updated_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enforce_from?: string | null
@@ -2827,6 +3069,7 @@ export type Database = {
           sent_by: string | null
           sent_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           emails: number
           household_id: string
@@ -2855,6 +3098,13 @@ export type Database = {
             referencedRelation: "households"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "kids_consent_reminders_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["household_id"]
+          },
         ]
       }
       kids_events: {
@@ -2878,6 +3128,7 @@ export type Database = {
           service_starts_local: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_expire_minutes_after_end?: number
           auto_open_dow?: number | null
@@ -2934,6 +3185,7 @@ export type Database = {
           sent_by_name: string | null
           subject: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           came_within_days?: number | null
@@ -2973,6 +3225,7 @@ export type Database = {
           organization_id: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           author_name: string
@@ -3039,6 +3292,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_summary?: string | null
           check_in_id?: string | null
@@ -3118,6 +3372,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_incident_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "kids_incidents_check_in_id_fkey"
             columns: ["check_in_id"]
             isOneToOne: false
@@ -3155,6 +3416,7 @@ export type Database = {
           source: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           check_in_id?: string | null
           child_person_id: string
@@ -3206,6 +3468,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_late_pickup_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "kids_late_pickups_check_in_id_fkey"
             columns: ["check_in_id"]
             isOneToOne: false
@@ -3237,6 +3506,7 @@ export type Database = {
           scope_room_ids: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           claimed_user_id?: string | null
@@ -3275,6 +3545,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "kids_leader_invites_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
         ]
       }
       kids_leader_scope: {
@@ -3288,6 +3565,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -3310,6 +3588,94 @@ export type Database = {
         }
         Relationships: []
       }
+      kids_parent_pages: {
+        Row: {
+          check_in_id: string
+          child_person_id: string | null
+          created_at: string
+          household_id: string | null
+          id: string
+          kids_session_id: string | null
+          organization_id: string
+          reason: string
+          recipients: number
+          room_name: string | null
+          sent_by_auth_user: string | null
+          sent_by_name: string
+          sent_by_person_id: string | null
+          sent_by_volunteer_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          check_in_id: string
+          child_person_id?: string | null
+          created_at?: string
+          household_id?: string | null
+          id?: string
+          kids_session_id?: string | null
+          organization_id: string
+          reason: string
+          recipients: number
+          room_name?: string | null
+          sent_by_auth_user?: string | null
+          sent_by_name: string
+          sent_by_person_id?: string | null
+          sent_by_volunteer_id?: string | null
+        }
+        Update: {
+          check_in_id?: string
+          child_person_id?: string | null
+          created_at?: string
+          household_id?: string | null
+          id?: string
+          kids_session_id?: string | null
+          organization_id?: string
+          reason?: string
+          recipients?: number
+          room_name?: string | null
+          sent_by_auth_user?: string | null
+          sent_by_name?: string
+          sent_by_person_id?: string | null
+          sent_by_volunteer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kids_parent_pages_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "kids_check_ins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kids_parent_pages_child_person_id_fkey"
+            columns: ["child_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kids_parent_pages_child_person_id_fkey"
+            columns: ["child_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "kids_parent_pages_sent_by_person_id_fkey"
+            columns: ["sent_by_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kids_parent_pages_sent_by_person_id_fkey"
+            columns: ["sent_by_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
+        ]
+      }
       kids_pickup_authorizations: {
         Row: {
           authorized_person_id: string
@@ -3327,6 +3693,7 @@ export type Database = {
           relationship_note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           authorized_person_id: string
           child_person_id: string
@@ -3368,13 +3735,85 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_pickup_auth_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_kids_pickup_auth_person"
             columns: ["authorized_person_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_kids_pickup_auth_person"
+            columns: ["authorized_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
+      }
+      kids_pickup_passes: {
+        Row: {
+          id: string
+          issued_at: string
+          issued_by: string | null
+          issued_by_name: string
+          issued_via: string
+          kind: string
+          last_used_at: string | null
+          organization_id: string
+          person_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          revoked_by_name: string | null
+          revoked_reason: string | null
+          token: string | null
+          token_hash: string
+          use_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          issued_by_name: string
+          issued_via: string
+          kind: string
+          last_used_at?: string | null
+          organization_id: string
+          person_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          revoked_by_name?: string | null
+          revoked_reason?: string | null
+          token?: string | null
+          token_hash: string
+          use_count?: number
+        }
+        Update: {
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          issued_by_name?: string
+          issued_via?: string
+          kind?: string
+          last_used_at?: string | null
+          organization_id?: string
+          person_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          revoked_by_name?: string | null
+          revoked_reason?: string | null
+          token?: string | null
+          token_hash?: string
+          use_count?: number
+        }
+        Relationships: []
       }
       kids_pickup_restrictions: {
         Row: {
@@ -3394,6 +3833,7 @@ export type Database = {
           restricted_person_name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           child_person_id: string
           created_at?: string
@@ -3437,11 +3877,76 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_restriction_child"
+            columns: ["child_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_kids_restriction_person"
             columns: ["restricted_person_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_kids_restriction_person"
+            columns: ["restricted_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+        ]
+      }
+      kids_pre_check_ins: {
+        Row: {
+          allergy_confirmed: boolean
+          cancelled_at: string | null
+          child_person_id: string
+          consumed_at: string | null
+          consumed_check_in_id: string | null
+          created_at: string
+          id: string
+          kids_session_id: string
+          organization_id: string
+          requested_by_auth_user: string | null
+          requested_by_person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergy_confirmed?: boolean
+          cancelled_at?: string | null
+          child_person_id: string
+          consumed_at?: string | null
+          consumed_check_in_id?: string | null
+          created_at?: string
+          id?: string
+          kids_session_id: string
+          organization_id: string
+          requested_by_auth_user?: string | null
+          requested_by_person_id: string
+        }
+        Update: {
+          allergy_confirmed?: boolean
+          cancelled_at?: string | null
+          child_person_id?: string
+          consumed_at?: string | null
+          consumed_check_in_id?: string | null
+          created_at?: string
+          id?: string
+          kids_session_id?: string
+          organization_id?: string
+          requested_by_auth_user?: string | null
+          requested_by_person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kids_pre_check_ins_kids_session_id_fkey"
+            columns: ["kids_session_id"]
+            isOneToOne: false
+            referencedRelation: "kids_sessions"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3457,6 +3962,7 @@ export type Database = {
           room_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity_override?: number | null
           closed_reason?: string | null
@@ -3503,6 +4009,7 @@ export type Database = {
           updated_at: string
           was_background_check_current: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ended_at?: string | null
@@ -3538,6 +4045,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_kids_staffing_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_kids_staffing_session"
             columns: ["kids_session_id", "organization_id"]
             isOneToOne: false
@@ -3562,6 +4076,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           created_at?: string
@@ -3614,6 +4129,7 @@ export type Database = {
           token_hash: string
           volunteer_id: string
         }
+        ComputedFields: never
         Insert: {
           ended_at?: string | null
           expires_at: string
@@ -3663,6 +4179,7 @@ export type Database = {
           rotated_at: string
           volunteer_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failed_attempts?: number
@@ -3706,6 +4223,7 @@ export type Database = {
           training_completed_on: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           background_check_expires_on?: string | null
           background_check_reference?: string | null
@@ -3742,6 +4260,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_kids_volunteers_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       membership_statuses: {
@@ -3757,6 +4282,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           counts_as_active?: boolean
@@ -3791,6 +4317,7 @@ export type Database = {
           ministry_id: string
           organization_id: string
         }
+        ComputedFields: never
         Insert: {
           alias: string
           created_at?: string
@@ -3823,6 +4350,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -3862,11 +4390,76 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_ministry_assignments_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "ministry_assignments_ministry_role_id_fkey"
             columns: ["ministry_role_id"]
             isOneToOne: false
             referencedRelation: "ministry_roles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      ministry_members: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          joined_on: string
+          left_on: string | null
+          ministry_id: string
+          notes: string | null
+          organization_id: string
+          person_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          joined_on?: string
+          left_on?: string | null
+          ministry_id: string
+          notes?: string | null
+          organization_id: string
+          person_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          joined_on?: string
+          left_on?: string | null
+          ministry_id?: string
+          notes?: string | null
+          organization_id?: string
+          person_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_ministry_members_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_ministry_members_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
           },
         ]
       }
@@ -3883,6 +4476,7 @@ export type Database = {
           source: string
           source_profile_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3922,6 +4516,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -3960,6 +4555,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -4017,6 +4613,7 @@ export type Database = {
           status: string
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           attachment_bucket?: string | null
           attachment_filename?: string | null
@@ -4097,6 +4694,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notification_log_child_person_id_fkey"
+            columns: ["child_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
+          {
             foreignKeyName: "notification_log_consent_signature_id_fkey"
             columns: ["consent_signature_id"]
             isOneToOne: false
@@ -4125,11 +4729,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notification_log_recipient_person_id_fkey"
+            columns: ["recipient_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
+          {
             foreignKeyName: "notification_log_sent_by_person_id_fkey"
             columns: ["sent_by_person_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_sent_by_person_id_fkey"
+            columns: ["sent_by_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
           },
         ]
       }
@@ -4141,6 +4759,8 @@ export type Database = {
           amharic_name: string | null
           birth_month: number | null
           birth_year: number | null
+          budget_sms_consent_at: string | null
+          budget_sms_consent_phone: string | null
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -4171,9 +4791,11 @@ export type Database = {
           school_grade_id: string | null
           search_name: string | null
           sms_consent_at: string | null
+          sms_consent_phone: string | null
           sms_opted_out_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_lord_is_approximate?: boolean
           accepted_lord_month?: number | null
@@ -4181,6 +4803,8 @@ export type Database = {
           amharic_name?: string | null
           birth_month?: number | null
           birth_year?: number | null
+          budget_sms_consent_at?: string | null
+          budget_sms_consent_phone?: string | null
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -4204,13 +4828,14 @@ export type Database = {
           notify_by_sms?: boolean
           organization_id: string
           phone?: string | null
-          phone_digits?: string | null
+          phone_digits?: never
           photo_path?: string | null
           preferred_name?: string | null
           profile_id?: string | null
           school_grade_id?: string | null
-          search_name?: string | null
+          search_name?: never
           sms_consent_at?: string | null
+          sms_consent_phone?: string | null
           sms_opted_out_at?: string | null
           updated_at?: string
         }
@@ -4221,6 +4846,8 @@ export type Database = {
           amharic_name?: string | null
           birth_month?: number | null
           birth_year?: number | null
+          budget_sms_consent_at?: string | null
+          budget_sms_consent_phone?: string | null
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -4244,13 +4871,14 @@ export type Database = {
           notify_by_sms?: boolean
           organization_id?: string
           phone?: string | null
-          phone_digits?: string | null
+          phone_digits?: never
           photo_path?: string | null
           preferred_name?: string | null
           profile_id?: string | null
           school_grade_id?: string | null
-          search_name?: string | null
+          search_name?: never
           sms_consent_at?: string | null
+          sms_consent_phone?: string | null
           sms_opted_out_at?: string | null
           updated_at?: string
         }
@@ -4268,6 +4896,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "people_merged_into_person_id_fkey"
+            columns: ["merged_into_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
           },
           {
             foreignKeyName: "people_school_grade_id_fkey"
@@ -4292,6 +4927,7 @@ export type Database = {
           organization_id: string
           person_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -4326,6 +4962,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "people_history_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
         ]
       }
       person_duplicate_dismissals: {
@@ -4337,6 +4980,7 @@ export type Database = {
           organization_id: string
           person_ids: string[]
         }
+        ComputedFields: never
         Insert: {
           dismissed_at?: string
           dismissed_by?: string | null
@@ -4368,6 +5012,7 @@ export type Database = {
           relationship: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alt_phone?: string | null
           created_at?: string
@@ -4400,6 +5045,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_person_emergency_contacts_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       person_photos: {
@@ -4414,6 +5066,7 @@ export type Database = {
           uploaded_by: string | null
           uploaded_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4444,6 +5097,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_person_photos_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       person_relationships: {
@@ -4460,6 +5120,7 @@ export type Database = {
           start_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date?: string | null
@@ -4495,11 +5156,25 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_person_relationships_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_person_relationships_related"
             columns: ["related_person_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_person_relationships_related"
+            columns: ["related_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
           },
           {
             foreignKeyName: "person_relationships_relationship_type_id_fkey"
@@ -4527,6 +5202,7 @@ export type Database = {
           updated_by: string | null
           updated_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           allergies?: string | null
           allergy_label_short?: string | null
@@ -4567,6 +5243,13 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_person_sensitive_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
       person_sensitive_history: {
@@ -4585,6 +5268,7 @@ export type Database = {
           special_needs: string | null
           special_needs_flag: boolean | null
         }
+        ComputedFields: never
         Insert: {
           allergies?: string | null
           allergy_severity?: string | null
@@ -4631,6 +5315,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follow_up_owner_person_id?: string | null
@@ -4666,10 +5351,99 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_service_interests_owner"
+            columns: ["follow_up_owner_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_service_interests_person"
             columns: ["person_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_service_interests_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+        ]
+      }
+      prayer_requests: {
+        Row: {
+          answered_at: string | null
+          created_at: string
+          created_by: string
+          created_by_name: string | null
+          household_id: string | null
+          id: string
+          is_private: boolean
+          organization_id: string
+          person_id: string | null
+          request: string
+          updated_at: string
+          visit_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          is_private?: boolean
+          organization_id: string
+          person_id?: string | null
+          request: string
+          updated_at?: string
+          visit_id?: string | null
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          is_private?: boolean
+          organization_id?: string
+          person_id?: string | null
+          request?: string
+          updated_at?: string
+          visit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_prayer_requests_household"
+            columns: ["household_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_prayer_requests_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_prayer_requests_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_prayer_requests_visit"
+            columns: ["visit_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
             referencedColumns: ["id", "organization_id"]
           },
         ]
@@ -4685,6 +5459,7 @@ export type Database = {
           updated_by: string | null
           updated_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           basis: string
           organization_id: string
@@ -4720,6 +5495,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -4761,6 +5537,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           created_at?: string
@@ -4817,6 +5594,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -4839,6 +5617,279 @@ export type Database = {
         }
         Relationships: []
       }
+      sms_consent_events: {
+        Row: {
+          actor_auth_user: string | null
+          actor_name: string | null
+          consent_document_version: number | null
+          consent_signature_id: string | null
+          consent_text: string | null
+          consent_version: number | null
+          created_at: string
+          event: string
+          id: string
+          note: string | null
+          organization_id: string | null
+          person_id: string | null
+          phone: string
+          program: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_auth_user?: string | null
+          actor_name?: string | null
+          consent_document_version?: number | null
+          consent_signature_id?: string | null
+          consent_text?: string | null
+          consent_version?: number | null
+          created_at?: string
+          event: string
+          id?: string
+          note?: string | null
+          organization_id?: string | null
+          person_id?: string | null
+          phone: string
+          program?: string
+          source: string
+        }
+        Update: {
+          actor_auth_user?: string | null
+          actor_name?: string | null
+          consent_document_version?: number | null
+          consent_signature_id?: string | null
+          consent_text?: string | null
+          consent_version?: number | null
+          created_at?: string
+          event?: string
+          id?: string
+          note?: string | null
+          organization_id?: string | null
+          person_id?: string | null
+          phone?: string
+          program?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_consent_events_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_consent_events_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
+          },
+        ]
+      }
+      sms_program: {
+        Row: {
+          budget_consent_version: number
+          consent_version: number
+          help_web: string
+          id: number
+          page_cooldown: string
+          terms_url: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget_consent_version?: number
+          consent_version?: number
+          help_web?: string
+          id?: number
+          page_cooldown?: string
+          terms_url?: string
+          updated_at?: string
+        }
+        Update: {
+          budget_consent_version?: number
+          consent_version?: number
+          help_web?: string
+          id?: number
+          page_cooldown?: string
+          terms_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      smt_batches: {
+        Row: {
+          batch_number: number
+          created_at: string
+          ends_on: string | null
+          id: string
+          ministry_id: string
+          name: string | null
+          notes: string | null
+          organization_id: string
+          starts_on: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_number: number
+          created_at?: string
+          ends_on?: string | null
+          id?: string
+          ministry_id: string
+          name?: string | null
+          notes?: string | null
+          organization_id: string
+          starts_on?: string | null
+          updated_at?: string
+        }
+        Update: {
+          batch_number?: number
+          created_at?: string
+          ends_on?: string | null
+          id?: string
+          ministry_id?: string
+          name?: string | null
+          notes?: string | null
+          organization_id?: string
+          starts_on?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      smt_follow_ups: {
+        Row: {
+          created_at: string
+          created_by: string
+          created_by_name: string | null
+          followed_up_on: string
+          id: string
+          next_follow_up_on: string | null
+          notes: string | null
+          organization_id: string
+          participant_id: string
+          service_status: string
+          serving_elsewhere: string | null
+          serving_ministry_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          followed_up_on?: string
+          id?: string
+          next_follow_up_on?: string | null
+          notes?: string | null
+          organization_id: string
+          participant_id: string
+          service_status: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          followed_up_on?: string
+          id?: string
+          next_follow_up_on?: string | null
+          notes?: string | null
+          organization_id?: string
+          participant_id?: string
+          service_status?: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_smt_follow_ups_participant"
+            columns: ["participant_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "smt_participants"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      smt_participants: {
+        Row: {
+          batch_id: string
+          completed: boolean
+          created_at: string
+          id: string
+          notes: string | null
+          organization_id: string
+          person_id: string
+          preferred_ministry_id: string | null
+          service_status: string
+          serving_elsewhere: string | null
+          serving_ministry_id: string | null
+          status_as_of: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          completed?: boolean
+          created_at?: string
+          id?: string
+          notes?: string | null
+          organization_id: string
+          person_id: string
+          preferred_ministry_id?: string | null
+          service_status?: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+          status_as_of?: string
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          completed?: boolean
+          created_at?: string
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          person_id?: string
+          preferred_ministry_id?: string | null
+          service_status?: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+          status_as_of?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_smt_participants_batch"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "smt_batch_report"
+            referencedColumns: ["batch_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_smt_participants_batch"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "smt_batches"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_smt_participants_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_smt_participants_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+        ]
+      }
       training_attendance: {
         Row: {
           attendance_status: string
@@ -4855,6 +5906,7 @@ export type Database = {
           training_session_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attendance_status?: string
           attended_on?: string | null
@@ -4894,6 +5946,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_training_attendance_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_training_attendance_session"
             columns: ["training_session_id", "organization_id"]
             isOneToOne: false
@@ -4919,6 +5978,7 @@ export type Database = {
           target_audience: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           code?: string | null
@@ -4963,6 +6023,7 @@ export type Database = {
           person_id: string | null
           training_session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           external_instructor_name?: string | null
@@ -4990,6 +6051,13 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_training_instructors_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_training_instructors_session"
             columns: ["training_session_id", "organization_id"]
             isOneToOne: false
@@ -5015,6 +6083,7 @@ export type Database = {
           training_course_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -5057,6 +6126,262 @@ export type Database = {
           },
         ]
       }
+      visit_assignment_visitors: {
+        Row: {
+          assignment_id: string
+          organization_id: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: string
+          organization_id: string
+          person_id: string
+        }
+        Update: {
+          assignment_id?: string
+          organization_id?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_vav_assignment"
+            columns: ["assignment_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visit_assignment_status"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_vav_assignment"
+            columns: ["assignment_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visit_assignments"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_vav_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_vav_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+        ]
+      }
+      visit_assignments: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_reason: string | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          household_id: string | null
+          id: string
+          ministry_id: string
+          note: string | null
+          organization_id: string
+          person_id: string | null
+          scheduled_on: string | null
+          updated_at: string
+          visit_id: string | null
+          window_end: string
+          window_kind: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id: string
+          note?: string | null
+          organization_id: string
+          person_id?: string | null
+          scheduled_on?: string | null
+          updated_at?: string
+          visit_id?: string | null
+          window_end: string
+          window_kind?: string
+          window_start: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id?: string
+          note?: string | null
+          organization_id?: string
+          person_id?: string | null
+          scheduled_on?: string | null
+          updated_at?: string
+          visit_id?: string | null
+          window_end?: string
+          window_kind?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_visit_assignments_household"
+            columns: ["household_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_assignments_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_assignments_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_assignments_visit"
+            columns: ["visit_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      visit_visitors: {
+        Row: {
+          organization_id: string
+          person_id: string
+          visit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          organization_id: string
+          person_id: string
+          visit_id: string
+        }
+        Update: {
+          organization_id?: string
+          person_id?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_visit_visitors_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_visitors_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_visitors_visit"
+            columns: ["visit_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      visits: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          follow_up_done_at: string | null
+          follow_up_needed: boolean
+          follow_up_on: string | null
+          household_id: string | null
+          id: string
+          ministry_id: string
+          notes: string | null
+          organization_id: string
+          person_id: string | null
+          updated_at: string
+          visit_type: string
+          visited_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          follow_up_done_at?: string | null
+          follow_up_needed?: boolean
+          follow_up_on?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id: string
+          notes?: string | null
+          organization_id: string
+          person_id?: string | null
+          updated_at?: string
+          visit_type: string
+          visited_on: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          follow_up_done_at?: string | null
+          follow_up_needed?: boolean
+          follow_up_on?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id?: string
+          notes?: string | null
+          organization_id?: string
+          person_id?: string | null
+          updated_at?: string
+          visit_type?: string
+          visited_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_visits_household"
+            columns: ["household_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visits_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visits_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+        ]
+      }
       workflow_card_activities: {
         Row: {
           actor_auth_user: string | null
@@ -5071,6 +6396,7 @@ export type Database = {
           organization_id: string
           to_step_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_auth_user?: string | null
           actor_name?: string | null
@@ -5104,6 +6430,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_card_activities_assignee_person_id_fkey"
+            columns: ["assignee_person_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id"]
           },
           {
             foreignKeyName: "workflow_card_activities_card_id_fkey"
@@ -5148,6 +6481,7 @@ export type Database = {
           updated_at: string
           workflow_id: string
         }
+        ComputedFields: never
         Insert: {
           assignee_person_id?: string | null
           completed_at?: string | null
@@ -5195,11 +6529,25 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "fk_workflow_cards_assignee"
+            columns: ["assignee_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
             foreignKeyName: "fk_workflow_cards_person"
             columns: ["person_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_workflow_cards_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
           },
           {
             foreignKeyName: "fk_workflow_cards_step"
@@ -5230,6 +6578,7 @@ export type Database = {
           updated_at: string
           workflow_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -5279,6 +6628,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_add_on_status_code?: string | null
           category?: string | null
@@ -5315,11 +6665,191 @@ export type Database = {
             referencedRelation: "people"
             referencedColumns: ["id", "organization_id"]
           },
+          {
+            foreignKeyName: "fk_workflows_default_assignee"
+            columns: ["default_assignee_person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      smt_batch_report: {
+        Row: {
+          assigned_now: number | null
+          batch_id: string | null
+          batch_number: number | null
+          ends_on: string | null
+          ministry_id: string | null
+          name: string | null
+          not_yet: number | null
+          organization_id: string | null
+          participants: number | null
+          pct_serving_any: number | null
+          pct_serving_here: number | null
+          serving_elsewhere: number | null
+          serving_here: number | null
+          starts_on: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      smt_serving_where: {
+        Row: {
+          batch_id: string | null
+          ministry_name: string | null
+          organization_id: string | null
+          people: number | null
+          service_status: string | null
+          serving_elsewhere: string | null
+          serving_ministry_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "fk_smt_participants_batch"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "smt_batch_report"
+            referencedColumns: ["batch_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_smt_participants_batch"
+            columns: ["batch_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "smt_batches"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      visit_assignment_status: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_reason: string | null
+          created_at: string | null
+          created_by: string | null
+          created_by_name: string | null
+          household_id: string | null
+          id: string | null
+          ministry_id: string | null
+          note: string | null
+          organization_id: string | null
+          person_id: string | null
+          scheduled_on: string | null
+          status: string | null
+          updated_at: string | null
+          visit_id: string | null
+          window_end: string | null
+          window_kind: string | null
+          window_start: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string | null
+          ministry_id?: string | null
+          note?: string | null
+          organization_id?: string | null
+          person_id?: string | null
+          scheduled_on?: string | null
+          status?: never
+          updated_at?: string | null
+          visit_id?: string | null
+          window_end?: string | null
+          window_kind?: string | null
+          window_start?: string | null
+        }
+        Update: {
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string | null
+          ministry_id?: string | null
+          note?: string | null
+          organization_id?: string | null
+          person_id?: string | null
+          scheduled_on?: string | null
+          status?: never
+          updated_at?: string | null
+          visit_id?: string | null
+          window_end?: string | null
+          window_kind?: string | null
+          window_start?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_visit_assignments_household"
+            columns: ["household_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_assignments_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_assignments_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visitation_coverage"
+            referencedColumns: ["person_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "fk_visit_assignments_visit"
+            columns: ["visit_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      visitation_coverage: {
+        Row: {
+          city: string | null
+          first_name: string | null
+          household_id: string | null
+          household_name: string | null
+          is_child: boolean | null
+          last_name: string | null
+          last_visit_id: string | null
+          last_visit_type: string | null
+          last_visited_by: string | null
+          last_visited_on: string | null
+          membership_status_id: string | null
+          open_assignment_count: number | null
+          open_assignment_id: string | null
+          open_assignment_status: string | null
+          open_window_end: string | null
+          open_window_start: string | null
+          organization_id: string | null
+          person_id: string | null
+          postal_code: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "people_membership_status_id_fkey"
+            columns: ["membership_status_id"]
+            isOneToOne: false
+            referencedRelation: "membership_statuses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       add_child_to_household: {
@@ -5500,6 +7030,21 @@ export type Database = {
           skipped: number
         }[]
       }
+      budget_sms_consent_text: { Args: { _phone: string }; Returns: string }
+      budget_sms_eligible: { Args: { _user_id: string }; Returns: boolean }
+      budget_sms_not_before: {
+        Args: { _at?: string; _organization_id: string }
+        Returns: string
+      }
+      budget_sms_person: {
+        Args: { _organization_id: string; _user_id: string }
+        Returns: string
+      }
+      can_care_edit: { Args: { _organization_id: string }; Returns: boolean }
+      can_manage_group: {
+        Args: { _group_type_id: string; _ministry_id: string }
+        Returns: boolean
+      }
       can_manage_photos_of: { Args: { _person_id: string }; Returns: boolean }
       can_manage_workflows: {
         Args: { _organization_id: string }
@@ -5518,6 +7063,22 @@ export type Database = {
         Returns: boolean
       }
       can_view_photos_of: { Args: { _person_id: string }; Returns: boolean }
+      care_add_person: {
+        Args: {
+          _confirmed_new?: boolean
+          _organization_id: string
+          _person: Json
+        }
+        Returns: string
+      }
+      care_can_manage_group_roster: {
+        Args: { _group_id: string }
+        Returns: boolean
+      }
+      care_can_view_group_roster: {
+        Args: { _group_id: string }
+        Returns: boolean
+      }
       check_in_children: {
         Args: {
           _assignment_reason?: string
@@ -5764,7 +7325,10 @@ export type Database = {
           version: number
         }[]
       }
-      current_profile_name: { Args: never; Returns: string }
+      current_profile_name: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       delete_person_photo: { Args: { _photo_id: string }; Returns: string }
       delete_person_relationship: {
         Args: { _relationship_id: string }
@@ -5818,8 +7382,14 @@ export type Database = {
         Args: { _organization_id: string; _person_ids: string[] }
         Returns: undefined
       }
-      dispatch_consent_pdf: { Args: never; Returns: undefined }
-      dispatch_kids_notifications: { Args: never; Returns: undefined }
+      dispatch_consent_pdf: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_kids_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       duplicate_dismissals: {
         Args: { _organization_id: string }
         Returns: {
@@ -5834,7 +7404,10 @@ export type Database = {
         Returns: undefined
       }
       end_session_staff: { Args: { _staffing_id: string }; Returns: undefined }
-      expire_stale_check_ins: { Args: never; Returns: number }
+      expire_stale_check_ins: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       family_link_candidates: {
         Args: { _person_id: string; _search?: string }
         Returns: {
@@ -5862,7 +7435,10 @@ export type Database = {
           tier: number
         }[]
       }
-      generate_pickup_code: { Args: never; Returns: string }
+      generate_pickup_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       giving_batches_list: {
         Args: { _limit?: number; _organization_id: string }
         Returns: {
@@ -6024,6 +7600,21 @@ export type Database = {
         Args: { _household_id: string }
         Returns: string
       }
+      household_pickup_pass: {
+        Args: { _person_id: string; _reissue?: boolean }
+        Returns: {
+          holder_name: string
+          issued_at: string
+          kind: string
+          pass_id: string
+          person_id: string
+          token: string
+        }[]
+      }
+      household_revoke_pickup_pass: {
+        Args: { _person_id: string }
+        Returns: boolean
+      }
       household_summaries: {
         Args: { _organization_id: string }
         Returns: {
@@ -6064,9 +7655,33 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_kiosk_session: { Args: never; Returns: boolean }
+      is_care_group_type: {
+        Args: { _care_type: string; _group_type_id: string }
+        Returns: boolean
+      }
+      is_care_ministry: {
+        Args: {
+          _care_type: string
+          _ministry_id: string
+          _organization_id: string
+        }
+        Returns: boolean
+      }
+      is_care_team: {
+        Args: { _care_type: string; _organization_id: string }
+        Returns: boolean
+      }
+      is_kiosk_session: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_pastor: { Args: { _organization_id: string }; Returns: boolean }
       join_group: { Args: { _group_id: string }; Returns: string }
       join_ministry: { Args: { _ministry_id: string }; Returns: string }
+      kids_actor_room_scope: {
+        Args: {
+          _kids_session_id: string
+          a: Database["church"]["CompositeTypes"]["resolved_actor"]
+        }
+        Returns: string[]
+      }
       kids_add_incident_note: {
         Args: { _body: string; _incident_id: string }
         Returns: string
@@ -6102,8 +7717,14 @@ export type Database = {
           volunteers: number
         }[]
       }
-      kids_auto_close_sessions: { Args: never; Returns: number }
-      kids_auto_open_sessions: { Args: never; Returns: number }
+      kids_auto_close_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      kids_auto_open_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       kids_batch_is_replayable: {
         Args: { _batch_id: string }
         Returns: boolean
@@ -6208,9 +7829,12 @@ export type Database = {
           updated_by_name: string
         }[]
       }
-      kids_consent_reminder_sweep: { Args: never; Returns: number }
+      kids_consent_reminder_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       kids_consent_resign_sweep: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           overdue: number
           reminded: number
@@ -6411,7 +8035,7 @@ export type Database = {
           times_in_range: number
         }[]
       }
-      kids_leader_orgs: { Args: never; Returns: string[] }
+      kids_leader_orgs: { Args: Record<PropertyKey, never>; Returns: string[] }
       kids_leader_room_ids: {
         Args: { _organization_id: string }
         Returns: string[]
@@ -6509,8 +8133,17 @@ export type Database = {
           person_id: string
         }[]
       }
+      kids_ministry_fit: {
+        Args: {
+          _birth_month: number
+          _birth_year: number
+          _organization_id: string
+          _school_grade_id: string
+        }
+        Returns: string
+      }
       kids_my_incidents: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           child_name: string
           decline_reason: string
@@ -6522,6 +8155,16 @@ export type Database = {
           room_name: string
           severity: string
           status: string
+        }[]
+      }
+      kids_needs_grade_list: {
+        Args: { _organization_id: string }
+        Returns: {
+          child_name: string
+          household_id: string
+          household_name: string
+          last_check_in: string
+          person_id: string
         }[]
       }
       kids_notification_log: {
@@ -6578,6 +8221,180 @@ export type Database = {
           session_id: string
           was_created: boolean
         }[]
+      }
+      kids_page_status: {
+        Args: { _kids_session_id: string; _shift_token?: string }
+        Returns: {
+          can_page: boolean
+          check_in_id: string
+          last_paged_at: string
+          last_paged_by: string
+          last_reason: string
+          next_allowed_at: string
+          recipient_list: Json
+          recipients: number
+        }[]
+      }
+      kids_pass_allergy_label: {
+        Args: { _child_person_id: string }
+        Returns: string
+      }
+      kids_pass_assert_office: { Args: { _person_id: string }; Returns: string }
+      kids_pass_child_stops: {
+        Args: {
+          _allergy_ok?: string[]
+          _child_ids: string[]
+          _kids_session_id: string
+          _organization_id: string
+          _room_ids?: string[]
+        }
+        Returns: {
+          allergy_label: string
+          child_person_id: string
+          consent_state: string
+          fit: string
+          room_full: boolean
+          room_id: string
+          room_name: string
+          stop_reason: string
+        }[]
+      }
+      kids_pass_children: {
+        Args: { _person_id: string }
+        Returns: {
+          child_person_id: string
+          fit: string
+          household_id: string
+          relation: string
+        }[]
+      }
+      kids_pass_hash: { Args: { _token: string }; Returns: string }
+      kids_pass_household_may_manage: {
+        Args: { _pickup_person_id: string }
+        Returns: boolean
+      }
+      kids_pass_is_household_adult: {
+        Args: { _person_id: string }
+        Returns: boolean
+      }
+      kids_pass_issue: {
+        Args: { _actor_name: string; _person_id: string; _via: string }
+        Returns: string
+      }
+      kids_pass_kiosk_station: {
+        Args: {
+          _station_id: string
+          a: Database["church"]["CompositeTypes"]["resolved_actor"]
+        }
+        Returns: string
+      }
+      kids_pass_log: {
+        Args: {
+          _action: string
+          _actor_name: string
+          _extra?: Json
+          _organization_id: string
+          _outcome: string
+          _pass_id: string
+          _person_id: string
+          _station_id?: string
+          _where: string
+        }
+        Returns: undefined
+      }
+      kids_pass_lookup: {
+        Args: { _token: string }
+        Returns: {
+          id: string
+          issued_at: string
+          issued_by: string | null
+          issued_by_name: string
+          issued_via: string
+          kind: string
+          last_used_at: string | null
+          organization_id: string
+          person_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          revoked_by_name: string | null
+          revoked_reason: string | null
+          token: string | null
+          token_hash: string
+          use_count: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "kids_pickup_passes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      kids_pass_me: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted_lord_is_approximate: boolean
+          accepted_lord_month: number | null
+          accepted_lord_year: number | null
+          amharic_name: string | null
+          birth_month: number | null
+          birth_year: number | null
+          budget_sms_consent_at: string | null
+          budget_sms_consent_phone: string | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          deceased: boolean
+          email: string | null
+          first_name: string
+          gender: string | null
+          id: string
+          inactive_reason: string | null
+          is_active: boolean
+          is_child: boolean
+          last_name: string
+          marital_status: string | null
+          member_number: string | null
+          member_since: string | null
+          membership_status_id: string | null
+          merged_into_person_id: string | null
+          middle_name: string | null
+          notes: string | null
+          notify_by_email: boolean
+          notify_by_sms: boolean
+          organization_id: string
+          phone: string | null
+          phone_digits: string | null
+          photo_path: string | null
+          preferred_name: string | null
+          profile_id: string | null
+          school_grade_id: string | null
+          search_name: string | null
+          sms_consent_at: string | null
+          sms_consent_phone: string | null
+          sms_opted_out_at: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "people"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      kids_pass_name: { Args: { _person_id: string }; Returns: string }
+      kids_pass_new_token: { Args: Record<PropertyKey, never>; Returns: string }
+      kids_pass_revoke: {
+        Args: {
+          _actor_name: string
+          _person_id: string
+          _reason: string
+          _via: string
+        }
+        Returns: boolean
+      }
+      kids_pre_checked_allergy_ok: {
+        Args: { _kids_session_id: string }
+        Returns: string[]
       }
       kids_preferred_room_for_child: {
         Args: {
@@ -6649,7 +8466,10 @@ export type Database = {
         Args: { _code: string; _first_name: string }
         Returns: string
       }
-      kids_retention_sweep: { Args: never; Returns: number }
+      kids_retention_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       kids_review_incident: { Args: { _incident_id: string }; Returns: boolean }
       kids_room_roster: {
         Args: { _kids_session_id: string; _room_id?: string }
@@ -6737,7 +8557,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      kids_session_tick: { Args: never; Returns: undefined }
+      kids_session_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       kids_set_child_room_preference: {
         Args: {
           _child_person_id: string
@@ -6763,7 +8586,7 @@ export type Database = {
         Args: { _is_active: boolean; _station_id: string }
         Returns: undefined
       }
-      kids_settle_holds: { Args: never; Returns: number }
+      kids_settle_holds: { Args: Record<PropertyKey, never>; Returns: number }
       kids_sign_off_incident: {
         Args: { _admin_summary?: string; _incident_id: string }
         Returns: boolean
@@ -6811,6 +8634,35 @@ export type Database = {
         Args: { _org: string; _station_id: string }
         Returns: string
       }
+      kiosk_check_in_by_pass: {
+        Args: {
+          _allergy_confirmed?: string[]
+          _child_person_ids: string[]
+          _client_batch_key?: string
+          _kids_session_id: string
+          _room_ids?: string[]
+          _station_id?: string
+          _token: string
+        }
+        Returns: {
+          allergy_label: string
+          batch_id: string
+          check_in_id: string
+          child_name: string
+          child_person_id: string
+          consent_state: string
+          guardian_phone: string
+          has_restriction: boolean
+          pickup_code: string
+          pickup_token: string
+          refusal_code: string
+          refusal_message: string
+          refused: boolean
+          room_id: string
+          room_name: string
+          tag_number: number
+        }[]
+      }
       kiosk_find_household_by_phone: {
         Args: { _kids_session_id: string; _phone: string; _station_id?: string }
         Returns: {
@@ -6835,6 +8687,26 @@ export type Database = {
           station_name: string
         }[]
       }
+      kiosk_scan_pass: {
+        Args: { _kids_session_id: string; _station_id?: string; _token: string }
+        Returns: {
+          allergy_label: string
+          already_checked_in: boolean
+          child_name: string
+          child_person_id: string
+          consent_state: string
+          fit: string
+          grade_name: string
+          holder_name: string
+          household_name: string
+          pass_status: string
+          pre_checked: boolean
+          relation: string
+          room_id: string
+          room_name: string
+          stop_reason: string
+        }[]
+      }
       kiosk_session_bootstrap: {
         Args: { _station_id?: string; _today?: string }
         Returns: {
@@ -6853,12 +8725,43 @@ export type Database = {
         Args: { _person_id: string; _profile_id: string }
         Returns: undefined
       }
+      log_visit: { Args: { _payload: Json }; Returns: string }
       mask_email: { Args: { _email: string }; Returns: string }
       may_edit_child_medical: {
         Args: { _child_person_id: string }
         Returns: boolean
       }
-      my_admin_orgs: { Args: never; Returns: string[] }
+      ministry_care_type: { Args: { _ministry_id: string }; Returns: string }
+      ministry_impact: {
+        Args: { _coverage_months?: number; _ministry_id: string }
+        Returns: Json
+      }
+      my_admin_orgs: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_budget_sms_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_text: boolean
+          consent_at: string
+          consent_phone: string
+          consent_text: string
+          eligible: boolean
+          linked: boolean
+          opted_out_at: string
+          phone: string
+          phone_changed: boolean
+        }[]
+      }
+      my_care_ministries: { Args: { _care_type: string }; Returns: string[] }
+      my_care_orgs: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_care_workspaces: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          care_type: string
+          ministry_id: string
+          name: string
+          organization_id: string
+        }[]
+      }
       my_child_medical: {
         Args: { _child_person_id: string }
         Returns: {
@@ -6876,7 +8779,7 @@ export type Database = {
         }[]
       }
       my_children: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           birth_month: number
           birth_year: number
@@ -6907,8 +8810,15 @@ export type Database = {
           status: string
         }[]
       }
+      my_classroom_scope: {
+        Args: { _kids_session_id: string; _shift_token?: string }
+        Returns: {
+          room_ids: string[]
+          scope_kind: string
+        }[]
+      }
       my_consent_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           child_name: string
           child_person_id: string
@@ -6934,7 +8844,7 @@ export type Database = {
         }[]
       }
       my_family: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           editable: boolean
           first_name: string
@@ -6960,7 +8870,7 @@ export type Database = {
         }[]
       }
       my_giving_years: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           gift_count: number
           tax_year: number
@@ -6982,7 +8892,7 @@ export type Database = {
         }[]
       }
       my_groups: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           group_name: string
           group_type: string
@@ -6995,8 +8905,9 @@ export type Database = {
           role_name: string
         }[]
       }
+      my_home_cell_orgs: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_household_detail: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           address_line1: string
           address_line2: string
@@ -7010,9 +8921,9 @@ export type Database = {
           state: string
         }[]
       }
-      my_household_ids: { Args: never; Returns: string[] }
+      my_household_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_household_members: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           birth_month: number
           birth_year: number
@@ -7026,6 +8937,25 @@ export type Database = {
           phone: string
         }[]
       }
+      my_household_pickup_people: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          children: string[]
+          display_name: string
+          has_pass: boolean
+          issued_at: string
+          last_used_at: string
+          person_id: string
+        }[]
+      }
+      my_kids_session_today: {
+        Args: { _today?: string }
+        Returns: {
+          kids_session_id: string
+          session_date: string
+          session_label: string
+        }[]
+      }
       my_ministry_options: {
         Args: { _organization_id: string }
         Returns: {
@@ -7034,18 +8964,43 @@ export type Database = {
           name: string
         }[]
       }
-      my_orgs: { Args: never; Returns: string[] }
+      my_orgs: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_orgs_with_any: {
         Args: {
           _permissions: Database["church"]["Enums"]["module_permission"][]
         }
         Returns: string[]
       }
-      my_person_ids: { Args: never; Returns: string[] }
+      my_person_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_person_in_org: { Args: { _organization_id: string }; Returns: string }
+      my_pickup_pass: {
+        Args: { _reissue?: boolean }
+        Returns: {
+          children: string[]
+          holder_name: string
+          issued_at: string
+          kind: string
+          pass_id: string
+          person_id: string
+          token: string
+        }[]
+      }
       my_portal_summary: { Args: { _organization_id: string }; Returns: Json }
+      my_pre_check_in_children: {
+        Args: { _kids_session_id: string }
+        Returns: {
+          allergy_confirmed: boolean
+          allergy_label: string
+          already_checked_in: boolean
+          child_name: string
+          child_person_id: string
+          fit: string
+          grade_name: string
+          pre_checked: boolean
+        }[]
+      }
       my_serving: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           assignment_id: string
           is_leadership_role: boolean
@@ -7055,6 +9010,14 @@ export type Database = {
           role_name: string
           start_date: string
         }[]
+      }
+      my_set_pre_check_in: {
+        Args: {
+          _allergy_confirmed?: string[]
+          _child_ids: string[]
+          _kids_session_id: string
+        }
+        Returns: number
       }
       my_statement: {
         Args: { _organization_id: string; _year: number }
@@ -7092,6 +9055,46 @@ export type Database = {
           phone: string
         }[]
       }
+      office_pickup_pass_status: {
+        Args: { _person_id: string }
+        Returns: {
+          eligible: boolean
+          has_pass: boolean
+          issued_at: string
+          issued_by_name: string
+          issued_via: string
+          kind: string
+          last_revoked_at: string
+          last_revoked_by_name: string
+          last_revoked_reason: string
+          last_used_at: string
+          pass_id: string
+          use_count: number
+        }[]
+      }
+      office_reissue_pickup_pass: {
+        Args: { _person_id: string }
+        Returns: {
+          holder_name: string
+          issued_at: string
+          kind: string
+          pass_id: string
+          person_id: string
+          token: string
+        }[]
+      }
+      office_revoke_pickup_pass: {
+        Args: { _person_id: string; _reason?: string }
+        Returns: boolean
+      }
+      office_set_sms_consent: {
+        Args: { _consent: boolean; _note: string; _person_id: string }
+        Returns: undefined
+      }
+      on_ministry_team: {
+        Args: { _ministry_id: string; _organization_id: string }
+        Returns: boolean
+      }
       open_todays_session: {
         Args: { _organization_id: string; _service_label?: string }
         Returns: {
@@ -7114,10 +9117,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      page_reason_sentence: {
+        Args: { _child: string; _reason: string; _room: string }
+        Returns: string
+      }
       person_field_diff: {
         Args: {
-          _after: Database["church"]["Tables"]["people"]["Row"]
-          _before: Database["church"]["Tables"]["people"]["Row"]
+          _after: Omit<
+            Database["church"]["Tables"]["people"]["Row"],
+            Database["church"]["Tables"]["people"]["ComputedFields"]
+          >
+          _before: Omit<
+            Database["church"]["Tables"]["people"]["Row"],
+            Database["church"]["Tables"]["people"]["ComputedFields"]
+          >
           _patch: Json
         }
         Returns: {
@@ -7175,6 +9188,19 @@ export type Database = {
           version: number
         }[]
       }
+      publish_consent_form_sms_option: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      queue_budget_sms: {
+        Args: {
+          _body: string
+          _kind: string
+          _organization_id: string
+          _user_ids: string[]
+        }
+        Returns: number
+      }
       queue_child_notification: {
         Args: {
           _attachment_bucket?: string
@@ -7196,12 +9222,18 @@ export type Database = {
       }
       queue_family_notice: {
         Args: {
-          _ci: Database["church"]["Tables"]["kids_check_ins"]["Row"]
+          _ci: Omit<
+            Database["church"]["Tables"]["kids_check_ins"]["Row"],
+            Database["church"]["Tables"]["kids_check_ins"]["ComputedFields"]
+          >
           _kind: string
         }
         Returns: number
       }
-      queue_missing_consent_notifications: { Args: never; Returns: number }
+      queue_missing_consent_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       queue_pickup_code_sms: {
         Args: { _batch_id: string; _code: string }
         Returns: number
@@ -7264,6 +9296,31 @@ export type Database = {
       registering_themselves: {
         Args: { _organization_id: string }
         Returns: boolean
+      }
+      release_by_pass: {
+        Args: { _check_in_ids: string[]; _shift_token?: string; _token: string }
+        Returns: {
+          check_in_id: string
+          checked_out_at: string
+          child_name: string
+        }[]
+      }
+      release_preview_by_pass: {
+        Args: {
+          _kids_session_id: string
+          _shift_token?: string
+          _token: string
+        }
+        Returns: {
+          check_in_id: string
+          child_name: string
+          has_allergy: boolean
+          holder_name: string
+          pass_status: string
+          room_name: string
+          tag_number: number
+          verdict: string
+        }[]
       }
       remove_classroom_teacher: { Args: { _id: string }; Returns: undefined }
       remove_workflow_card: {
@@ -7364,7 +9421,12 @@ export type Database = {
         }[]
       }
       send_parent_message: {
-        Args: { _check_in_id: string; _message: string; _shift_token?: string }
+        Args: {
+          _check_in_id: string
+          _message?: string
+          _reason?: string
+          _shift_token?: string
+        }
         Returns: {
           channel: string
           destination: string
@@ -7409,6 +9471,10 @@ export type Database = {
           _user_id: string
         }
         Returns: Database["church"]["Enums"]["module_permission"][]
+      }
+      set_my_budget_sms_consent: {
+        Args: { _consent: boolean }
+        Returns: undefined
       }
       set_person_relationship: {
         Args: {
@@ -7479,6 +9545,84 @@ export type Database = {
           superseded_signature_id: string
         }[]
       }
+      sms_apply_consent: {
+        Args: {
+          _actor_name: string
+          _consent: boolean
+          _consent_text?: string
+          _document_version?: number
+          _note?: string
+          _person_id: string
+          _signature_id?: string
+          _source: string
+        }
+        Returns: undefined
+      }
+      sms_body_page: {
+        Args: { _child: string; _reason: string; _room: string }
+        Returns: string
+      }
+      sms_body_picked_up: {
+        Args: { _clock: string; _names: string[]; _picker: string }
+        Returns: string
+      }
+      sms_body_pickup_code: {
+        Args: { _code: string; _names: string[] }
+        Returns: string
+      }
+      sms_can_text: { Args: { _person_id: string }; Returns: boolean }
+      sms_can_text_budget: { Args: { _person_id: string }; Returns: boolean }
+      sms_clock: {
+        Args: { _at: string; _organization_id: string }
+        Returns: string
+      }
+      sms_consent_form_option: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      sms_consent_status: {
+        Args: { _person_id: string }
+        Returns: {
+          can_text: boolean
+          consent_at: string
+          consent_phone: string
+          consent_text: string
+          notify_by_sms: boolean
+          opted_out_at: string
+          phone: string
+          phone_changed: boolean
+        }[]
+      }
+      sms_consent_text: { Args: { _phone: string }; Returns: string }
+      sms_digits10: { Args: { _phone: string }; Returns: string }
+      sms_go_live_blockers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          setting: string
+          value: string
+        }[]
+      }
+      sms_help_text: { Args: Record<PropertyKey, never>; Returns: string }
+      sms_household_recipients: {
+        Args: { _except_person_id?: string; _household_id: string }
+        Returns: {
+          name: string
+          person_id: string
+          phone: string
+        }[]
+      }
+      sms_inbound_keyword: {
+        Args: { _body: string; _from: string }
+        Returns: {
+          action: string
+          people_matched: number
+          reply: string
+        }[]
+      }
+      sms_name_list: { Args: { _names: string[] }; Returns: string }
+      sms_phone_display: { Args: { _phone: string }; Returns: string }
+      sms_safe_name: { Args: { _max?: number; _name: string }; Returns: string }
+      smt_record_follow_up: { Args: { _payload: Json }; Returns: string }
       snooze_workflow_card: {
         Args: { _card_id: string; _note?: string; _until: string }
         Returns: undefined
@@ -7657,7 +9801,11 @@ export type Database = {
         }[]
       }
       station_session_rooms: {
-        Args: { _kids_session_id: string; _shift_token?: string }
+        Args: {
+          _for_roster?: boolean
+          _kids_session_id: string
+          _shift_token?: string
+        }
         Returns: {
           age_band_name: string
           capacity: number
@@ -7727,6 +9875,8 @@ export type Database = {
           amharic_name: string | null
           birth_month: number | null
           birth_year: number | null
+          budget_sms_consent_at: string | null
+          budget_sms_consent_phone: string | null
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -7757,6 +9907,7 @@ export type Database = {
           school_grade_id: string | null
           search_name: string | null
           sms_consent_at: string | null
+          sms_consent_phone: string | null
           sms_opted_out_at: string | null
           updated_at: string
         }
@@ -7776,6 +9927,8 @@ export type Database = {
           amharic_name: string | null
           birth_month: number | null
           birth_year: number | null
+          budget_sms_consent_at: string | null
+          budget_sms_consent_phone: string | null
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -7806,6 +9959,7 @@ export type Database = {
           school_grade_id: string | null
           search_name: string | null
           sms_consent_at: string | null
+          sms_consent_phone: string | null
           sms_opted_out_at: string | null
           updated_at: string
         }
@@ -7852,6 +10006,8 @@ export type Database = {
           amharic_name: string | null
           birth_month: number | null
           birth_year: number | null
+          budget_sms_consent_at: string | null
+          budget_sms_consent_phone: string | null
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -7882,6 +10038,7 @@ export type Database = {
           school_grade_id: string | null
           search_name: string | null
           sms_consent_at: string | null
+          sms_consent_phone: string | null
           sms_opted_out_at: string | null
           updated_at: string
         }
@@ -8050,6 +10207,7 @@ export type Database = {
         | "kids_leader"
         | "giving_admin"
         | "giving_viewer"
+        | "pastoral_care"
     }
     CompositeTypes: {
       claim_verdict: {
@@ -8102,6 +10260,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           acquisition_cost: number
           acquisition_date: string
@@ -8177,6 +10336,7 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -8233,6 +10393,7 @@ export type Database = {
           requested_by: string
           transfer_date: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_by?: string | null
           asset_id: string
@@ -8280,6 +10441,7 @@ export type Database = {
           verification_date: string
           verified_by: string
         }
+        ComputedFields: never
         Insert: {
           asset_id: string
           condition: string
@@ -8336,6 +10498,7 @@ export type Database = {
           name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           contact_info?: string | null
           created_at?: string | null
@@ -8377,6 +10540,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -8451,6 +10615,7 @@ export type Database = {
           name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           church_branch_id: string
           contact_info?: string | null
@@ -8498,6 +10663,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -8548,6 +10714,7 @@ export type Database = {
           phone_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_organization_id?: string | null
@@ -8588,6 +10755,7 @@ export type Database = {
           name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -8616,6 +10784,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allow_overlap?: boolean
           color?: string | null
@@ -8658,6 +10827,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: string
@@ -8695,6 +10865,7 @@ export type Database = {
           ministry_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           church_branch_id: string
           created_at?: string | null
@@ -8736,6 +10907,7 @@ export type Database = {
           role_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
@@ -8765,8 +10937,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      clear_password_change_required: { Args: never; Returns: undefined }
-      get_user_branch_id: { Args: never; Returns: string }
+      clear_password_change_required: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      get_user_branch_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_user_emails: {
         Args: { user_ids: string[] }
         Returns: {
@@ -8783,7 +10958,10 @@ export type Database = {
         Args: { _organization_id: string }
         Returns: boolean
       }
-      has_internal_access_anywhere: { Args: never; Returns: boolean }
+      has_internal_access_anywhere: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -8791,16 +10969,16 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_asset_manager: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_asset_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_board: { Args: { _organization_id: string }; Returns: boolean }
-      is_ministry_leader: { Args: never; Returns: boolean }
+      is_ministry_leader: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_org_admin:
         | { Args: { _org_id: string; _user_id: string }; Returns: boolean }
         | { Args: { org_id: string }; Returns: boolean }
       is_staff: { Args: { _organization_id: string }; Returns: boolean }
-      is_staff_anywhere: { Args: never; Returns: boolean }
-      is_system_admin: { Args: never; Returns: boolean }
+      is_staff_anywhere: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_system_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       user_belongs_to_org: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
@@ -8988,6 +11166,7 @@ export const Constants = {
         "kids_leader",
         "giving_admin",
         "giving_viewer",
+        "pastoral_care",
       ],
     },
   },

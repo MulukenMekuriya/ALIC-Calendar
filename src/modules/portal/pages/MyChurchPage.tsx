@@ -79,6 +79,8 @@ import { useMyGiving, useMyGivingYears } from "@/modules/giving/hooks";
 import { formatMoney, METHOD_LABELS } from "@/modules/giving/utils/money";
 import { greeting } from "../utils/whenIsIt";
 import { ConsentCard } from "../components/ConsentCard";
+import { MyPassCard } from "../components/MyPassCard";
+import { PreCheckInCard } from "../components/PreCheckInCard";
 import {
   OverviewTab,
   MyStatementButton,
@@ -90,6 +92,7 @@ import {
   HouseholdTab,
   ChildrenTab,
   GivingByYearCard,
+  BudgetSmsCard,
 } from "../components";
 import { useMyWorkflowCards } from "@/modules/workflows/hooks";
 import {
@@ -308,7 +311,9 @@ export default function MyChurchPage() {
             {/* The roster comes down with the page, because the overview reads
                 it too; the address and the edit buttons are HouseholdTab's own
                 business and are fetched when the tab is opened. */}
-            <TabsContent value="household" className="mt-0">
+            <TabsContent value="household" className="mt-0 space-y-4">
+              {/* The check-in and pickup pass (20260322442800). */}
+              <MyPassCard enabled={linked} />
               <HouseholdTab
                 household={household}
                 organizationId={orgId}
@@ -441,6 +446,8 @@ export default function MyChurchPage() {
                 state inside says plainly when there is nothing to show — and
                 now offers to add the first one. */}
             <TabsContent value="children" className="mt-0 space-y-4">
+              {/* Only while today's service is open (20260322442900). */}
+              <PreCheckInCard enabled={linked} />
               <ConsentCard
                 enabled={linked}
                 autoOpen={openConsent}
@@ -529,6 +536,8 @@ export default function MyChurchPage() {
             */}
             <TabsContent value="details" className="mt-0 space-y-4">
               <MyRecordCard userId={user?.id} />
+              {/* Budget SMS: only for logins that get budget emails. */}
+              <BudgetSmsCard enabled={linked} />
               <MyServingCard organizationId={orgId} enabled={linked} />
               <MyGroupsCard organizationId={orgId} enabled={linked} />
             </TabsContent>

@@ -136,7 +136,20 @@ interface QueuedNotification {
     | "kids_consent_signed"
     | "kids_consent_filed"
     | "kids_consent_requested"
-    | "kids_family_message";
+    | "kids_family_message"
+    // Budget SMS (20260322442700): channel 'sms' only, sent verbatim below.
+    | "budget_expense_submitted"
+    | "budget_expense_leader_approved"
+    | "budget_expense_treasury_approved"
+    | "budget_request_submitted"
+    | "budget_sent_to_board"
+    | "budget_board_returned"
+    | "budget_request_reminder"
+    | "budget_expense_denied"
+    | "budget_payment_denied"
+    | "budget_payment_complete"
+    | "budget_request_approved"
+    | "budget_request_denied";
   channel: "email" | "sms";
   recipient_name: string | null;
   recipient_email: string | null;

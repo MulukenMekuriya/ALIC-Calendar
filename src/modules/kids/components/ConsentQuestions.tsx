@@ -14,13 +14,26 @@
  * to on its own, and four ticks are four things, not one.
  *
  * The words come from the document in the database, never from here.
+ *
+ * CHILDREN MINISTRY TEXTS (20260322442500). A required tick like the others.
+ * Its stored words carry "[phone]", filled here with the signer's mobile
+ * number, and "Terms & Privacy:" becomes a link once it is a real address. A
+ * signer with no number on file types one right under it, and the box cannot
+ * be ticked until it is a whole US number; it goes to the database as
+ * answers.sms_phone (see withSmsPhone), which saves it to their record.
  */
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import {
+  SMS_CONSENT_OPTION_KEY,
+  fillSmsOptionText,
+  isValidUsPhone,
+  smsPhoneAnswer,
+  splitTermsLink,
   chosenOption,
   choose,
   isPerChild,
@@ -42,6 +55,15 @@ interface Props {
   onPerChildChange: (next: PerChildAnswers) => void;
   /** Sections still needing an answer, to mark them. */
   unanswered?: ConsentSection[];
+  /**
+   * The signer's mobile number as shown in the texts option. `null` = none on
+   * file, so a number is typed instead. `undefined` = not known yet (no
+   * signer chosen, or still loading): the box waits.
+   */
+  signerPhone?: string | null;
+  /** The number typed by a signer with none on file. */
+  smsPhone?: string;
+  onSmsPhoneChange?: (next: string) => void;
 }
 
 const NEEDED = "text-warn";
@@ -55,6 +77,9 @@ export function ConsentQuestions({
   onAnswersChange,
   onPerChildChange,
   unanswered = [],
+  signerPhone,
+  smsPhone = "",
+  onSmsPhoneChange,
 }: Props) {
   const needs = new Set(unanswered.map((s) => s.key));
   const required = new Set(doc.required_acknowledgments);
@@ -106,23 +131,71 @@ export function ConsentQuestions({
                 />
               )
             ) : (
-              (section.options ?? []).map((option) => (
-                <label key={option.key} className="flex items-start gap-2 text-sm pt-0.5">
-                  <Checkbox
-                    checked={answers[option.key] === true}
-                    onCheckedChange={(v) =>
-                      onAnswersChange({ ...answers, [option.key]: v === true })
-                    }
-                    className="mt-0.5"
-                  />
-                  <span>
-                    {option.text}
-                    {required.has(option.key) && answers[option.key] !== true && (
-                      <span className={NEEDED}> (needed)</span>
+              (section.options ?? []).map((option) => {
+                const isSms = option.key === SMS_CONSENT_OPTION_KEY;
+                const typed = isSms && signerPhone === null;
+                const typedOk = typed && isValidUsPhone(smsPhone);
+                // The texts box needs a number to be for: the one on file, or
+                // a whole one typed here.
+                const locked = isSms && (signerPhone === undefined || (typed && !typedOk));
+                const shownPhone = isSms
+                  ? signerPhone || (typedOk ? smsPhoneAnswer(smsPhone) : null)
+                  : null;
+                return (
+                  <div key={option.key} className="space-y-1.5">
+                    <label className="flex items-start gap-2 text-sm pt-0.5">
+                      <Checkbox
+                        checked={answers[option.key] === true}
+                        disabled={locked}
+                        onCheckedChange={(v) =>
+                          onAnswersChange({ ...answers, [option.key]: v === true })
+                        }
+                        className="mt-0.5"
+                      />
+                      <span>
+                        {isSms ? (
+                          <SmsOptionText text={fillSmsOptionText(option.text, shownPhone)} />
+                        ) : (
+                          option.text
+                        )}
+                        {required.has(option.key) && answers[option.key] !== true && (
+                          <span className={NEEDED}> (needed)</span>
+                        )}
+                      </span>
+                    </label>
+                    {typed && (
+                      <div className="pl-6 space-y-1">
+                        <Label htmlFor="consent-sms-phone" className="text-sm">
+                          No mobile number on file. Your mobile number
+                        </Label>
+                        <Input
+                          id="consent-sms-phone"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          className="max-w-xs"
+                          placeholder="(301) 555-0144"
+                          value={smsPhone}
+                          aria-invalid={smsPhone.length > 0 && !typedOk}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            onSmsPhoneChange?.(next);
+                            // A number that stops being whole unticks the box.
+                            if (!isValidUsPhone(next) && answers[option.key] === true) {
+                              onAnswersChange({ ...answers, [option.key]: false });
+                            }
+                          }}
+                        />
+                        <p className={cn("text-xs", smsPhone && !typedOk ? NEEDED : "text-muted-foreground")}>
+                          {smsPhone && !typedOk
+                            ? "Enter all ten digits of a US number."
+                            : "Enter it to tick the box. It is saved to your record."}
+                        </p>
+                      </div>
                     )}
-                  </span>
-                </label>
-              ))
+                  </div>
+                );
+              })
             )}
           </section>
         ))}
@@ -161,5 +234,25 @@ function Choice({
         );
       })}
     </RadioGroup>
+  );
+}
+
+/** The texts option's words, with "Terms & Privacy" a link once it is real. */
+function SmsOptionText({ text }: { text: string }) {
+  const { before, url, href } = splitTermsLink(text);
+  if (!url || !href) return <>{text}</>;
+  return (
+    <>
+      {before}
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {url}
+      </a>
+    </>
   );
 }

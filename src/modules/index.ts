@@ -36,3 +36,6 @@ export * as members from "./members";
 
 // Kids Module - Secure Sunday check-in / check-out
 export * as kids from "./kids";
+
+// My Ministry Module - Care ministry workspaces (Home cell, Visitation, SMT, Youth, True Vine)
+export * as ministry from "./ministry";

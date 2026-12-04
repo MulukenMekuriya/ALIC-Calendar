@@ -44,6 +44,24 @@ export interface ConsentCoverage {
   households_total: number;
   households_signed: number;
   signatures_unreviewed: number;
+  /**
+   * Children Ministry is nursery through Grade 8 (20260322442600): every count
+   * above covers only those children. This is the ones with no grade AND no
+   * birth month, so neither counted nor dropped. Absent on an older database.
+   */
+  // Children SMS / Grade 8 (hand-added until 20260322442600 is applied)
+  children_needs_grade?: number | null;
+}
+
+/** A row of church.kids_needs_grade_list: a child the office must give a grade. */
+// Children SMS / Grade 8 (hand-added until 20260322442600 is applied)
+export interface NeedsGradeRow {
+  person_id: string;
+  child_name: string;
+  household_id: string | null;
+  household_name: string | null;
+  /** A date ("2026-11-29"), or null when they have never been checked in. */
+  last_check_in: string | null;
 }
 
 /** One child's consent position. See utils/consentState for what to say about it. */
@@ -202,6 +220,15 @@ export const consentService = {
     return (data as unknown as ConsentCoverage[] | null)?.[0] ?? null;
   },
 
+  /** Children with no grade and no birth month (20260322442600). */
+  async needsGradeList(organizationId: string): Promise<NeedsGradeRow[]> {
+    const { data, error } = await church().rpc("kids_needs_grade_list", {
+      _organization_id: organizationId,
+    });
+    throwRpc(error);
+    return (data ?? []) as unknown as NeedsGradeRow[];
+  },
+
   /**
    * One child's consent position.
    *
@@ -323,7 +350,8 @@ export const consentService = {
     childPersonIds: string[];
     signerPersonId: string;
     signerPrintedName: string;
-    answers: Record<string, boolean>;
+    /** Ticks, plus sms_phone (a number typed on the form) when there is one. */
+    answers: Record<string, boolean | string>;
     perChildAnswers?: Record<string, Record<string, boolean>>;
     signerRelationship?: string | null;
     shiftToken?: string | null;
@@ -397,7 +425,8 @@ export const consentService = {
     childPersonIds: string[];
     signerPersonId: string;
     signerPrintedName: string;
-    answers: Record<string, boolean>;
+    /** Ticks, plus sms_phone (a number typed on the form) when there is one. */
+    answers: Record<string, boolean | string>;
     perChildAnswers: Record<string, Record<string, boolean>>;
     signerRelationship?: string | null;
   }): Promise<void> {

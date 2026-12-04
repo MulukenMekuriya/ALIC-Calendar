@@ -8,14 +8,14 @@ describe("safeNext", () => {
 
   it("never sends anyone off the site", () => {
     for (const bad of ["https://evil.com", "//evil.com/my", "/\\evil.com", "evil.com", "javascript:alert(1)"]) {
-      expect(safeNext(bad)).toBe("/dashboard");
+      expect(safeNext(bad)).toBe("/home");
     }
   });
 
-  it("falls back to the dashboard, as sign-in always did", () => {
-    expect(safeNext(null)).toBe("/dashboard");
-    expect(safeNext("")).toBe("/dashboard");
-    expect(safeNext("/auth?next=/my")).toBe("/dashboard");
+  it("falls back to the role home (/home), never the last person's page", () => {
+    expect(safeNext(null)).toBe("/home");
+    expect(safeNext("")).toBe("/home");
+    expect(safeNext("/auth?next=/my")).toBe("/home");
   });
 });
 
@@ -30,5 +30,6 @@ describe("signInFor", () => {
   it("keeps the plain sign-in page for the front door", () => {
     expect(signInFor("/")).toBe("/auth");
     expect(signInFor("/dashboard")).toBe("/auth");
+    expect(signInFor("/home")).toBe("/auth");
   });
 });

@@ -1,4 +1,5 @@
 import { Toaster } from "@/shared/components/ui/toaster";
+import { KIDS_PAGE_REQUIRES } from "@/shared/components/layout/navigation";
 import { Toaster as Sonner } from "@/shared/components/ui/sonner";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { PageLoader } from "@/shared/components/ui/loading";
@@ -23,6 +24,8 @@ import { useIsKiosk } from "@/shared/hooks/useIsKiosk";
 import { signInFor } from "@/modules/auth/utils/safeNext";
 import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import type { Capability } from "@/shared/lib/capabilities";
+import { rememberReturnTo, rememberSignedInUser } from "@/shared/lib/returnTo";
+import { RoleHomeRedirect } from "@/shared/components/RoleHomeRedirect";
 
 // Module page imports
 import {
@@ -58,6 +61,7 @@ import {
 import { GivingDashboard, GivingImportPage } from "@/modules/giving";
 import { WorkflowsPage } from "@/modules/workflows";
 import { MyChurchPage } from "@/modules/portal";
+import { MyMinistryPage } from "@/modules/ministry";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -124,7 +128,8 @@ const ProtectedRoute = ({
   adminOnly = false,
   staffOnly = false,
   requireAny,
-  fallbackTo = "/dashboard",
+  // Their role home, never an empty page for a module they cannot use.
+  fallbackTo = "/home",
 }: {
   children: React.ReactNode;
   adminOnly?: boolean;
@@ -170,9 +175,13 @@ const ProtectedRoute = ({
 
   if (!user) {
     // Carry the page through sign-in: a parent opening the consent form from
-    // an email lands back on it, not on the dashboard. safeNext checks it.
+    // an email lands back on it, not on the dashboard. safeNext checks it,
+    // and returnTo records WHOSE page it was: after a sign-out it belongs to
+    // the person who just left, not to whoever signs in next.
+    rememberReturnTo(location.pathname + location.search);
     return <Navigate to={signInFor(location.pathname + location.search)} replace />;
   }
+  rememberSignedInUser(user.id);
 
   /*
    * A KIOSK BELONGS ON ONE SCREEN AND NOWHERE ELSE.
@@ -241,12 +250,14 @@ const ProtectedRoute = ({
   // portal: their household, their giving, their children's check-ins and
   // their own contact details. It used to be /members, which rendered a
   // self-only panel inside a screen built for the directory.
+  // /home sends a plain member to /my as before, and a Children Ministry
+  // volunteer or ministry team member to the module they actually use.
   if (staffOnly && !isStaff) {
-    return <Navigate to="/my" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   if (adminOnly && !isAdmin) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   if (requireAny && !canAny(requireAny)) {
@@ -438,15 +449,27 @@ const App = () => (
                   }
                 />
 
-                {/* Kids Ministry leader view: live board, classrooms,
-                    volunteers and reports. Requires kids.read, which a
-                    kids_volunteer deliberately does NOT hold — a volunteer at
-                    the desk can check children in but cannot browse the
-                    ministry's records. */}
+                {/* The signed-in person's role home (roleHome): where sign-in and
+                    every "not for you" redirect land. */}
+                <Route
+                  path="/home"
+                  element={
+                    <ProtectedRoute>
+                      <RoleHomeRedirect />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Kids Ministry. Leaders (kids.read / kids.write) get the
+                    live board, classrooms, volunteers and reports. A teacher
+                    (kids_volunteer: kids.checkin only) is let in too, and the
+                    page shows them ONLY "Still here" for their own room(s):
+                    church.kids_still_here scopes it in the database, and they
+                    still cannot browse the ministry's records. */}
                 <Route
                   path="/kids"
                   element={
-                    <ProtectedRoute requireAny={["kids.read", "kids.write"]}>
+                    <ProtectedRoute requireAny={[...KIDS_PAGE_REQUIRES]}>
                       <KidsDashboardPage />
                     </ProtectedRoute>
                   }
@@ -548,6 +571,27 @@ const App = () => (
                   element={
                     <ProtectedRoute requireAny={["members.read"]} fallbackTo="/my">
                       <WorkflowsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* My Ministry. Authentication only: which workspaces a
+                    person gets is church.my_care_workspaces(), and RLS decides
+                    every read and write inside them. Someone with none sees a
+                    sentence saying so. */}
+                <Route
+                  path="/my-ministry"
+                  element={
+                    <ProtectedRoute>
+                      <MyMinistryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-ministry/:ministryId"
+                  element={
+                    <ProtectedRoute>
+                      <MyMinistryPage />
                     </ProtectedRoute>
                   }
                 />

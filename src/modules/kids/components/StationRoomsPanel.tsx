@@ -7,12 +7,18 @@
  * child, so it needs a person, a child, and a button.
  *
  * Touch targets are sized for the same tablet the rest of the station runs on.
+ *
+ * ROOM SCOPE (20260322442400), with today's placement kept (Mulu, option 3):
+ * EVERY open room is listed, so a volunteer can still say "I'm serving here"
+ * in any room (start_my_shift, unchanged). The ROSTER opens only for a room in
+ * their scope (station_session_rooms with `_for_roster`), which for a
+ * volunteer is the room they are serving in; the database refuses any other
+ * with not_your_classroom. The "Move" dialog uses the same unscoped list.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
-import { Textarea } from "@/shared/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -28,27 +34,44 @@ import {
   UserPlus,
   HeartPulse,
   Loader2,
-  MessageSquare,
   RefreshCw,
-  Send,
   ShieldAlert,
 } from "lucide-react";
+import { useOrganization } from "@/shared/contexts/OrganizationContext";
 import { kidsStationService } from "../services/kidsStationService";
 import { errorMessage, isDbError } from "../services/rpcError";
 import type { SafetyCard, StationRoom, StationRosterRow } from "../types";
+import { usePageStatus } from "../hooks/useChildrenSms";
+import {
+  NOT_SERVING_MESSAGE,
+  START_SHIFT_TO_SEE_ROSTER,
+  isNotAssigned,
+  pageErrorMessage,
+  type ClassroomScope,
+} from "../utils/parentPage";
+import { ParentMessageDialog, PagedRowNote } from "./ParentMessageDialog";
+import { PageParentButton, RowOverflowMenu } from "./ChildRowActions";
 
 interface StationRoomsPanelProps {
   sessionId: string;
   online: boolean;
-  onExit: () => void;
+  /** Back out of the panel. Absent where the panel IS the screen (the volunteer's Live tab). */
+  onExit?: () => void;
+  /** A shift started or ended here, so the page around it can follow. */
+  onShiftChange?: (roomId: string | null) => void;
 }
 
 export function StationRoomsPanel({
   sessionId,
   online,
   onExit,
+  onShiftChange,
 }: StationRoomsPanelProps) {
+  /** The rooms I may open a roster for (scoped by the database). */
   const [rooms, setRooms] = useState<StationRoom[]>([]);
+  /** Every open room: to start a shift in, and for moving a child. */
+  const [allRooms, setAllRooms] = useState<StationRoom[]>([]);
+  const [scope, setScope] = useState<ClassroomScope | null>(null);
   const [room, setRoom] = useState<StationRoom | null>(null);
   const [roster, setRoster] = useState<StationRosterRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,15 +84,24 @@ export function StationRoomsPanel({
   const [safety, setSafety] = useState<SafetyCard | null>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [messaging, setMessaging] = useState<StationRosterRow | null>(null);
-  const [messageText, setMessageText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sendResult, setSendResult] = useState<string | null>(null);
+  const { currentOrganization } = useOrganization();
+  const timeZone = currentOrganization?.timezone || undefined;
+  const pageStatus = usePageStatus([sessionId]);
 
   const loadRooms = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setRooms(await kidsStationService.sessionRooms(sessionId));
+      const [mine, myScope, every] = await Promise.all([
+        kidsStationService.sessionRooms(sessionId, null, true),
+        // The scope only decides which message to show; if it cannot be read
+        // the (already scoped) list still stands on its own.
+        kidsStationService.classroomScope(sessionId).catch(() => null),
+        kidsStationService.sessionRooms(sessionId).catch(() => null),
+      ]);
+      setRooms(mine);
+      setScope(myScope);
+      setAllRooms(every ?? mine);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -84,7 +116,11 @@ export function StationRoomsPanel({
       try {
         setRoster(await kidsStationService.roomRoster(sessionId, target.room_id));
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(
+          isDbError(err, "not_your_classroom")
+            ? pageErrorMessage(err)
+            : errorMessage(err)
+        );
       } finally {
         setLoading(false);
       }
@@ -119,9 +155,11 @@ export function StationRoomsPanel({
       if (myRoomId === target.room_id) {
         await kidsStationService.endMyShift(sessionId);
         setMyRoomId(null);
+        onShiftChange?.(null);
       } else {
         await kidsStationService.startMyShift(sessionId, target.room_id);
         setMyRoomId(target.room_id);
+        onShiftChange?.(target.room_id);
       }
       await loadRooms();
     } catch (err) {
@@ -174,58 +212,39 @@ export function StationRoomsPanel({
     }
   }
 
-  async function send() {
-    if (!messaging || !messageText.trim()) return;
-    setSending(true);
-    setSendResult(null);
-    try {
-      const recipients = await kidsStationService.sendParentMessage({
-        checkInId: messaging.check_in_id,
-        message: messageText.trim(),
-      });
-      // No recipients is not success — the volunteer has to go find the parent.
-      setSendResult(
-        recipients.length === 0
-          ? `No contactable parent on file for ${messaging.child_display_name}. Find them in the service.`
-          : `Sent to ${recipients.map((r) => r.recipient_name).join(", ")}.`
-      );
-      if (recipients.length > 0) {
-        setMessaging(null);
-        setMessageText("");
-      }
-    } catch (err) {
-      setSendResult(
-        `Could not send: ${err instanceof Error ? err.message : String(err)}`
-      );
-    } finally {
-      setSending(false);
-    }
-  }
-
   /* ------------------------------------------------------------ room list */
   if (!room) {
     return (
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-semibold">Choose your room</h2>
-          <Button variant="ghost" onClick={onExit}>
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Back
-          </Button>
+          {onExit && (
+            <Button variant="ghost" onClick={onExit}>
+              <ArrowLeft className="h-4 w-4 mr-1" />
+              Back
+            </Button>
+          )}
         </div>
 
         {error && <p className="mt-4 text-destructive text-sm">{error}</p>}
 
-        {loading && rooms.length === 0 ? (
+        {isNotAssigned(scope) && !loading && (
+          <p className="mt-3 text-sm text-muted-foreground">{NOT_SERVING_MESSAGE}</p>
+        )}
+
+        {loading && allRooms.length === 0 ? (
           <div className="flex justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {rooms.map((option) => (
+            {allRooms.map((option) => {
+              const canOpen = rooms.some((r) => r.room_id === option.room_id);
+              return (
               <div key={option.room_id} className="rounded-lg border p-5">
               <button
-                className="w-full text-left"
+                className="w-full text-left disabled:cursor-default"
+                disabled={!canOpen}
                 onClick={() => {
                   setRoom(option);
                   void loadRoster(option);
@@ -251,6 +270,11 @@ export function StationRoomsPanel({
                     </span>
                   )}
                 </p>
+                {!canOpen && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {START_SHIFT_TO_SEE_ROSTER}
+                  </p>
+                )}
               </button>
               {/* Until a volunteer could say "I am here", every staffed room
                   reported "no volunteer assigned" and the ratio warning was
@@ -271,8 +295,9 @@ export function StationRoomsPanel({
                 {myRoomId === option.room_id ? "Serving here" : "I'm serving here"}
               </Button>
               </div>
-            ))}
-            {rooms.length === 0 && !loading && (
+              );
+            })}
+            {allRooms.length === 0 && !loading && (
               <p className="text-muted-foreground py-8">
                 No classrooms are open for this service.
               </p>
@@ -309,7 +334,6 @@ export function StationRoomsPanel({
               setRoom(null);
               setRoster([]);
               setMessaging(null);
-              setSendResult(null);
             }}
           >
             <ArrowLeft className="h-4 w-4 mr-1" />
@@ -320,75 +344,13 @@ export function StationRoomsPanel({
 
       {error && <p className="mt-4 text-destructive text-sm">{error}</p>}
 
-      {sendResult && (
-        <div className="mt-4 rounded-md border bg-muted/40 p-3 text-sm">
-          {sendResult}
-        </div>
-      )}
-
-      {messaging && (
-        <div className="mt-4 rounded-lg border p-4 space-y-3">
-          <p className="font-medium">
-            Message {messaging.child_display_name}'s parents
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              `Please come to the Children's Ministry room ${room.room_name} now.`,
-              "Your child is asking for you — please come to the classroom.",
-              "Your child is not feeling well. Please come to the classroom.",
-            ].map((quick) => (
-              <Button
-                key={quick}
-                variant="outline"
-                className="h-auto whitespace-normal py-2 text-left text-sm"
-                onClick={() => setMessageText(quick)}
-              >
-                {quick}
-              </Button>
-            ))}
-          </div>
-          <Textarea
-            value={messageText}
-            onChange={(e) => setMessageText(e.target.value)}
-            rows={3}
-            className="text-base"
-            placeholder="What should the parents be told?"
-          />
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                setMessaging(null);
-                setMessageText("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="lg"
-              className="flex-1"
-              disabled={sending || !messageText.trim() || !online}
-              onClick={send}
-            >
-              {sending ? (
-                <Loader2 className="h-5 w-5 mr-1 animate-spin" />
-              ) : (
-                <Send className="h-5 w-5 mr-1" />
-              )}
-              Send to parents
-            </Button>
-          </div>
-        </div>
-      )}
-
       <div className="mt-5 space-y-2">
         {roster.map((child) => (
           <div
             key={child.check_in_id}
-            className="flex items-center gap-3 rounded-lg border p-4"
+            className="flex items-center gap-2 rounded-lg border p-3 sm:gap-3 sm:p-4"
           >
-            <span className="font-mono text-sm text-muted-foreground w-14 shrink-0">
+            <span className="hidden font-mono text-sm text-muted-foreground w-14 shrink-0 sm:inline">
               #{child.tag_number}
             </span>
             <div className="min-w-0 flex-1">
@@ -396,13 +358,19 @@ export function StationRoomsPanel({
                 {child.child_display_name}
               </p>
               <p className="text-sm text-muted-foreground">
+                <span className="sm:hidden">#{child.tag_number} · </span>
                 {child.minutes_in_room} min
               </p>
+              <PagedRowNote
+                status={pageStatus.get(child.check_in_id)}
+                timeZone={timeZone}
+                className="text-sm"
+              />
             </div>
             {child.has_allergy && (
               <Badge variant="warn" className="gap-1 shrink-0">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                Allergy
+                <span className="hidden sm:inline">Allergy</span>
               </Badge>
             )}
             {child.has_restriction && (
@@ -410,10 +378,38 @@ export function StationRoomsPanel({
                 <ShieldAlert className="h-3.5 w-3.5" />
               </Badge>
             )}
+            {/* One line at every width. This roster carries no phone numbers,
+                so there is no Call; under sm, Move and the safety card go
+                into the ⋯ menu instead. */}
+            <PageParentButton
+              status={pageStatus.get(child.check_in_id)}
+              childName={child.child_display_name}
+              size="lg"
+              disabled={!online}
+              onClick={() => setMessaging(child)}
+            />
+            <RowOverflowMenu
+              label={`More for ${child.child_display_name}`}
+              items={[
+                {
+                  key: "safety",
+                  label: "Allergies, medication and emergency contact",
+                  icon: <HeartPulse className="h-4 w-4" />,
+                  onSelect: () => void openSafety(child),
+                },
+                {
+                  key: "move",
+                  label: "Move to another room",
+                  icon: <ArrowRightLeft className="h-4 w-4" />,
+                  disabled: !online,
+                  onSelect: () => setMoving(child),
+                },
+              ]}
+            />
             <Button
               variant="outline"
               size="lg"
-              className="shrink-0"
+              className="hidden shrink-0 sm:inline-flex"
               title="Move to another room"
               disabled={!online}
               onClick={() => setMoving(child)}
@@ -423,26 +419,11 @@ export function StationRoomsPanel({
             <Button
               variant="outline"
               size="lg"
-              className="shrink-0"
+              className="hidden shrink-0 sm:inline-flex"
               title="Allergies, medication and emergency contact"
               onClick={() => void openSafety(child)}
             >
               <HeartPulse className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="shrink-0"
-              disabled={!online}
-              onClick={() => {
-                setSendResult(null);
-                setMessaging(child);
-                setMessageText(
-                  `Please come to the Children's Ministry room ${room.room_name} now.`
-                );
-              }}
-            >
-              <MessageSquare className="h-5 w-5" />
             </Button>
           </div>
         ))}
@@ -465,7 +446,7 @@ export function StationRoomsPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 max-h-80 overflow-y-auto">
-            {rooms
+            {allRooms
               .filter((r) => r.room_id !== moving?.room_id)
               .map((r) => (
                 <button
@@ -489,6 +470,22 @@ export function StationRoomsPanel({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ParentMessageDialog
+        target={
+          messaging
+            ? {
+                checkInId: messaging.check_in_id,
+                childName: messaging.child_display_name,
+              }
+            : null
+        }
+        status={messaging ? pageStatus.get(messaging.check_in_id) : null}
+        timeZone={timeZone}
+        large
+        disabled={!online}
+        onOpenChange={(open) => !open && setMessaging(null)}
+      />
 
       <Dialog
         open={safetyOpen}

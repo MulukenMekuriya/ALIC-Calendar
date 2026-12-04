@@ -110,3 +110,8 @@ verify_jwt = false
 # reaches the database.
 [functions.stripe-giving-webhook]
 verify_jwt = false
+
+# Twilio's inbound-SMS webhook (STOP / START / HELP). Twilio cannot send a
+# Supabase JWT; the function checks X-Twilio-Signature instead.
+[functions.sms-inbound]
+verify_jwt = false

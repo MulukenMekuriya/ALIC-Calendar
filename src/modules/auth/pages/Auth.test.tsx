@@ -165,11 +165,34 @@ describe("Auth sign-in success", () => {
     );
   });
 
-  it("refuses to send anyone off the site, and goes to the dashboard instead", async () => {
+  it("refuses to send anyone off the site, and goes to their role home instead", async () => {
     const user = userEvent.setup();
     renderAuth("/auth?next=https%3A%2F%2Fevil.example%2F");
     await fillIn(user);
     await user.click(screen.getByRole("button", { name: /sign in/i }));
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/home", { replace: true }));
+  });
+
+  it("does not open the previous person's page for the next person (Mulu, 2 Dec)", async () => {
+    // The admin was on /my-ministry/v1 and signed out on this tab.
+    window.sessionStorage.setItem("alic.signInReturnTo",
+      JSON.stringify({ path: "/my-ministry/v1", owner: "admin-id" }));
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "volunteer-id" } }, error: null });
+    const user = userEvent.setup();
+    renderAuth("/auth?next=%2Fmy-ministry%2Fv1");
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/home", { replace: true }));
+  });
+
+  it("the same person signing back in returns to their page", async () => {
+    window.sessionStorage.setItem("alic.signInReturnTo",
+      JSON.stringify({ path: "/my-ministry/v1", owner: "admin-id" }));
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "admin-id" } }, error: null });
+    const user = userEvent.setup();
+    renderAuth("/auth?next=%2Fmy-ministry%2Fv1");
+    await fillIn(user);
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/my-ministry/v1", { replace: true }));
   });
 });

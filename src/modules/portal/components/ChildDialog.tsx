@@ -74,6 +74,12 @@ interface ChildDialogProps {
   organizationId: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * My Ministry: the visitation team adding a child to a family they visit.
+   * Changes only the wording (the form never sends medical details, and
+   * church.add_child_to_household refuses them from the team anyway).
+   */
+  byTeam?: boolean;
 }
 
 const EMPTY: Draft = {
@@ -91,6 +97,7 @@ export function ChildDialog({
   organizationId,
   open,
   onOpenChange,
+  byTeam = false,
 }: ChildDialogProps) {
   const { toast } = useToast();
   const grades = useSchoolGrades(organizationId);
@@ -170,7 +177,9 @@ export function ChildDialog({
         toast({
           title: `${draft.first_name} added`,
           description:
-            "Every adult in your household is now recorded as a parent and may collect them.",
+            byTeam
+              ? "Every adult in the household is now recorded as a parent and may collect them. Allergies and medical notes are for the family or the office to add."
+              : "Every adult in your household is now recorded as a parent and may collect them.",
         });
       }
       onOpenChange(false);
@@ -189,7 +198,9 @@ export function ChildDialog({
           <DialogDescription>
             {isEdit
               ? "A photo helps the check-in desk hand the right child to the right adult. Allergies and medical notes are under the heart icon. For who may collect them, speak to the desk — those are not changed from here."
-              : "A child of your household, so the check-in desk knows them on Sunday. Allergies are recorded at the desk."}
+              : byTeam
+                ? "A child of this household. Medical details and allergies are not added here: the family gives those, or the church office."
+                : "A child of your household, so the check-in desk knows them on Sunday. Allergies are recorded at the desk."}
           </DialogDescription>
         </DialogHeader>
 
@@ -220,7 +231,7 @@ export function ChildDialog({
                 enterKeyHint="next"
                 value={draft.last_name}
                 onChange={(e) => set("last_name", e.target.value)}
-                placeholder={isEdit ? "" : "Your surname, if left blank"}
+                placeholder={isEdit ? "" : byTeam ? "The family's surname, if left blank" : "Your surname, if left blank"}
               />
             </Field>
             <Field id="c-preferred" label="Called (optional)">
