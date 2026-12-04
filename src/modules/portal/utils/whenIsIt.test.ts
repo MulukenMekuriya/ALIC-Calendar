@@ -56,6 +56,10 @@ describe("describeMeeting", () => {
       .toBe("Wednesdays at 7 PM · Fellowship Hall");
   });
 
+  it("capitalises a weekday stored lowercase, for display only", () => {
+    expect(describeMeeting("friday", "18:30:00", null)).toBe("Fridays at 6:30 PM");
+  });
+
   it("leaves free text that is not a weekday exactly as it was typed", () => {
     expect(describeMeeting("First Saturday of the month", null, null))
       .toBe("First Saturday of the month");

@@ -25,6 +25,7 @@ import { useOrganization } from "@/shared/contexts/OrganizationContext";
 import { useSearch } from "@/shared/contexts/SearchContext";
 import { useCapabilities } from "@/shared/hooks/useCapabilities";
 import { useMyAvatar } from "@/shared/hooks/useMyAvatar";
+import { useCareWorkspaces } from "@/shared/hooks/useCareWorkspaces";
 import { getLogoSrc } from "@/shared/constants/branding";
 import { BranchSwitcher } from "@/shared/components/BranchSwitcher";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
@@ -60,6 +61,8 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   // without one, which falls back to initials.
   const { data: myAvatarUrl } = useMyAvatar(user?.id);
   const { can } = useCapabilities();
+  const { workspaces: careWorkspaces } = useCareWorkspaces();
+  const hasCareWorkspace = careWorkspaces.length > 0;
   const { currentOrganization } = useOrganization();
   const { searchQuery, setSearchQuery, clearSearch, setIsSearchOpen } = useSearch();
   const location = useLocation();
@@ -80,8 +83,9 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         canViewKids: can("kids.read") || can("kids.write"),
         canRunStation: can("kids.checkin"),
         canViewGiving: can("giving.read"),
+        hasCareWorkspace,
       }),
-    [isAdmin, isStaff, isContributor, can]
+    [isAdmin, isStaff, isContributor, can, hasCareWorkspace]
   );
 
   const current: AppModule | undefined = nav.modules.find((m) => m.owns(path));

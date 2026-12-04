@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { safeNext } from "../utils/safeNext";
+import { AFTER_SIGN_IN, safeNext } from "../utils/safeNext";
+import { mayReturnTo, takeReturnTo } from "@/shared/lib/returnTo";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -177,7 +178,7 @@ const Auth = () => {
     try {
       const validated = authSchema.parse({ email, password });
 
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: validated.email,
         password: validated.password,
       });
@@ -185,7 +186,12 @@ const Auth = () => {
       if (error) {
         setSignInProblem(whySignInFailed(error));
       } else {
-        navigate(safeNext(searchParams.get("next")), { replace: true });
+        // The page this tab was on is honoured only if it was THIS person's
+        // (or a fresh visitor's, from an email link). Otherwise: their home.
+        const next = safeNext(searchParams.get("next"));
+        const recorded = takeReturnTo();
+        navigate(mayReturnTo(next, recorded, data?.user?.id ?? null) ? next : AFTER_SIGN_IN,
+                 { replace: true });
       }
     } catch (error) {
       if (error instanceof z.ZodError) {

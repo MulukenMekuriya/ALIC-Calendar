@@ -511,6 +511,8 @@ export type Database = {
       }
       ministries: {
         Row: {
+          // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+          care_type: string | null
           created_at: string
           description: string | null
           id: string
@@ -522,6 +524,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+          care_type?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -533,6 +537,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+          care_type?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -1844,6 +1850,8 @@ export type Database = {
           created_by_name: string | null
           description: string | null
           group_type_id: string
+          // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+          host_person_id: string | null
           id: string
           is_active: boolean
           location: string | null
@@ -1862,6 +1870,8 @@ export type Database = {
           created_by_name?: string | null
           description?: string | null
           group_type_id: string
+          // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+          host_person_id?: string | null
           id?: string
           is_active?: boolean
           location?: string | null
@@ -1880,6 +1890,8 @@ export type Database = {
           created_by_name?: string | null
           description?: string | null
           group_type_id?: string
+          // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+          host_person_id?: string | null
           id?: string
           is_active?: boolean
           location?: string | null
@@ -5317,11 +5329,555 @@ export type Database = {
           },
         ]
       }
+      // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+      household_history: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          created_at: string
+          field_name: string | null
+          household_id: string
+          id: string
+          new_value: string | null
+          notes: string | null
+          old_value: string | null
+          organization_id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name: string
+          created_at?: string
+          field_name?: string | null
+          household_id: string
+          id?: string
+          new_value?: string | null
+          notes?: string | null
+          old_value?: string | null
+          organization_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          field_name?: string | null
+          household_id?: string
+          id?: string
+          new_value?: string | null
+          notes?: string | null
+          old_value?: string | null
+          organization_id?: string
+        }
+        Relationships: []
+      }
+      ministry_members: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          joined_on: string
+          left_on: string | null
+          ministry_id: string
+          notes: string | null
+          organization_id: string
+          person_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          joined_on?: string
+          left_on?: string | null
+          ministry_id: string
+          notes?: string | null
+          organization_id: string
+          person_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          joined_on?: string
+          left_on?: string | null
+          ministry_id?: string
+          notes?: string | null
+          organization_id?: string
+          person_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_ministry_members_person"
+            columns: ["person_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      prayer_requests: {
+        Row: {
+          answered_at: string | null
+          created_at: string
+          created_by: string
+          created_by_name: string | null
+          household_id: string | null
+          id: string
+          is_private: boolean
+          organization_id: string
+          person_id: string | null
+          request: string
+          updated_at: string
+          visit_id: string | null
+        }
+        Insert: {
+          answered_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          is_private?: boolean
+          organization_id: string
+          person_id?: string | null
+          request: string
+          updated_at?: string
+          visit_id?: string | null
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          is_private?: boolean
+          organization_id?: string
+          person_id?: string | null
+          request?: string
+          updated_at?: string
+          visit_id?: string | null
+        }
+        Relationships: []
+      }
+      smt_batches: {
+        Row: {
+          batch_number: number
+          created_at: string
+          ends_on: string | null
+          id: string
+          ministry_id: string
+          name: string | null
+          notes: string | null
+          organization_id: string
+          starts_on: string | null
+          updated_at: string
+        }
+        Insert: {
+          batch_number: number
+          created_at?: string
+          ends_on?: string | null
+          id?: string
+          ministry_id: string
+          name?: string | null
+          notes?: string | null
+          organization_id: string
+          starts_on?: string | null
+          updated_at?: string
+        }
+        Update: {
+          batch_number?: number
+          created_at?: string
+          ends_on?: string | null
+          id?: string
+          ministry_id?: string
+          name?: string | null
+          notes?: string | null
+          organization_id?: string
+          starts_on?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      smt_follow_ups: {
+        Row: {
+          created_at: string
+          created_by: string
+          created_by_name: string | null
+          followed_up_on: string
+          id: string
+          next_follow_up_on: string | null
+          notes: string | null
+          organization_id: string
+          participant_id: string
+          service_status: string
+          serving_elsewhere: string | null
+          serving_ministry_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          followed_up_on?: string
+          id?: string
+          next_follow_up_on?: string | null
+          notes?: string | null
+          organization_id: string
+          participant_id: string
+          service_status: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          followed_up_on?: string
+          id?: string
+          next_follow_up_on?: string | null
+          notes?: string | null
+          organization_id?: string
+          participant_id?: string
+          service_status?: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+        }
+        Relationships: []
+      }
+      smt_participants: {
+        Row: {
+          batch_id: string
+          completed: boolean
+          created_at: string
+          id: string
+          notes: string | null
+          organization_id: string
+          person_id: string
+          preferred_ministry_id: string | null
+          service_status: string
+          serving_elsewhere: string | null
+          serving_ministry_id: string | null
+          status_as_of: string
+          updated_at: string
+        }
+        Insert: {
+          batch_id: string
+          completed?: boolean
+          created_at?: string
+          id?: string
+          notes?: string | null
+          organization_id: string
+          person_id: string
+          preferred_ministry_id?: string | null
+          service_status?: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+          status_as_of?: string
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          completed?: boolean
+          created_at?: string
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          person_id?: string
+          preferred_ministry_id?: string | null
+          service_status?: string
+          serving_elsewhere?: string | null
+          serving_ministry_id?: string | null
+          status_as_of?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      visit_assignment_visitors: {
+        Row: {
+          assignment_id: string
+          organization_id: string
+          person_id: string
+        }
+        Insert: {
+          assignment_id: string
+          organization_id: string
+          person_id: string
+        }
+        Update: {
+          assignment_id?: string
+          organization_id?: string
+          person_id?: string
+        }
+        Relationships: []
+      }
+      visit_assignments: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_reason: string | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          household_id: string | null
+          id: string
+          ministry_id: string
+          note: string | null
+          organization_id: string
+          person_id: string | null
+          scheduled_on: string | null
+          updated_at: string
+          visit_id: string | null
+          window_end: string
+          window_kind: string
+          window_start: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id: string
+          note?: string | null
+          organization_id: string
+          person_id?: string | null
+          scheduled_on?: string | null
+          updated_at?: string
+          visit_id?: string | null
+          window_end: string
+          window_kind?: string
+          window_start: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          cancelled_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id?: string
+          note?: string | null
+          organization_id?: string
+          person_id?: string | null
+          scheduled_on?: string | null
+          updated_at?: string
+          visit_id?: string | null
+          window_end?: string
+          window_kind?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      visit_visitors: {
+        Row: {
+          organization_id: string
+          person_id: string
+          visit_id: string
+        }
+        Insert: {
+          organization_id: string
+          person_id: string
+          visit_id: string
+        }
+        Update: {
+          organization_id?: string
+          person_id?: string
+          visit_id?: string
+        }
+        Relationships: []
+      }
+      visits: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          follow_up_done_at: string | null
+          follow_up_needed: boolean
+          follow_up_on: string | null
+          household_id: string | null
+          id: string
+          ministry_id: string
+          notes: string | null
+          organization_id: string
+          person_id: string | null
+          updated_at: string
+          visit_type: string
+          visited_on: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          follow_up_done_at?: string | null
+          follow_up_needed?: boolean
+          follow_up_on?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id: string
+          notes?: string | null
+          organization_id: string
+          person_id?: string | null
+          updated_at?: string
+          visit_type: string
+          visited_on: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          follow_up_done_at?: string | null
+          follow_up_needed?: boolean
+          follow_up_on?: string | null
+          household_id?: string | null
+          id?: string
+          ministry_id?: string
+          notes?: string | null
+          organization_id?: string
+          person_id?: string | null
+          updated_at?: string
+          visit_type?: string
+          visited_on?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+      smt_batch_report: {
+        Row: {
+          assigned_now: number | null
+          batch_id: string | null
+          batch_number: number | null
+          ends_on: string | null
+          ministry_id: string | null
+          name: string | null
+          not_yet: number | null
+          organization_id: string | null
+          participants: number | null
+          pct_serving_any: number | null
+          pct_serving_here: number | null
+          serving_elsewhere: number | null
+          serving_here: number | null
+          starts_on: string | null
+        }
+        Relationships: []
+      }
+      smt_serving_where: {
+        Row: {
+          batch_id: string | null
+          ministry_name: string | null
+          organization_id: string | null
+          people: number | null
+          service_status: string | null
+          serving_elsewhere: string | null
+          serving_ministry_id: string | null
+        }
+        Relationships: []
+      }
+      visit_assignment_status: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_reason: string | null
+          created_at: string | null
+          created_by: string | null
+          created_by_name: string | null
+          household_id: string | null
+          id: string | null
+          ministry_id: string | null
+          note: string | null
+          organization_id: string | null
+          person_id: string | null
+          scheduled_on: string | null
+          status: string | null
+          updated_at: string | null
+          visit_id: string | null
+          window_end: string | null
+          window_kind: string | null
+          window_start: string | null
+        }
+        Relationships: []
+      }
+      visitation_coverage: {
+        Row: {
+          city: string | null
+          first_name: string | null
+          household_id: string | null
+          household_name: string | null
+          is_child: boolean | null
+          last_name: string | null
+          last_visit_id: string | null
+          last_visit_type: string | null
+          last_visited_by: string | null
+          last_visited_on: string | null
+          membership_status_id: string | null
+          open_assignment_count: number | null
+          open_assignment_id: string | null
+          open_assignment_status: string | null
+          open_window_end: string | null
+          open_window_start: string | null
+          organization_id: string | null
+          person_id: string | null
+          postal_code: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+      can_care_edit: { Args: { _organization_id: string }; Returns: boolean }
+      can_manage_group: {
+        Args: { _group_type_id: string; _ministry_id: string }
+        Returns: boolean
+      }
+      care_add_person: {
+        Args: { _confirmed_new?: boolean; _organization_id: string; _person: Json }
+        Returns: string
+      }
+      is_care_group_type: {
+        Args: { _care_type: string; _group_type_id: string }
+        Returns: boolean
+      }
+      is_care_ministry: {
+        Args: { _care_type: string; _ministry_id: string; _organization_id: string }
+        Returns: boolean
+      }
+      is_care_team: {
+        Args: { _care_type: string; _organization_id: string }
+        Returns: boolean
+      }
+      is_pastor: { Args: { _organization_id: string }; Returns: boolean }
+      log_visit: { Args: { _payload: Json }; Returns: string }
+      ministry_care_type: { Args: { _ministry_id: string }; Returns: string }
+      ministry_impact: {
+        Args: { _coverage_months?: number; _ministry_id: string }
+        Returns: Json
+      }
+      my_care_ministries: { Args: { _care_type: string }; Returns: string[] }
+      my_care_orgs: { Args: never; Returns: string[] }
+      my_care_workspaces: {
+        Args: never
+        Returns: {
+          care_type: string
+          ministry_id: string
+          name: string
+          organization_id: string
+        }[]
+      }
+      my_home_cell_orgs: { Args: never; Returns: string[] }
+      on_ministry_team: {
+        Args: { _ministry_id: string; _organization_id: string }
+        Returns: boolean
+      }
+      smt_record_follow_up: { Args: { _payload: Json }; Returns: string }
       add_child_to_household: {
         Args: { _child: Json; _household_id: string }
         Returns: string
@@ -8040,6 +8596,8 @@ export type Database = {
         | "kids_leader"
         | "giving_admin"
         | "giving_viewer"
+        // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+        | "pastoral_care"
     }
     CompositeTypes: {
       claim_verdict: {
@@ -8978,6 +9536,8 @@ export const Constants = {
         "kids_leader",
         "giving_admin",
         "giving_viewer",
+        // My Ministry (hand-added until 20260322441800–442000 are applied; regenerate after)
+        "pastoral_care",
       ],
     },
   },

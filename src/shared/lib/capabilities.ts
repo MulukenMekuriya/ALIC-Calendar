@@ -30,6 +30,7 @@ export const MINISTRY_ROLES = [
   "leadership_viewer",
   "giving_admin",
   "giving_viewer",
+  "pastoral_care",
 ] as const;
 
 export type MinistryRole = (typeof MINISTRY_ROLES)[number];
@@ -117,6 +118,14 @@ const ROLE_CAPABILITIES: Record<MinistryRole, readonly Capability[]> = {
    */
   giving_admin: ["giving.read", "giving.write"],
   giving_viewer: ["giving.read"],
+  /**
+   * Pastoral care (My Ministry). Carries no module capability on purpose: what
+   * it opens is decided in the database (church.is_pastor), and the app finds
+   * out through church.my_care_workspaces, which gives a pastor the Visitation
+   * workspace of their branch. It is deliberately NOT members.read: a pastor
+   * reads the directory through the care-team policies, not the People module.
+   */
+  pastoral_care: [],
 };
 
 export interface ResolveCapabilitiesInput {
