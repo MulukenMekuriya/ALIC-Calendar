@@ -22,6 +22,8 @@ export interface ExpenseRecord {
   organizationId: string;
   requesterName: string;
   requesterEmail: string | null;
+  /** The requester's login, for their budget text (budget SMS). */
+  requesterId?: string | null;
   reviewerName: string | null;
   reviewerNotes: string | null;
   paymentReference: string | null;
@@ -33,6 +35,8 @@ export interface AllocationRecord {
   organizationId: string;
   requesterName: string;
   requesterEmail: string | null;
+  /** The requester's login, for their budget text (budget SMS). */
+  requesterId?: string | null;
   requestedAmount: number;
   approvedAmount: number | null;
   /** Green / Yellow / Red (20260322441700). Null until the Council proposes a split. */

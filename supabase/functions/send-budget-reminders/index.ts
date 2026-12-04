@@ -8,6 +8,11 @@
  * at once send different rows rather than the same one twice.
  *
  * The words and the look are in email.ts.
+ *
+ * Budget SMS (20260322442700): once a reminder EMAIL has gone, its text is
+ * queued for the same login (reminderText, _shared/budgetSms.ts), through
+ * church.queue_budget_sms, which texts only those who said yes. A text never
+ * changes how the email is sent or counted.
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -19,6 +24,7 @@ import {
   renderText,
   type ReminderRow,
 } from "./email.ts";
+import { reminderText } from "./sms.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API");
 
@@ -73,6 +79,35 @@ async function sendEmail(
   return { ok: true, id: payload?.id ?? "sent" };
 }
 
+/** The church schema, where budget texts are queued (church.queue_budget_sms). */
+function churchClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { db: { schema: "church" } },
+  );
+}
+
+/** Queue the text for a reminder whose email was sent. Never throws. */
+async function queueReminderText(
+  church: ReturnType<typeof churchClient>,
+  row: ReminderRow,
+): Promise<void> {
+  const text = reminderText(row);
+  if (!text || !row.user_id || !row.organization_id) return;
+  try {
+    const { error } = await church.rpc("queue_budget_sms", {
+      _kind: text.kind,
+      _organization_id: row.organization_id,
+      _user_ids: [row.user_id],
+      _body: text.body,
+    });
+    if (error) console.error(`Budget reminder ${row.id}: text not queued:`, error.message);
+  } catch (error) {
+    console.error(`Budget reminder ${row.id}: text not queued:`, error);
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -91,6 +126,8 @@ serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { db: { schema: "budget" } },
   );
+
+  const church = churchClient();
 
   let sent = 0;
   let failed = 0;
@@ -125,8 +162,10 @@ serve(async (req) => {
           _provider_message_id: result.ok ? result.id : null,
           _error: result.ok ? null : result.error,
         });
-        if (result.ok) sent++;
-        else failed++;
+        if (result.ok) {
+          sent++;
+          await queueReminderText(church, row);
+        } else failed++;
       } catch (error) {
         // One bad row must not strand the rest in 'sending'.
         const message = error instanceof Error ? error.message : String(error);
