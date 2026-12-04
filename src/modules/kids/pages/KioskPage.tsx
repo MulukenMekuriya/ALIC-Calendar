@@ -74,7 +74,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppBusy } from "@/shared/hooks/useBuildWatcher";
 import { Button } from "@/shared/components/ui/button";
-import { Loader2, Delete, WifiOff, UserPlus, Printer } from "lucide-react";
+import { Loader2, Delete, WifiOff, UserPlus, Printer, QrCode, XCircle } from "lucide-react";
 import { getLogoSrc } from "@/shared/constants/branding";
 import {
   kioskService,
@@ -93,6 +93,12 @@ import {
 } from "../types";
 import { errorMessage, isDbError } from "../services/rpcError";
 import { printLabels, renderQrSvg } from "../services/labelPrintService";
+import { passService, type KioskPassRow } from "../services/passService";
+import { QrScannerView } from "../components/QrScannerView";
+import { KioskPassPanel, type KioskPassCommit } from "../components/KioskPassPanel";
+import { decideKioskScan, type KioskPassDecision } from "../utils/kioskPassDecision";
+import { classifyScan } from "../utils/qrScanner";
+import type { CheckInResultRow } from "../types";
 import { formatSessionDate, formatClockTime } from "../utils/sessionDate";
 import {
   appendDigit,
@@ -101,7 +107,37 @@ import {
   formatPhone,
 } from "../utils/kioskPhone";
 
-type Step = "idle" | "phone" | "children" | "done";
+/**
+ * "pass" and "pass_problem" are the QR pass (20260322442900): the parent holds
+ * their pass up to the front camera on the welcome screen. See
+ * kioskPassDecision for when a label prints with no taps.
+ */
+type Step = "idle" | "phone" | "children" | "pass" | "pass_problem" | "done";
+
+type PassProblem = "unknown" | "revoked" | "no_children" | "all_in" | "pickup_slip";
+
+const PASS_PROBLEM_TEXT: Record<PassProblem, { title: string; body: string }> = {
+  unknown: {
+    title: "We don't recognise this pass",
+    body: "Please use your phone number instead, or see a Children Ministry volunteer.",
+  },
+  revoked: {
+    title: "This pass has been replaced or cancelled",
+    body: "Open My Church on your phone for your current pass, or use your phone number.",
+  },
+  no_children: {
+    title: "No children are linked to this pass",
+    body: "Please see a Children Ministry volunteer, who can check you in.",
+  },
+  all_in: {
+    title: "Everyone is already checked in",
+    body: "Your children are already in their classrooms this morning.",
+  },
+  pickup_slip: {
+    title: "That's a pickup slip",
+    body: "Pickup slips are scanned at the classroom door. To check in, scan your pass or use your phone number.",
+  },
+};
 
 /** One child on a family's labels, from a check-in or a reprint. */
 type SlipRow = {
@@ -154,6 +190,13 @@ export default function KioskPage() {
   const [reprinting, setReprinting] = useState(false);
   /** The last screen serves a fresh check-in and a replaced slip alike. */
   const [doneKind, setDoneKind] = useState<"checkin" | "reprint">("checkin");
+  /** The scanned pass, while a family is on screen. Wiped with everything else. */
+  const [pass, setPass] = useState<{
+    token: string;
+    rows: KioskPassRow[];
+    decision: Extract<KioskPassDecision, { kind: "countdown" | "stop" }>;
+  } | null>(null);
+  const [passProblem, setPassProblem] = useState<PassProblem>("unknown");
 
   // Anything but the idle screen has a family on it — a phone number, a list
   // of children, or a pick-up code somebody is waiting to be given — and so
@@ -239,6 +282,7 @@ export default function KioskPage() {
     setCode(null);
     setPrintFailed(false);
     setDoneKind("checkin");
+    setPass(null);
     // Closing them UNMOUNTS them, which is what empties a half-typed form.
     setAddingVisitor(false);
     setReprinting(false);
@@ -428,6 +472,105 @@ export default function KioskPage() {
     await printSlip(rows, rows[0].household_name, tags);
   }
 
+  /**
+   * What every successful check-in does next, by phone number or by pass: the
+   * done screen, then the labels. Returns false when every child was refused.
+   */
+  async function finishCheckIn(rows: CheckInResultRow[], householdName: string): Promise<boolean> {
+    const accepted = rows.filter((r) => !r.refused);
+    if (accepted.length === 0) {
+      setError(rows[0]?.refusal_message ?? S.noSession);
+      return false;
+    }
+    setCode(accepted[0].pickup_code);
+    setPlaced(accepted.map((r) => ({ name: r.child_name, room: r.room_name })));
+    setDoneKind("checkin");
+    setStep("done");
+    // Print only AFTER the database has committed. With Chrome started with
+    // --kiosk-printing, window.print() goes straight to the default printer:
+    // there is no further step between here and paper.
+    await printSlip(accepted, householdName);
+    return true;
+  }
+
+  /** A QR was read by the front camera on the welcome screen. */
+  async function passScanned(text: string) {
+    if (!boot || busy || step !== "idle") return;
+    const scanned = classifyScan(text);
+    if (scanned.kind !== "pass") {
+      setPassProblem(scanned.kind === "pickup_slip" ? "pickup_slip" : "unknown");
+      setStep("pass_problem");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const rows = await passService.kioskScan(boot.kids_session_id, scanned.value, stationId);
+      const decision = decideKioskScan(rows);
+      if (decision.kind === "auto") {
+        // Pre-checked on the phone, nothing needs a person: no taps.
+        setPass(null);
+        setStep("pass");
+        await commitPass(scanned.value, rows, {
+          childIds: decision.childIds,
+          roomIds: decision.childIds.map(() => null),
+          allergyConfirmed: [],
+        });
+        return;
+      }
+      if (decision.kind === "countdown" || decision.kind === "stop") {
+        setPass({ token: scanned.value, rows, decision });
+        setStep("pass");
+        return;
+      }
+      setPassProblem(decision.kind);
+      setStep("pass_problem");
+    } catch (err) {
+      if (isDbError(err, "too_many_attempts")) setError(S.tooManyTries);
+      else if (isDbError(err, "station_not_active")) setError(S.deviceUnknownBody);
+      else setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function commitPass(token: string, rows: KioskPassRow[], c: KioskPassCommit) {
+    if (!boot) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const ids = [...new Set(c.childIds)];
+      const result = await passService.kioskCheckIn({
+        sessionId: boot.kids_session_id,
+        token,
+        childIds: ids,
+        roomIds: ids.map((id) => c.roomIds[c.childIds.indexOf(id)] ?? null),
+        stationId,
+        clientBatchKey: `kiosk-pass:${boot.kids_session_id}:${ids.slice().sort().join(",")}`,
+        allergyConfirmed: c.allergyConfirmed,
+      });
+      const ok = await finishCheckIn(result, rows[0]?.household_name ?? "");
+      if (!ok) setStep(pass ? "pass" : "idle");
+    } catch (err) {
+      if (isDbError(err, "pass_not_valid")) {
+        // Revoked or reissued since the scan: it is dead now.
+        setPassProblem("revoked");
+        setStep("pass_problem");
+        return;
+      }
+      if (isDbError(err, "stop_and_ask")) setError("Please see a Children Ministry volunteer before we print.");
+      else if (isDbError(err, "room_at_capacity")) setError(S.classroomFull);
+      else if (isDbError(err, "room_not_open")) setError(S.classroomClosed);
+      else if (isDbError(err, "no_open_classroom")) setError(S.noClassroom);
+      else setError(errorMessage(err));
+      // From the no-tap path there is no list on screen to show the error
+      // under: back to the welcome screen, which shows it.
+      if (!pass) setStep("idle");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function checkIn() {
     if (!boot || selected.length === 0) return;
     setBusy(true);
@@ -548,6 +691,39 @@ export default function KioskPage() {
         <div className="text-center">
           <h1 className="text-5xl font-bold mb-3">{S.welcome}</h1>
           <p className="text-2xl text-muted-foreground mb-10">{S.welcomeSub}</p>
+
+          {/* THE PASS. The front camera runs only on this screen, only while
+              a service is open and no dialog is up; it reads QR codes and
+              keeps nothing. A pass scanned here goes straight to the
+              countdown, or prints at once for a family who pre-checked in. */}
+          {sessionOpen && !addingVisitor && !reprinting && (
+            <div className="mx-auto mb-8 w-full max-w-md">
+              <QrScannerView
+                facingMode="user"
+                mirror
+                active={step === "idle" && !busy}
+                onScan={(t) => void passScanned(t)}
+                hint="Hold your pass up to the camera"
+                className="h-64"
+              />
+              <p className="mt-2 flex items-center justify-center gap-2 text-base text-muted-foreground">
+                <QrCode className="h-4 w-4" aria-hidden />
+                Have a pass in My Church? Show it here. No pass? Tap Start.
+              </p>
+              {busy && (
+                <p className="mt-2 text-lg font-medium" role="status">
+                  <Loader2 className="mr-2 inline h-5 w-5 animate-spin" aria-hidden />
+                  {S.searching}
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="mt-2 text-lg text-destructive">
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
+
           <Button
             size="lg"
             className="h-20 px-16 text-2xl"
@@ -818,6 +994,44 @@ export default function KioskPage() {
           <Button variant="ghost" className="w-full h-12 mt-2" onClick={wipe}>
             {S.back}
           </Button>
+        </div>
+      )}
+
+      {step === "pass" && pass && (
+        <KioskPassPanel
+          rows={pass.rows}
+          decision={pass.decision}
+          rooms={rooms}
+          busy={busy}
+          error={error}
+          onCommit={(c) => void commitPass(pass.token, pass.rows, c)}
+          onCancel={wipe}
+        />
+      )}
+
+      {/* Pre-checked on the phone: no list, no question, straight to paper. */}
+      {step === "pass" && !pass && (
+        <div className="text-center" role="status">
+          <Loader2 className="mx-auto mb-6 h-14 w-14 animate-spin" aria-hidden />
+          <h1 className="text-4xl font-bold">{S.printing}</h1>
+        </div>
+      )}
+
+      {step === "pass_problem" && (
+        <div className="w-full max-w-xl text-center" role="alert">
+          <XCircle className="mx-auto mb-5 h-20 w-20 text-destructive" aria-hidden />
+          <h1 className="text-4xl font-bold mb-3">{PASS_PROBLEM_TEXT[passProblem].title}</h1>
+          <p className="text-xl text-muted-foreground mb-8">{PASS_PROBLEM_TEXT[passProblem].body}</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            {passProblem !== "all_in" && (
+              <Button size="lg" className="h-16 px-10 text-xl" onClick={() => { setError(null); setStep("phone"); }}>
+                Use my phone number
+              </Button>
+            )}
+            <Button size="lg" variant="outline" className="h-16 px-10 text-xl" onClick={wipe}>
+              {S.startAgain}
+            </Button>
+          </div>
         </div>
       )}
 

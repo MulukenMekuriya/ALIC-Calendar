@@ -25,6 +25,7 @@ import { ServingCard } from "../components/ServingCard";
 import { GroupsCard } from "../components/GroupsCard";
 import { LinkedLoginCard } from "../components/LinkedLoginCard";
 import { OfficeSmsConsentCard } from "@/modules/kids/components/SmsConsentCards";
+import { OfficePassCard } from "@/modules/kids/components/OfficePassCard";
 import { PersonAvatar } from "../components/PersonAvatar";
 import { StatusBadge } from "../components/StatusBadge";
 import { PersonPhotoManager } from "../components/PersonPhotoManager";
@@ -355,6 +356,11 @@ export default function MemberProfilePage() {
             {canSetSmsConsent && !member.is_child && (
               <OfficeSmsConsentCard personId={member.id} />
             )}
+
+            {/* The check-in pass (20260322442800): the same people as the
+                texts consent; the database draws the line at members_admin or
+                kids_admin, and hides the card when they are not eligible. */}
+            {canSetSmsConsent && !member.is_child && <OfficePassCard personId={member.id} />}
           </div>
 
           <div className="flex min-w-0 flex-col gap-5">
