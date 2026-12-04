@@ -49,3 +49,12 @@ export function formatPhone(digits: string): string {
 export function normalisePhone(raw: string): string {
   return raw.replace(/\D/g, "").slice(-10);
 }
+
+/**
+ * A stored phone number as "(301) 555-0101", or null when it is not a whole
+ * ten-digit number (the rule church.sms_can_text uses for a mobile).
+ */
+export function displayMobile(raw: string | null | undefined): string | null {
+  const digits = normalisePhone(raw ?? "");
+  return digits.length === 10 ? formatPhone(digits) : null;
+}

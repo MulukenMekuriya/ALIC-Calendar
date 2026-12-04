@@ -66,6 +66,12 @@ export interface NavGroup {
   modules: AppModule[];
 }
 
+/**
+ * Who may open /kids. kids.checkin is in it since Mulu's 2 Dec change: a
+ * teacher lands on Live and sees only "Still here" for their own room(s).
+ */
+export const KIDS_PAGE_REQUIRES = ["kids.read", "kids.write", "kids.checkin"] as const;
+
 export interface NavPermissions {
   isAdmin: boolean;
   isStaff: boolean;
@@ -133,9 +139,10 @@ export function buildNavigation(perm: NavPermissions): {
   };
 
   /*
-   * A kids_volunteer holds kids.checkin and NOT kids.read: they cannot open
-   * /kids, so the module's front door for them is Check-out, which sits
-   * inside the shell. The station (/checkin) is full-screen on purpose.
+   * A kids_volunteer holds kids.checkin and NOT kids.read. Since Mulu's 2 Dec
+   * change they open /kids too, where the page shows them only "Still here"
+   * for their own room(s), so it is their front door as well. The station
+   * (/checkin) is full-screen on purpose.
    */
   const kids: AppModule = {
     key: "kids",
@@ -143,17 +150,19 @@ export function buildNavigation(perm: NavPermissions): {
     shortLabel: "Children",
     title: "Children Ministry",
     icon: Smile,
-    href: perm.canViewKids ? "/kids" : "/checkout",
+    href: "/kids",
     owns: under("/kids", "/checkout", "/incidents"),
     tabs: [
-      ...(perm.canViewKids
+      ...(perm.canViewKids || perm.canRunStation
         ? [
             {
-              label: "Children Ministry",
+              // "Live" (Mulu, 2 Dec): the first tab is the Live screen, for
+              // volunteers and leaders alike, not a repeat of the module name.
+              label: "Live",
               href: "/kids",
               isActive: is("/kids"),
               // On /kids the page's own Live…Messages tabs fill the row; a
-              // second active "Kids Ministry" tab would read as a duplicate.
+              // second active "Live" tab would read as a duplicate.
               hideOn: is("/kids"),
             },
           ]

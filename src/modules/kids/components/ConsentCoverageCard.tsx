@@ -10,12 +10,31 @@
  * the two numbers diverge by a factor of two and a half: reading only the
  * child count makes the job look larger than it is, and reading only the
  * household count hides a family who signed without naming a new baby.
+ *
+ * NURSERY TO GRADE 8 (20260322442600). Every count here is Children Ministry
+ * children only: Grade 8 or under, or, with no grade, under 14 by birth date.
+ * A child with neither a grade nor a birth month cannot be placed either way,
+ * so they are listed under "Needs a grade" for the office to fix rather than
+ * counted or silently dropped.
  */
 
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { ChevronRight, Loader2 } from "lucide-react";
+import { useCapabilities } from "@/shared/hooks/useCapabilities";
+import { formatSessionDate } from "../utils/sessionDate";
 import { Badge } from "@/shared/components/ui/badge";
 import { Progress } from "@/shared/components/ui/progress";
-import { useConsentCoverage } from "../hooks/useConsent";
+import { useConsentCoverage, useNeedsGradeList } from "../hooks/useConsent";
 import { sundaysBefore, signaturesPerSunday } from "../utils/consentSchedule";
 
 interface Props {
@@ -24,12 +43,16 @@ interface Props {
   enforceFrom?: string | null;
 }
 
+export const NEEDS_GRADE_EXPLANATION =
+  "No grade or birth month on file, so they aren't counted or reminded. Add a grade to include them.";
+
 function pct(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
 }
 
 export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
   const { data, isLoading, error } = useConsentCoverage(organizationId);
+  const [showNeedsGrade, setShowNeedsGrade] = useState(false);
 
   if (error) {
     return (
@@ -73,6 +96,9 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
             {childPct}% of children
           </Badge>
         </CardTitle>
+        <p className="text-xs text-muted-foreground">
+          Children Ministry children only: nursery to Grade 8.
+        </p>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -99,6 +125,25 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
             still to have — not {data.children_uncovered}.
           </p>
         </div>
+
+        {data.children_needs_grade != null && (
+          <div className="space-y-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full justify-between"
+              disabled={data.children_needs_grade === 0}
+              onClick={() => setShowNeedsGrade(true)}
+            >
+              <span>
+                Needs a grade:{" "}
+                <span className="font-semibold tabular-nums">{data.children_needs_grade}</span>
+              </span>
+              {data.children_needs_grade > 0 && <ChevronRight className="h-4 w-4" />}
+            </Button>
+            <p className="text-xs text-muted-foreground">{NEEDS_GRADE_EXPLANATION}</p>
+          </div>
+        )}
 
         {data.children_no_household > 0 && (
           /*
@@ -154,6 +199,81 @@ export function ConsentCoverageCard({ organizationId, enforceFrom }: Props) {
           </p>
         )}
       </CardContent>
+
+      {showNeedsGrade && (
+        <NeedsGradeDialog
+          organizationId={organizationId}
+          count={data.children_needs_grade ?? 0}
+          onClose={() => setShowNeedsGrade(false)}
+        />
+      )}
     </Card>
+  );
+}
+
+/** Who needs a grade, with their family and when they were last here. */
+function NeedsGradeDialog({
+  organizationId,
+  count,
+  onClose,
+}: {
+  organizationId: string | undefined;
+  count: number;
+  onClose: () => void;
+}) {
+  const { data, isLoading, error } = useNeedsGradeList(organizationId, true);
+  const { can } = useCapabilities();
+  // The member record is behind members.read; without it the name is text.
+  const canOpenRecord = can("members.read");
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Needs a grade ({count})</DialogTitle>
+          <DialogDescription>{NEEDS_GRADE_EXPLANATION}</DialogDescription>
+        </DialogHeader>
+        {isLoading ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : error ? (
+          <p className="text-sm text-muted-foreground">The list could not be loaded.</p>
+        ) : (data ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody needs a grade.</p>
+        ) : (
+          <ul className="divide-y rounded-md border">
+            {(data ?? []).map((c) => (
+              <li key={c.person_id} className="flex items-center gap-3 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  {canOpenRecord ? (
+                    <Link
+                      to={`/members/${c.person_id}`}
+                      className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      {c.child_name}
+                    </Link>
+                  ) : (
+                    <p className="text-sm font-medium">{c.child_name}</p>
+                  )}
+                  <p className="truncate text-xs text-muted-foreground">
+                    {c.household_name ?? "No family on file"}
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {c.last_check_in
+                    ? `Last here ${formatSessionDate(c.last_check_in, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}`
+                    : "Never checked in"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

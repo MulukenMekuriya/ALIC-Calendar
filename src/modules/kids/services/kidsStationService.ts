@@ -25,6 +25,7 @@ import type {
   ReprintedLabelRow,
 } from "../types";
 import type { PickupCandidate } from "../utils/checkInMachine";
+import type { ClassroomScope, PageReason, PageStatusRow } from "../utils/parentPage";
 
 const church = () => supabase.schema("church");
 
@@ -398,14 +399,22 @@ export const kidsStationService = {
     return (data ?? []) as unknown as { check_in_id: string; child_name: string }[];
   },
 
-  /** Open classrooms with live occupancy. Nothing here identifies a person. */
+  /**
+   * Open classrooms with live occupancy. Nothing here identifies a person.
+   *
+   * `forRoster` (20260322442400): the CLASSROOM roster view passes true, and a
+   * volunteer then gets only the room(s) they serve in today. The check-in
+   * desk and the kiosk never pass it — the desk places a child in any room.
+   */
   async sessionRooms(
     sessionId: string,
-    token?: string | null
+    token?: string | null,
+    forRoster = false
   ): Promise<StationRoom[]> {
     const { data, error } = await church().rpc("station_session_rooms", {
       _kids_session_id: sessionId,
       _shift_token: token ?? null,
+      ...(forRoster ? { _for_roster: true } : {}),
     });
     throwRpc(error);
     return (data ?? []) as unknown as StationRoom[];
@@ -442,15 +451,26 @@ export const kidsStationService = {
    */
   async sendParentMessage(params: {
     checkInId: string;
-    message: string;
+    /**
+     * Free text. EMAIL ONLY, and only WITHOUT a reason (the old message path).
+     * The pager never sends it: a reason with a note is refused
+     * (pages_carry_no_note).
+     */
+    message?: string | null;
+    /**
+     * A page (20260322442500): the approved SMS to the adults who can be
+     * texted, and nothing else. One of needs_you | not_well | restroom | other.
+     */
+    reason?: PageReason | null;
     token?: string | null;
   }): Promise<
     { recipient_name: string; channel: string; destination: string; status: string }[]
   > {
     const { data, error } = await church().rpc("send_parent_message", {
       _check_in_id: params.checkInId,
-      _message: params.message,
-      _shift_token: params.token ?? null,
+      _message: params.message?.trim() ? params.message.trim() : undefined,
+      _shift_token: params.token ?? undefined,
+      _reason: params.reason ?? undefined,
     });
     throwRpc(error);
     return (data ?? []) as unknown as {
@@ -459,6 +479,36 @@ export const kidsStationService = {
       destination: string;
       status: string;
     }[];
+  },
+
+  /**
+   * Which classrooms this person may see today (20260322442400). 'assigned'
+   * with no rooms means a volunteer who is not serving anywhere yet.
+   */
+  async classroomScope(
+    sessionId: string,
+    token?: string | null
+  ): Promise<ClassroomScope | null> {
+    const { data, error } = await church().rpc("my_classroom_scope", {
+      _kids_session_id: sessionId,
+      _shift_token: token ?? undefined,
+    });
+    throwRpc(error);
+    return ((data ?? []) as unknown as ClassroomScope[])[0] ?? null;
+  },
+
+  /**
+   * Per checked-in child in my scope: can anyone be texted, and the last page
+   * with its cooldown. Read from the database so it survives a refresh and
+   * shows pages sent by other teachers.
+   */
+  async pageStatus(sessionId: string, token?: string | null): Promise<PageStatusRow[]> {
+    const { data, error } = await church().rpc("kids_page_status", {
+      _kids_session_id: sessionId,
+      _shift_token: token ?? undefined,
+    });
+    throwRpc(error);
+    return (data ?? []) as unknown as PageStatusRow[];
   },
 
   /**

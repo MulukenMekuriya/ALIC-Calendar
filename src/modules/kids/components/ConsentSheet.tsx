@@ -58,8 +58,14 @@ import {
 import { Loader2, ShieldCheck } from "lucide-react";
 import { useToast } from "@/shared/hooks/use-toast";
 import { consentService, type ScreenedChild } from "../services/consentService";
+import { kidsStationService } from "../services/kidsStationService";
+import type { HouseholdAdultRow } from "../types";
 import { useConsentDocument } from "../hooks/useConsent";
-import { unansweredSections, type PerChildAnswers } from "../utils/consentDocument";
+import {
+  unansweredSections,
+  withSmsPhone,
+  type PerChildAnswers,
+} from "../utils/consentDocument";
 import { ConsentQuestions } from "./ConsentQuestions";
 import { errorMessage } from "../services/rpcError";
 
@@ -100,6 +106,10 @@ export function ConsentSheet({
     { child_person_id: string; child_name: string; has_record: boolean; allergies: string | null }[]
   >([]);
   const [signerId, setSignerId] = useState("");
+  /** The household's adults with their (masked) numbers, for the texts option. */
+  const [adultPhones, setAdultPhones] = useState<HouseholdAdultRow[] | "failed" | null>(null);
+  /** A number typed by a signer with none on file. */
+  const [smsPhone, setSmsPhone] = useState("");
   const [printedName, setPrintedName] = useState("");
   const [relationship, setRelationship] = useState("");
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -112,6 +122,32 @@ export function ConsentSheet({
   const enforcing = screened.some((c) => c.enforcing);
   const householdId = screened[0]?.household_id ?? null;
   const childIds = useMemo(() => screened.map((c) => c.child_person_id), [screened]);
+
+  // The desk only ever has the MASKED number (station_household_adults), so
+  // that is what the texts option shows here. If the adults cannot be read,
+  // the signer is treated as having no number and may type one: the database
+  // keeps a number already on file rather than overwrite it.
+  useEffect(() => {
+    if (!open || !householdId) return;
+    let cancelled = false;
+    kidsStationService
+      .householdAdults(householdId, shiftToken)
+      .then((rows) => {
+        if (!cancelled) setAdultPhones(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setAdultPhones("failed");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, householdId, shiftToken]);
+  const signerPhone: string | null | undefined =
+    !signerId || adultPhones === null
+      ? undefined
+      : adultPhones === "failed"
+        ? null
+        : adultPhones.find((a) => a.person_id === signerId)?.masked_phone || null;
 
   // The prefill call writes an audit row per child, so it is fetched once when
   // the sheet opens rather than on every render.
@@ -171,7 +207,7 @@ export function ConsentSheet({
         childPersonIds: childIds,
         signerPersonId: signerId,
         signerPrintedName: printedName.trim(),
-        answers: given,
+        answers: withSmsPhone(given, signerPhone === null ? smsPhone : null),
         perChildAnswers: perChild,
         signerRelationship: relationship.trim() || null,
         shiftToken,
@@ -295,6 +331,9 @@ export function ConsentSheet({
               onAnswersChange={setAnswers}
               onPerChildChange={setPerChild}
               unanswered={unanswered}
+              signerPhone={signerPhone}
+              smsPhone={smsPhone}
+              onSmsPhoneChange={setSmsPhone}
             />
 
             {/* The signature ------------------------------------------------ */}

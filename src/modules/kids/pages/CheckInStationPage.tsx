@@ -14,7 +14,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Badge } from "@/shared/components/ui/badge";
@@ -140,7 +140,10 @@ export default function CheckInStationPage() {
   // The classroom-volunteer view. Not part of the check-in state machine:
   // it is a side panel a volunteer steps into and back out of, and it must
   // not disturb a half-finished check-in behind it.
-  const [showRooms, setShowRooms] = useState(false);
+  // ?rooms=1 opens straight on "Choose your room" (the Live tab's link for a
+  // volunteer who is not serving in a room yet).
+  const [searchParams] = useSearchParams();
+  const [showRooms, setShowRooms] = useState(() => searchParams.get("rooms") === "1");
   /** Open classrooms, for keeping siblings together at the desk. */
   const [openRooms, setOpenRooms] = useState<StationRoom[]>([]);
   /*

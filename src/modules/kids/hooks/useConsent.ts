@@ -17,6 +17,7 @@ export const consentKeys = {
   document: (orgId: string, surface: string) =>
     [...consentKeys.all, "document", orgId, surface] as const,
   coverage: (orgId: string) => [...consentKeys.all, "coverage", orgId] as const,
+  needsGrade: (orgId: string) => [...consentKeys.all, "needs-grade", orgId] as const,
   policy: (orgId: string) => [...consentKeys.all, "policy", orgId] as const,
   childState: (childId: string, householdId: string | null) =>
     [...consentKeys.all, "child", childId, householdId ?? "desk"] as const,
@@ -49,6 +50,16 @@ export function useConsentCoverage(organizationId: string | undefined) {
     queryKey: consentKeys.coverage(organizationId ?? "none"),
     queryFn: () => consentService.coverage(organizationId!),
     enabled: !!organizationId,
+    staleTime: 60 * 1000,
+  });
+}
+
+/** The children with no grade and no birth month, fetched when the list opens. */
+export function useNeedsGradeList(organizationId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: consentKeys.needsGrade(organizationId ?? "none"),
+    queryFn: () => consentService.needsGradeList(organizationId!),
+    enabled: enabled && !!organizationId,
     staleTime: 60 * 1000,
   });
 }
