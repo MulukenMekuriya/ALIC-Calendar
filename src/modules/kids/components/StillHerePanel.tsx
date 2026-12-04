@@ -65,6 +65,7 @@ import {
   RowOverflowMenu,
   callMenuItem,
 } from "./ChildRowActions";
+import { ScanToReleaseButton } from "./ScanToRelease";
 
 /** Past this, a child has been waiting long enough to chase. */
 const LONG_STAY_MINUTES = 150;
@@ -175,6 +176,12 @@ export function StillHerePanel({
           running, a child on this list is in a classroom being looked after,
           and "clear the board" is never the right answer to that.
         */}
+        {/* Scan a parent's pass at the door (20260322443000): for anyone who
+            checks children in and out, during an open service. */}
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        {canMessage && sessionIds.length > 0 && (
+          <ScanToReleaseButton sessionId={sessionIds[0]} />
+        )}
         {canOverride && afterHours.length > 0 && (
           <Button
             variant="outline"
@@ -186,6 +193,7 @@ export function StillHerePanel({
             Close off the board
           </Button>
         )}
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-2">
