@@ -102,3 +102,22 @@ supabase db query --remote --yes -f docs/rollback-dec4/<file>.down.sql
 - Seed rows the migrations added to existing tables are left in place: a group type, ministry roles, a consent document wording and the `sms_program` row. Without the code they do nothing.
 
 **After a database rollback:** regenerate `src/integrations/supabase/types.ts` the next time you ship.
+
+---
+
+## 5 Dec 2026 additions (PR for release/dec5)
+
+Two migrations shipped on 5 Dec:
+- **Opt-out texts** (`20260322443100`). Children Ministry texts go to every adult with a mobile unless they replied STOP. The consent form's SMS box became an information line.
+- **No parent slip for a QR-pass check-in** (`20260322443200`).
+
+Their down files are in `docs/rollback-dec4/`. They were generated from a production snapshot taken before applying. Run them newest first:
+
+| Feature | Down file | Effect |
+|---|---|---|
+| No parent slip for pass check-ins | `20260322443200_a_pass_check_in_prints_no_parent_slip.down.sql` | Pass check-ins stop being marked; the parent slip prints again once the web app is reverted. |
+| Opt-out texts | `20260322443100_children_texts_are_opt_out.down.sql` | Back to opt-in: only adults who said yes are texted, which was nobody on 5 Dec. The form gets its required SMS box back as a new version; nobody re-signs. |
+
+**To stop texts right now**, without touching the database, use section 1: `supabase secrets unset TWILIO_FROM_NUMBER`.
+
+**Web app:** revert the release/dec5 merge, or use Vercel Instant Rollback to the `626cad0` deployment.
