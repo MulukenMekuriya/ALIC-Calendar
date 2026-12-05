@@ -47,6 +47,14 @@ vi.mock("../services/kidsStationService", () => ({
   kidsStationService: { checkIn: (...a: unknown[]) => checkIn(...a) },
 }));
 
+const batchCheckedInByPass = vi.fn();
+vi.mock("../services/passService", () => ({
+  passService: {
+    kioskScan: vi.fn(),
+    kioskCheckIn: vi.fn(),
+    batchCheckedInByPass: (...a: unknown[]) => batchCheckedInByPass(...a),
+  },
+}));
 vi.mock("../services/labelPrintService", () => ({
   printLabels: (...a: unknown[]) => printLabels(...a),
   renderQrSvg: () => Promise.resolve("<svg/>"),
@@ -227,6 +235,8 @@ beforeEach(() => {
   ]);
 
   printLabels.mockResolvedValue({ submitted: true });
+  batchCheckedInByPass.mockReset();
+  batchCheckedInByPass.mockResolvedValue(false);
 });
 
 afterEach(cleanup);
@@ -499,6 +509,28 @@ describe("the welcome screen's two secondary actions", () => {
     expect(childLabels).toHaveLength(2);
     expect(childLabels[0]).toMatchObject({ childName: "Abel Bekele", pickupCode: "K3PT" });
     expect(checkIn).not.toHaveBeenCalled();
+  });
+
+  it("a reprint for a family checked in by QR pass: children's labels only, no parent slip", async () => {
+    batchCheckedInByPass.mockResolvedValue(true);
+    const user = userEvent.setup();
+    render(<KioskPage />);
+    await user.click(await screen.findByRole("button", { name: /lost your slip/i }));
+    await user.click(screen.getByRole("button", { name: /print a new slip/i }));
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
+    const [childLabels, parentSlip] = printLabels.mock.calls[0];
+    expect(childLabels).toHaveLength(2);
+    expect(parentSlip).toBeNull();
+  });
+
+  it("a QR-pass family's reprint with every tag left out prints nothing", async () => {
+    batchCheckedInByPass.mockResolvedValue(true);
+    const user = userEvent.setup();
+    render(<KioskPage />);
+    await user.click(await screen.findByRole("button", { name: /lost your slip/i }));
+    await user.click(screen.getByRole("button", { name: /without tags/i }));
+    await screen.findByRole("heading", { name: /here is your new slip/i });
+    expect(printLabels).not.toHaveBeenCalled();
   });
 
   it("prints only the parent slip when every tag is left out", async () => {

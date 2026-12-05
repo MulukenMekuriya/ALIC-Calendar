@@ -84,7 +84,8 @@ export interface PrintResult {
  */
 export function printLabels(
   children: ChildLabelData[],
-  parent: ParentLabelData
+  /** null: no parent slip (a QR-pass check-in, 20260322443200). */
+  parent: ParentLabelData | null
 ): Promise<PrintResult> {
   return new Promise((resolve) => {
     try {

@@ -85,6 +85,18 @@ describe("the kiosk and the pass", () => {
     expect(screen.getByText("K4T9")).toBeInTheDocument();
   });
 
+  it("checked in by the QR pass: the children's labels print, the parent slip does not", async () => {
+    kioskScan.mockResolvedValue([row("a", "Hana Bekele", { pre_checked: true }), row("b", "Abel Bekele", { pre_checked: true })]);
+    kioskCheckIn.mockResolvedValue([accepted("a", "Hana Bekele"), accepted("b", "Abel Bekele")]);
+    await scan();
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
+    const [childLabels, parentSlip] = printLabels.mock.calls[0];
+    expect(childLabels.map((c: { childName: string }) => c.childName)).toEqual(["Hana Bekele", "Abel Bekele"]);
+    expect(parentSlip).toBeNull();
+    // The code is still on screen: the text and the desk can use it.
+    expect(screen.getByText("K4T9")).toBeInTheDocument();
+  });
+
   it("nothing in the way: prints by itself when the 5-second countdown ends", async () => {
     kioskScan.mockResolvedValue([row("a", "Hana Bekele"), row("b", "Abel Bekele")]);
     kioskCheckIn.mockResolvedValue([accepted("a", "Hana Bekele"), accepted("b", "Abel Bekele")]);

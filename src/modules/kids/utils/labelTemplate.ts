@@ -559,11 +559,16 @@ ${LABEL_RULES_CSS}}
  * The labels alone — one .page per child, then the parent's slip — with no
  * document around them. Shared by both mounts so neither can drift.
  */
+/**
+ * `parent` null: the children's labels only, no pickup slip. A family checked
+ * in by scanning their QR pass (20260322443200) collects with that pass; the
+ * pickup-code text is their fallback.
+ */
 export function buildLabelMarkup(
   children: ChildLabelData[],
-  parent: ParentLabelData
+  parent: ParentLabelData | null
 ): string {
-  return [...children.map(buildChildLabel), buildParentLabel(parent)].join("\n");
+  return [...children.map(buildChildLabel), ...(parent ? [buildParentLabel(parent)] : [])].join("\n");
 }
 
 /**

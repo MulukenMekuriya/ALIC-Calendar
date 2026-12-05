@@ -52,6 +52,7 @@ import { kidsStationService, kidsSessionService, printLabels, renderQrSvg } from
 import { StationRoomsPanel } from "../components/StationRoomsPanel";
 import { VisitorFamilyDialog } from "../components/VisitorFamilyDialog";
 import { ReprintLabelDialog } from "../components/ReprintLabelDialog";
+import { passService } from "../services/passService";
 import { ConsentSheet } from "../components/ConsentSheet";
 import type { RoomPreference } from "../services/kidsStationService";
 import { consentService, type ScreenedChild } from "../services/consentService";
@@ -783,7 +784,9 @@ export default function CheckInStationPage() {
      * than the code collects, and the slip still counts every child; and it
      * may be for a family other than the one in this component's state.
      */
-    slip?: { householdName: string; childCount: number }
+    slip?: { householdName: string; childCount: number },
+    /** false: no parent slip, for a batch checked in by a QR pass (20260322443200). */
+    parentSlip = true
   ) => {
     const qr = await renderQrSvg(token);
     const dateLabel = formatSessionDate(session?.session_date);
@@ -806,14 +809,14 @@ export default function CheckInStationPage() {
         // lobby display. Falls back to the masked one if the RPC is older.
         guardianPhone: r.guardian_phone ?? ctx.household?.masked_phone ?? null,
       })),
-      {
+      parentSlip ? {
         householdName: slip?.householdName ?? ctx.household?.household_name ?? "",
         childCount: slip?.childCount ?? rows.length,
         pickupCode: code,
         qrSvg: qr,
         serviceLabel: session?.service_label ?? "",
         sessionDate: dateLabel,
-      }
+      } : null
     );
     setPrintNote(
       result.submitted ? null : "Printer did not respond — write the code on a paper ticket."
@@ -2098,7 +2101,9 @@ export default function CheckInStationPage() {
             // The batch's own household, not this component's state: a reprint
             // can be for a family it never checked in.
             rows[0].household_name,
-            { householdName: rows[0].household_name, childCount: rows.length }
+            { householdName: rows[0].household_name, childCount: rows.length },
+            // A batch checked in by a QR pass reprints without the parent slip.
+            !(await passService.batchCheckedInByPass(rows[0].batch_id).catch(() => false))
           );
         }}
       />
