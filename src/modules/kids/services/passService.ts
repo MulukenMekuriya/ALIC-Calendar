@@ -194,6 +194,11 @@ export const passService = {
   },
 
   // --- The classroom door -------------------------------------------------
+  /** Was this batch checked in by scanning a pass? Then a reprint has no parent slip (20260322443200). */
+  async batchCheckedInByPass(batchId: string): Promise<boolean> {
+    return (await call<boolean | null>("kids_batch_checked_in_by_pass", { _batch_id: batchId })) === true;
+  },
+
   async releasePreview(sessionId: string, token: string): Promise<ReleasePreviewRow[]> {
     return (await call<ReleasePreviewRow[] | null>("release_preview_by_pass", {
       _kids_session_id: sessionId,

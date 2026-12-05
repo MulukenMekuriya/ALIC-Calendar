@@ -2368,6 +2368,7 @@ export type Database = {
       }
       kids_check_in_batches: {
         Row: {
+          checked_in_by_pass_id: string | null
           client_batch_key: string | null
           created_at: string
           created_by_name: string
@@ -2382,6 +2383,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          checked_in_by_pass_id?: string | null
           client_batch_key?: string | null
           created_at?: string
           created_by_name: string
@@ -2395,6 +2397,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          checked_in_by_pass_id?: string | null
           client_batch_key?: string | null
           created_at?: string
           created_by_name?: string
@@ -2421,6 +2424,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "kids_sessions"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "kids_check_in_batches_checked_in_by_pass_id_fkey"
+            columns: ["checked_in_by_pass_id"]
+            isOneToOne: false
+            referencedRelation: "kids_pickup_passes"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "kids_check_in_batches_created_by_station_id_fkey"
@@ -7725,6 +7735,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      kids_batch_checked_in_by_pass: {
+        Args: { _batch_id: string }
+        Returns: boolean
+      }
       kids_batch_is_replayable: {
         Args: { _batch_id: string }
         Returns: boolean
@@ -9188,6 +9202,10 @@ export type Database = {
           version: number
         }[]
       }
+      publish_consent_form_sms_info: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       publish_consent_form_sms_option: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -9572,6 +9590,10 @@ export type Database = {
       }
       sms_can_text: { Args: { _person_id: string }; Returns: boolean }
       sms_can_text_budget: { Args: { _person_id: string }; Returns: boolean }
+      sms_children_info_text: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       sms_clock: {
         Args: { _at: string; _organization_id: string }
         Returns: string

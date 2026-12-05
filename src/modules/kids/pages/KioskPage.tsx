@@ -384,8 +384,16 @@ export default function KioskPage() {
     rows: SlipRow[],
     householdName: string,
     tags: SlipRow[] = rows,
+    /**
+     * false for a family checked in by scanning their QR pass, at check-in and
+     * on a reprint (Mulu, 5 Dec 2026): the pass releases the children and the
+     * pickup-code text is the fallback, so only the children's labels print.
+     */
+    parentSlip = true,
   ) {
     if (rows.length === 0) return;
+    // A pass family's reprint with every tag left out: nothing to print.
+    if (!parentSlip && tags.length === 0) return;
     const serviceLabel = boot?.session_label ?? "";
     const sessionDate = boot ? formatSessionDate(boot.session_date) : "";
     const qr = await renderQrSvg(rows[0].pickup_token);
@@ -403,7 +411,7 @@ export default function KioskPage() {
         guardianName: null,
         guardianPhone: r.guardian_phone ?? null,
       })),
-      {
+      parentSlip ? {
         householdName,
         childCount: rows.length,
         pickupCode: rows[0].pickup_code,
@@ -415,7 +423,7 @@ export default function KioskPage() {
         // at all. The child labels had them the whole time.
         serviceLabel,
         sessionDate,
-      },
+      } : null,
     );
     // `submitted`, not `ok` — there is no `ok`. This read `!result.ok`,
     // which is `!undefined`, which is always true, so every parent who
@@ -469,14 +477,21 @@ export default function KioskPage() {
     setPlaced(rows.map((r) => ({ name: r.child_name, room: r.room_name })));
     setDoneKind("reprint");
     setStep("done");
-    await printSlip(rows, rows[0].household_name, tags);
+    // A batch checked in by a pass reprints without the parent slip. If the
+    // question cannot be answered, print the slip: an extra slip is harmless.
+    const viaPass = await passService.batchCheckedInByPass(rows[0].batch_id).catch(() => false);
+    await printSlip(rows, rows[0].household_name, tags, !viaPass);
   }
 
   /**
    * What every successful check-in does next, by phone number or by pass: the
    * done screen, then the labels. Returns false when every child was refused.
    */
-  async function finishCheckIn(rows: CheckInResultRow[], householdName: string): Promise<boolean> {
+  async function finishCheckIn(
+    rows: CheckInResultRow[],
+    householdName: string,
+    parentSlip = true,
+  ): Promise<boolean> {
     const accepted = rows.filter((r) => !r.refused);
     if (accepted.length === 0) {
       setError(rows[0]?.refusal_message ?? S.noSession);
@@ -489,7 +504,7 @@ export default function KioskPage() {
     // Print only AFTER the database has committed. With Chrome started with
     // --kiosk-printing, window.print() goes straight to the default printer:
     // there is no further step between here and paper.
-    await printSlip(accepted, householdName);
+    await printSlip(accepted, householdName, accepted, parentSlip);
     return true;
   }
 
@@ -549,7 +564,8 @@ export default function KioskPage() {
         clientBatchKey: `kiosk-pass:${boot.kids_session_id}:${ids.slice().sort().join(",")}`,
         allergyConfirmed: c.allergyConfirmed,
       });
-      const ok = await finishCheckIn(result, rows[0]?.household_name ?? "");
+      // Checked in by the QR pass: the children's labels only, no parent slip.
+      const ok = await finishCheckIn(result, rows[0]?.household_name ?? "", false);
       if (!ok) setStep(pass ? "pass" : "idle");
     } catch (err) {
       if (isDbError(err, "pass_not_valid")) {
