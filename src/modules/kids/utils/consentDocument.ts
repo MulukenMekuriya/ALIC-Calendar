@@ -201,8 +201,10 @@ export function unansweredSections(
 }
 
 /**
- * The Children Ministry texts option in section 3 (20260322442500). REQUIRED
- * like the other acknowledgments (it is in required_acknowledgments). Its
+ * The Children Ministry texts option in section 3 (20260322442500). Form
+ * versions published since 20260322443100 no longer carry it (texts are
+ * opt-out; an information line replaces it), so these helpers only matter
+ * for an older version that still does. Where present it was REQUIRED. Its
  * stored words carry a literal "[phone]" that the screen fills with the
  * signer's mobile number; the signing trigger freezes the number into the
  * signature, and saves a typed one (answers.sms_phone) to a record that had

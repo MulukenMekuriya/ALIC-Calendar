@@ -1,11 +1,11 @@
 /**
- * "Text me Children Ministry alerts", recorded by the office (20260322442500).
+ * Children Ministry texts for one adult, as the office sees them.
  *
- * Parents say yes themselves on the Parent / Guardian Consent form (an
- * optional tick in section 3). This card is for consent given on paper or in
- * person: members_admin or kids_admin, with a note saying how
- * (office_set_sms_consent). Volunteers never see it; the database refuses
- * them anyway.
+ * OPT-OUT since 20260322443100 (Mulu, 4 Dec 2026): every active adult with a
+ * mobile number is texted unless they replied STOP or the office turned texts
+ * off here. Turning them back on needs a note saying how they asked
+ * (office_set_sms_consent): members_admin or kids_admin only. Volunteers never
+ * see it; the database refuses them anyway.
  *
  * Beneath the box is church.sms_consent_text as sms_consent_status returns it,
  * never a copy in this file.
@@ -35,7 +35,7 @@ import {
   type SmsConsentStatus,
 } from "../services/smsConsentService";
 
-export const SMS_CHECKBOX_LABEL = "Text me Children Ministry alerts";
+export const SMS_CHECKBOX_LABEL = "Send Children Ministry texts";
 
 function formatDay(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -48,13 +48,15 @@ function formatDay(iso: string | null | undefined): string {
 export function smsStatusLine(s: SmsConsentStatus | null | undefined): string {
   switch (smsConsentState(s)) {
     case "on":
-      return `On since ${formatDay(s?.consent_at)}. Texts go to ${s?.phone ?? "their phone"}.`;
+      return `On. Texts go to ${s?.phone ?? "their phone"}.`;
     case "phone_changed":
       return "Their number changed, so texts are off until they say yes again.";
     case "no_phone":
       return "No mobile number on file.";
     default:
-      return s?.opted_out_at ? `Off. They replied STOP on ${formatDay(s.opted_out_at)}.` : "Off.";
+      return s?.opted_out_at
+        ? `Off. They replied STOP on ${formatDay(s.opted_out_at)}.`
+        : "Off. The office turned texts off.";
   }
 }
 
@@ -147,14 +149,14 @@ export function OfficeSmsConsentCard({ personId }: { personId: string }) {
             {changing && (
               <div className="space-y-1.5">
                 <Label htmlFor={`office-sms-note-${personId}`} className="text-sm">
-                  How did they give consent?
+                  {want ? "How did they ask to be texted again?" : "Why are texts being turned off?"}
                   {noteRequired ? "" : " (optional)"}
                 </Label>
                 <Input
                   id={`office-sms-note-${personId}`}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder={noteRequired ? "Signed the paper form 6 Dec" : "Asked us to stop by phone"}
+                  placeholder={noteRequired ? "Asked at the desk on 6 Dec" : "Asked us to stop by phone"}
                   aria-required={noteRequired}
                 />
                 {want && status?.opted_out_at && (
