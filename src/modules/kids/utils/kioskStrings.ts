@@ -18,7 +18,9 @@ export const kioskStrings = {
   /** The idle screen. */
   welcome: "Welcome",
   welcomeSub: "Tap to check your children in",
-  begin: "Start",
+  begin: "Check in with phone number",
+  /** Under the camera on the welcome screen. */
+  passHint: "Have a pass in My Church? Show it here. No pass? Check in with your phone number.",
 
   /** The keypad. */
   enterPhone: "Your mobile number",
