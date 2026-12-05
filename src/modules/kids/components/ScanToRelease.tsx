@@ -13,7 +13,7 @@
  */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, OctagonX, ScanLine } from "lucide-react";
+import { CheckCircle2, Loader2, OctagonX, ScanLine, SwitchCamera } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -67,17 +67,22 @@ export function releaseOutcome(rows: ReleasePreviewRow[]):
 export function ScanToReleaseButton({
   sessionId,
   className,
+  size = "sm",
+  label = "Scan to release",
 }: {
   sessionId: string | undefined;
   className?: string;
+  /** "lg" is the big primary button at the top of /checkout. */
+  size?: "sm" | "lg";
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   if (!sessionId) return null;
   return (
     <>
-      <Button size="sm" className={cn("shrink-0", className)} onClick={() => setOpen(true)}>
-        <ScanLine className="h-4 w-4" aria-hidden />
-        Scan to release
+      <Button size={size} className={cn("shrink-0", className)} onClick={() => setOpen(true)}>
+        <ScanLine className={size === "lg" ? "h-6 w-6" : "h-4 w-4"} aria-hidden />
+        {label}
       </Button>
       {open && <ScanToReleaseDialog sessionId={sessionId} onClose={() => setOpen(false)} />}
     </>
@@ -89,6 +94,8 @@ export function ScanToReleaseDialog({ sessionId, onClose }: { sessionId: string;
   const [phase, setPhase] = useState<Phase>({ kind: "scanning" });
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // Back camera first: the teacher points the device at the parent's phone.
+  const [facing, setFacing] = useState<"environment" | "user">("environment");
 
   async function scanned(text: string) {
     if (phase.kind !== "scanning") return;
@@ -169,12 +176,23 @@ export function ScanToReleaseDialog({ sessionId, onClose }: { sessionId: string;
         {(phase.kind === "scanning" || phase.kind === "checking") && (
           <div className="relative">
             <QrScannerView
-              facingMode="environment"
+              facingMode={facing}
+              mirror={facing === "user"}
               active={phase.kind === "scanning"}
               onScan={(t) => void scanned(t)}
               hint="Point at the parent's pass"
               className="aspect-square w-full"
             />
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="absolute right-3 top-3 h-11 w-11 rounded-full bg-black/60 text-white hover:bg-black/75"
+              aria-label={facing === "environment" ? "Use the front camera" : "Use the back camera"}
+              onClick={() => setFacing((f) => (f === "environment" ? "user" : "environment"))}
+            >
+              <SwitchCamera className="h-5 w-5" aria-hidden />
+            </Button>
             {phase.kind === "checking" && (
               <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/50 text-white">
                 <Loader2 className="h-10 w-10 animate-spin" aria-label="Checking the pass" />

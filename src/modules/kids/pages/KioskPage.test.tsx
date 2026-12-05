@@ -234,7 +234,7 @@ afterEach(cleanup);
 /** Through the idle screen, the keypad and the search, to the children. */
 const reachChildren = async (user: ReturnType<typeof userEvent.setup>) => {
   render(<KioskPage />);
-  await user.click(await screen.findByRole("button", { name: /start/i }));
+  await user.click(await screen.findByRole("button", { name: "Check in with phone number" }));
   for (const d of "3015550147") {
     await user.click(screen.getByRole("button", { name: d }));
   }
@@ -390,9 +390,9 @@ const LYDIA = "bbbbbbbb-0000-0000-0000-000000000001";
 const NOAH = "bbbbbbbb-0000-0000-0000-000000000002";
 
 describe("the welcome screen's two secondary actions", () => {
-  it("offers a visiting family and a lost slip under Start", async () => {
+  it("offers a visiting family and a lost slip under Check in with phone number", async () => {
     render(<KioskPage />);
-    expect(await screen.findByRole("button", { name: /^start$/i })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Check in with phone number" })).toBeEnabled();
     expect(screen.getByRole("button", { name: /first time here/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /lost your slip/i })).toBeEnabled();
   });
@@ -410,7 +410,7 @@ describe("the welcome screen's two secondary actions", () => {
     });
     render(<KioskPage />);
     await screen.findByText(/check-in is not open/i);
-    expect(screen.getByRole("button", { name: /^start$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Check in with phone number" })).toBeDisabled();
     expect(screen.getByRole("button", { name: /first time here/i })).toBeDisabled();
     expect(screen.getByRole("button", { name: /lost your slip/i })).toBeEnabled();
   });
@@ -442,7 +442,7 @@ describe("the welcome screen's two secondary actions", () => {
     findByPhone.mockResolvedValueOnce([]);
     const user = userEvent.setup();
     render(<KioskPage />);
-    await user.click(await screen.findByRole("button", { name: /^start$/i }));
+    await user.click(await screen.findByRole("button", { name: "Check in with phone number" }));
     for (const d of "3015550147") {
       await user.click(screen.getByRole("button", { name: d }));
     }
@@ -462,7 +462,7 @@ describe("the welcome screen's two secondary actions", () => {
     findByPhone.mockRejectedValueOnce(new Error("too_many_attempts"));
     const user = userEvent.setup();
     render(<KioskPage />);
-    await user.click(await screen.findByRole("button", { name: /^start$/i }));
+    await user.click(await screen.findByRole("button", { name: "Check in with phone number" }));
     for (const d of "3015550147") {
       await user.click(screen.getByRole("button", { name: d }));
     }

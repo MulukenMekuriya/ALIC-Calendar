@@ -33,7 +33,7 @@
  * called over to a kiosk that is otherwise doing its job — so the desk's own
  * VisitorFamilyDialog and ReprintLabelDialog are offered from the welcome
  * screen, unchanged. Same form, same functions, same audit rows; the parent
- * types what a volunteer would have typed for them. They sit under Start as a
+ * types what a volunteer would have typed for them. They sit under "Check in with phone number" as a
  * pair of quieter buttons rather than beside it, so the one thing most
  * families came to do keeps the whole screen's weight, and the exceptions are
  * found by the families who need them without being mistaken for the rule.
@@ -708,7 +708,7 @@ export default function KioskPage() {
               />
               <p className="mt-2 flex items-center justify-center gap-2 text-base text-muted-foreground">
                 <QrCode className="h-4 w-4" aria-hidden />
-                Have a pass in My Church? Show it here. No pass? Tap Start.
+                {S.passHint}
               </p>
               {busy && (
                 <p className="mt-2 text-lg font-medium" role="status">
@@ -726,7 +726,9 @@ export default function KioskPage() {
 
           <Button
             size="lg"
-            className="h-20 px-16 text-2xl"
+            // One line on a portrait tablet: never wraps, and steps down a
+            // size on anything narrower than a small tablet.
+            className="h-20 max-w-full whitespace-nowrap px-6 text-xl sm:px-12 sm:text-2xl"
             disabled={!sessionOpen}
             onClick={() => setStep("phone")}
           >
@@ -740,15 +742,15 @@ export default function KioskPage() {
 
           {/* THE TWO EXCEPTIONS, UNDER THE RULE. The same two dialogs the
               staffed desk keeps in its button row, in a parent's words. They
-              sit below Start rather than beside it, outlined rather than
+              sit below the phone-number button rather than beside it, outlined rather than
               filled and a size down, so the one thing most families came to
               do keeps the whole screen's weight — and far enough below it
-              that a thumb aimed at Start cannot land here. Still 56px tall:
+              that a thumb aimed at that button cannot land here. Still 56px tall:
               these are the families who are already flustered.
 
               "Lost your slip?" is never closed by the session, because a slip
               goes missing at pick-up, which is exactly when the service has
-              already ended. "First time here?" follows Start: registering is
+              already ended. "First time here?" follows it: registering is
               only the first half of checking in. */}
           <div className="mt-12 flex flex-wrap justify-center gap-4">
             <Button
