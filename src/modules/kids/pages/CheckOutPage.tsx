@@ -48,6 +48,7 @@ import { errorMessage, isDbError } from "../services/rpcError";
 import type { KidsSession, PickupMatchRow } from "../types";
 import type { PickupCandidate } from "../utils/checkInMachine";
 import { defaultCollector } from "../utils/pickupDefault";
+import { ScanToReleaseButton } from "../components/ScanToRelease";
 
 export default function CheckOutPage() {
   const { currentOrganization } = useOrganization();
@@ -254,12 +255,26 @@ export default function CheckOutPage() {
           <CardHeader>
             <CardTitle className="text-xl font-bold">Collect a child</CardTitle>
             <CardDescription>
-              Scan the parent's slip, or type the code from it.
+              Scan the parent's pass from My Church, or type the pickup code from their slip.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            {/* Scan to release (20260322443000): the same scanner, checks and
+                release as the teacher's Still here screen. The pickup code
+                below stays as the fallback. */}
+            <ScanToReleaseButton
+              sessionId={session.id}
+              size="lg"
+              label="Scan parent's pass"
+              className="h-16 w-full text-lg font-bold"
+            />
+            <div className="flex items-center gap-3 pt-2 text-sm text-muted-foreground" aria-hidden>
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
             <Label htmlFor="pickup-code" className="text-base font-bold text-foreground">
-              Pickup code
+              Or type the pickup code
             </Label>
             <Input
               id="pickup-code"
