@@ -109,6 +109,27 @@ export const personService = {
     return { people, households };
   },
 
+  /**
+   * Everyone whose phone contains these digits (church.people.phone_digits),
+   * with their household, for "Who needs a visit" (Pastor Dave, Dec 2026).
+   */
+  async byPhone(organizationId: string, digits: string): Promise<{ id: string; household_id: string | null }[]> {
+    const d = digits.replace(/\D/g, "");
+    if (d.length < 4) return [];
+    const { data, error } = await church()
+      .from("people")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("is_active", true)
+      .is("merged_into_person_id", null)
+      .ilike("phone_digits", `%${d}%`)
+      .limit(200);
+    if (error) throw error;
+    const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+    const links = await householdsOf(ids);
+    return ids.map((id) => ({ id, household_id: links.get(id)?.household_id ?? null }));
+  },
+
   /** Attach each household's current members. */
   async withMembers(
     households: { id: string; name: string; city: string | null; postal_code: string | null }[],

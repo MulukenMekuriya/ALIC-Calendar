@@ -82,6 +82,14 @@ export interface RegisterMemberInput {
   children?: PersonPayload[];
   emergencyContacts?: EmergencyContactPayload[];
   serviceInterestMinistryIds?: string[];
+  /**
+   * From My Ministry > Visitation (20260322443600): the team or a pastor
+   * registering a family they visited. The database records the person and a
+   * new spouse as Members and checks both against the directory first.
+   */
+  careTeam?: boolean;
+  /** The team saw the duplicate warning and said "It's someone else". */
+  confirmedNew?: boolean;
 }
 
 export interface RegisterMemberResult {
@@ -103,6 +111,8 @@ export function useRegisterMember() {
         _children: (input.children ?? []) as never,
         _emergency_contacts: (input.emergencyContacts ?? []) as never,
         _service_interest_ministry_ids: input.serviceInterestMinistryIds ?? null,
+        // Sent only from Visitation, so the office's call is exactly as before.
+        ...(input.careTeam ? { _care_team: true, _confirmed_new: !!input.confirmedNew } : {}),
       });
       if (error) throw error;
       const rows = (data ?? []) as unknown as RegisterMemberResult[];
@@ -115,6 +125,38 @@ export function useRegisterMember() {
       queryClient.invalidateQueries({ queryKey: servingKeys.all });
     },
   });
+}
+
+/**
+ * Visitation only (20260322443600): the database refused because the person,
+ * or the new spouse, looks like someone already in the directory.
+ *
+ *   RAISE EXCEPTION 'possible_duplicate' | 'possible_duplicate_spouse'
+ *     USING DETAIL = <matching person_id>, HINT = <why it matched>;
+ */
+export function duplicateFromError(
+  error: unknown,
+): { who: "person" | "spouse"; personId: string; reason: string } | null {
+  if (!error || typeof error !== "object") return null;
+  const e = error as { message?: unknown; details?: unknown; hint?: unknown };
+  const message = typeof e.message === "string" ? e.message : "";
+  if (!message.includes("possible_duplicate")) return null;
+  const personId = typeof e.details === "string" ? e.details.trim() : "";
+  if (!personId) return null;
+  const reason = typeof e.hint === "string" && e.hint.trim() ? e.hint.trim() : "Looks like the same person";
+  return { who: message.includes("possible_duplicate_spouse") ? "spouse" : "person", personId, reason };
+}
+
+/** "Abebe Kebede", for the duplicate warning. Null if it cannot be read. */
+export async function personName(personId: string): Promise<string | null> {
+  const { data, error } = await church()
+    .from("people")
+    .select("first_name, last_name, preferred_name")
+    .eq("id", personId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const first = data.preferred_name?.trim() || data.first_name;
+  return `${first} ${data.last_name}`.trim();
 }
 
 /**

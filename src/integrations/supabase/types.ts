@@ -3185,6 +3185,7 @@ export type Database = {
         Row: {
           body: string
           came_within_days: number | null
+          channel: string
           created_at: string
           emails: number
           families: number
@@ -3193,12 +3194,17 @@ export type Database = {
           organization_id: string
           sent_by: string | null
           sent_by_name: string | null
+          sms_body: string | null
           subject: string
+          texts: number
+          to_households: string[] | null
+          to_people: string[] | null
         }
         ComputedFields: never
         Insert: {
           body: string
           came_within_days?: number | null
+          channel?: string
           created_at?: string
           emails?: number
           families?: number
@@ -3207,11 +3213,16 @@ export type Database = {
           organization_id: string
           sent_by?: string | null
           sent_by_name?: string | null
+          sms_body?: string | null
           subject: string
+          texts?: number
+          to_households?: string[] | null
+          to_people?: string[] | null
         }
         Update: {
           body?: string
           came_within_days?: number | null
+          channel?: string
           created_at?: string
           emails?: number
           families?: number
@@ -3220,7 +3231,11 @@ export type Database = {
           organization_id?: string
           sent_by?: string | null
           sent_by_name?: string | null
+          sms_body?: string | null
           subject?: string
+          texts?: number
+          to_households?: string[] | null
+          to_people?: string[] | null
         }
         Relationships: []
       }
@@ -8126,12 +8141,64 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      kids_message_check_selection: {
+        Args: {
+          _came_within_days: number
+          _channel: string
+          _family: string
+          _household_ids: string[]
+          _person_ids: string[]
+        }
+        Returns: undefined
+      }
       kids_message_children: {
         Args: { _came_within_days: number; _organization_id: string }
         Returns: {
           child_person_id: string
           family: string
           household_id: string
+        }[]
+      }
+      kids_message_find: {
+        Args: { _organization_id: string; _query: string }
+        Returns: {
+          can_text: boolean
+          children: string
+          has_email: boolean
+          household_id: string
+          household_name: string
+          id: string
+          kind: string
+          name: string
+          opted_out: boolean
+          phone_last4: string
+        }[]
+      }
+      kids_message_preview: {
+        Args: {
+          _came_within_days: number
+          _channel: string
+          _family: string
+          _household_ids?: string[]
+          _organization_id: string
+          _person_ids?: string[]
+        }
+        Returns: {
+          emails: number
+          families: number
+          no_way: number
+          opted_out: number
+          texts: number
+        }[]
+      }
+      kids_message_reach: {
+        Args: { _came_within_days: number; _organization_id: string }
+        Returns: {
+          emails: number
+          families: number
+          family: string
+          opted_out: number
+          texts: number
         }[]
       }
       kids_message_recipients: {
@@ -8145,6 +8212,47 @@ export type Database = {
           household_id: string
           name: string
           person_id: string
+        }[]
+      }
+      kids_message_sms_body: { Args: { _text: string }; Returns: string }
+      kids_message_targets: {
+        Args: {
+          _came_within_days: number
+          _family: string
+          _household_ids: string[]
+          _organization_id: string
+          _person_ids: string[]
+        }
+        Returns: {
+          can_email: boolean
+          can_text: boolean
+          email: string
+          has_mobile: boolean
+          household_id: string
+          name: string
+          person_id: string
+          phone: string
+        }[]
+      }
+      kids_messages_log: {
+        Args: { _limit?: number; _organization_id: string }
+        Returns: {
+          body: string
+          came_within_days: number
+          channel: string
+          created_at: string
+          delivered: number
+          emails: number
+          failed: number
+          families: number
+          family: string
+          id: string
+          pending: number
+          sent_by_name: string
+          sms_body: string
+          subject: string
+          texts: number
+          to_names: string
         }[]
       }
       kids_ministry_fit: {
@@ -8532,6 +8640,25 @@ export type Database = {
       kids_send_incident_to_parent: {
         Args: { _incident_id: string; _source?: string }
         Returns: number
+      }
+      kids_send_message: {
+        Args: {
+          _body: string
+          _came_within_days: number
+          _channel: string
+          _family: string
+          _household_ids: string[]
+          _organization_id: string
+          _person_ids: string[]
+          _sms_text: string
+          _subject: string
+        }
+        Returns: {
+          emails: number
+          families: number
+          message_id: string
+          texts: number
+        }[]
       }
       kids_sensitive_access_report: {
         Args: {
@@ -9285,7 +9412,9 @@ export type Database = {
       }
       register_member_family: {
         Args: {
+          _care_team?: boolean
           _children?: Json
+          _confirmed_new?: boolean
           _emergency_contacts?: Json
           _household?: Json
           _organization_id: string

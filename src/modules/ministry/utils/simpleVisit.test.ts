@@ -224,3 +224,50 @@ describe("the duplicate, as a sentence", () => {
     expect(alreadyGoingSentence([open({ status: "visited" }), open({ status: "cancelled" })])).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Search by phone (Pastor Dave, Dec 2026)
+// ---------------------------------------------------------------------------
+
+import { matchesNeedsVisit, matchesPhoneHits, phoneQuery, type NeedsVisitEntry } from "./simpleVisit";
+
+describe("phoneQuery", () => {
+  it("four or more digits is a phone search, whatever the punctuation", () => {
+    expect(phoneQuery("(301) 555-0199")).toBe("3015550199");
+    expect(phoneQuery("301-5")).toBe("3015");
+    expect(phoneQuery("0199")).toBe("0199");
+  });
+  it("a name, or too few digits, is not", () => {
+    expect(phoneQuery("Abebe")).toBeNull();
+    expect(phoneQuery("301")).toBeNull();
+    expect(phoneQuery("")).toBeNull();
+  });
+});
+
+describe("matchesPhoneHits", () => {
+  const alone: NeedsVisitEntry = {
+    key: "p-1", kind: "person", id: "p1", label: "Abebe Kebede", names: [],
+    householdId: null, memberIds: [], city: null, lastVisitedOn: null,
+  };
+  const family: NeedsVisitEntry = {
+    key: "h-1", kind: "household", id: "h1", label: "Tesfaye family", names: ["Selam", "Dawit"],
+    householdId: "h1", memberIds: ["p2", "p3", "kid"], city: null, lastVisitedOn: null,
+  };
+
+  it("finds a person on their own by their id", () => {
+    expect(matchesPhoneHits(alone, [{ id: "p1", household_id: null }])).toBe(true);
+    expect(matchesPhoneHits(alone, [{ id: "p2", household_id: "h1" }])).toBe(false);
+  });
+  it("finds a household by any member's phone, or the member's household", () => {
+    expect(matchesPhoneHits(family, [{ id: "p3", household_id: null }])).toBe(true);
+    expect(matchesPhoneHits(family, [{ id: "someone", household_id: "h1" }])).toBe(true);
+    expect(matchesPhoneHits(family, [{ id: "p1", household_id: null }])).toBe(false);
+  });
+  it("no hits, no match", () => {
+    expect(matchesPhoneHits(family, [])).toBe(false);
+  });
+  it("a name search still works by first name alone (no last name needed)", () => {
+    expect(matchesNeedsVisit(family, "selam")).toBe(true);
+    expect(matchesNeedsVisit(alone, "abebe")).toBe(true);
+  });
+});
