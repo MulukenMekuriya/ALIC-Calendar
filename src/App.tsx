@@ -61,7 +61,7 @@ import {
 import { GivingDashboard, GivingImportPage } from "@/modules/giving";
 import { WorkflowsPage } from "@/modules/workflows";
 import { MyChurchPage } from "@/modules/portal";
-import { MyMinistryPage } from "@/modules/ministry";
+import { AddFamilyPage, MyMinistryPage } from "@/modules/ministry";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -592,6 +592,17 @@ const App = () => (
                   element={
                     <ProtectedRoute>
                       <MyMinistryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Visitation: the full registration form, for a member the
+                    team visited who is not in the directory. AddFamilyPage
+                    checks the workspace; the database decides the write. */}
+                <Route
+                  path="/my-ministry/:ministryId/add-family"
+                  element={
+                    <ProtectedRoute>
+                      <AddFamilyPage />
                     </ProtectedRoute>
                   }
                 />

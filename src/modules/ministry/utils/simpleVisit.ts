@@ -193,6 +193,32 @@ export function matchesNeedsVisit(e: NeedsVisitEntry, search: string): boolean {
   return q.split(/\s+/).every((t) => hay.includes(t));
 }
 
+/**
+ * Search by phone (Pastor Dave, Dec 2026: "we've visited members whose last
+ * names we don't have"). Four or more digits in the box means a phone search:
+ * the digits, else null. "(301) 555" and "301-555" both give "301555".
+ */
+export function phoneQuery(search: string): string | null {
+  const digits = search.replace(/\D/g, "");
+  return digits.length >= 4 ? digits : null;
+}
+
+/**
+ * The people a phone search found in the directory (church.people.phone_digits,
+ * through personService.search), as the list entries to show: a person on
+ * their own, or the household they belong to.
+ */
+export function matchesPhoneHits(
+  e: NeedsVisitEntry,
+  hits: readonly { id: string; household_id?: string | null }[],
+): boolean {
+  return hits.some((h) =>
+    e.kind === "person"
+      ? h.id === e.id
+      : (!!h.household_id && h.household_id === e.householdId) || e.memberIds.includes(h.id),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // The duplicate warning, as a sentence.
 // ---------------------------------------------------------------------------

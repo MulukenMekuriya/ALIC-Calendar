@@ -7,7 +7,7 @@
  * failure cannot leave half a family behind.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/shared/components/layout/DashboardLayout";
 import {
@@ -50,6 +50,8 @@ import { useMembers } from "../hooks/useMembers";
 import {
   useRegisterMember,
   registrationErrorMessage,
+  duplicateFromError,
+  personName,
   type PersonPayload,
   type EmergencyContactPayload,
 } from "../hooks/useRegisterMember";
@@ -94,10 +96,29 @@ interface MemberRegistrationPageProps {
    * Church rather than to a directory they cannot read.
    */
   selfService?: boolean;
+  /**
+   * The Visitation team (or a pastor) adding a family they visited, from My
+   * Ministry (Pastor Dave, Dec 2026). The same full form, with these
+   * differences: the caller's Visitation workspace is the permission (checked
+   * by AddFamilyPage, decided by church.can_care_edit), everyone is recorded
+   * as a Member so the status field is not offered, the directory is checked
+   * for the person and a new spouse first ("Use this person" / "It's someone
+   * else"), and both exits lead back to the Visitation workspace.
+   */
+  visitation?: { ministryId: string };
+}
+
+/** A likely duplicate the database found (church.find_duplicate_person). */
+interface DuplicateFound {
+  who: "person" | "spouse";
+  name: string | null;
+  personId: string;
+  reason: string;
 }
 
 export default function MemberRegistrationPage({
   selfService = false,
+  visitation,
 }: MemberRegistrationPageProps = {}) {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -109,8 +130,18 @@ export default function MemberRegistrationPage({
   // A member registering themselves holds no grant at all — that is the whole
   // point of them being here. church.registering_themselves is what actually
   // decides whether the write is allowed, and it is narrower than this.
-  const canRegister = selfService || isAdmin || can("members.write");
-  const exitTo = selfService ? "/my" : "/members";
+  const canRegister = selfService || !!visitation || isAdmin || can("members.write");
+  const exitTo = selfService
+    ? "/my"
+    : visitation
+      ? `/my-ministry/${visitation.ministryId}`
+      : "/members";
+  const [duplicate, setDuplicate] = useState<DuplicateFound | null>(null);
+  const duplicateRef = useRef<HTMLDivElement>(null);
+  // The warning sits at the top of a long form; bring it into view once.
+  useEffect(() => {
+    if (duplicate) duplicateRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [duplicate]);
 
   const { data: statuses } = useMembershipStatuses(orgId);
   const { data: ministries } = useMinistries(orgId);
@@ -193,9 +224,14 @@ export default function MemberRegistrationPage({
   const toggleInterest = (id: string) =>
     setInterests((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    void save(false);
+  };
+
+  const save = async (confirmedNew: boolean) => {
     if (!orgId) return;
+    setDuplicate(null);
 
     if (!person.first_name.trim() || !person.last_name.trim()) {
       toast({
@@ -263,10 +299,12 @@ export default function MemberRegistrationPage({
           : [],
         emergencyContacts: contacts.filter((c) => c.name.trim() && c.phone.trim()),
         serviceInterestMinistryIds: interests,
+        careTeam: !!visitation,
+        confirmedNew,
       });
 
       toast({
-        title: selfService ? "You are registered" : "Member registered",
+        title: selfService ? "You are registered" : visitation ? "Family added" : "Member registered",
         description: selfService
           ? result.out_child_count > 0
             ? "Your family is on the church's records. The children's team can check them in on Sunday."
@@ -277,6 +315,14 @@ export default function MemberRegistrationPage({
       });
       navigate(exitTo);
     } catch (error) {
+      // Visitation only: the database found someone who looks the same. Say
+      // who, and let the team decide, as My Ministry's other "add" does.
+      const dup = visitation ? duplicateFromError(error) : null;
+      if (dup) {
+        const name = await personName(dup.personId).catch(() => null);
+        setDuplicate({ who: dup.who, name, personId: dup.personId, reason: dup.reason });
+        return;
+      }
       toast({
         title: "Could not register",
         description: registrationErrorMessage(error),
@@ -312,19 +358,67 @@ export default function MemberRegistrationPage({
             size="icon"
             className="-ml-2 shrink-0"
             onClick={() => navigate(exitTo)}
-            aria-label={selfService ? "Back to My Church" : "Back to members"}
+            aria-label={selfService ? "Back to My Church" : visitation ? "Back to Visitation" : "Back to members"}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-0 pt-1.5">
             {selfService && <h1 className="page-title">Tell us about you</h1>}
-            <p className={selfService ? "page-sub mt-1" : "page-sub"}>
+            {visitation && <h1 className="page-title">Add a member and their family</h1>}
+            <p className={selfService || visitation ? "page-sub mt-1" : "page-sub"}>
               {selfService
                 ? "Your household and family, in one go. Only the first and last name are required — everything else can be filled in later by the church office."
-                : "Register a member. The whole family is saved together — if anything fails, nothing is created."}
+                : visitation
+                  ? "For a member you visited who is not in the directory yet. Search “Who needs a visit” by name or phone first. Everyone added here is recorded as a Member, with their spouse and children. Only the first and last name are required."
+                  : "Register a member. The whole family is saved together — if anything fails, nothing is created."}
             </p>
           </div>
         </div>
+
+        {duplicate && (
+          <div
+            ref={duplicateRef}
+            role="alert"
+            className="space-y-3 rounded-xl border border-warn/40 bg-warn-bg p-4"
+          >
+            <p className="text-sm text-foreground">
+              <strong>{duplicate.name ?? "Someone like this"}</strong> is already in the directory
+              {" "}({duplicate.reason}).{" "}
+              {duplicate.who === "spouse"
+                ? "Is that the spouse you entered? If so, press “Pick them as the spouse” so they are not added twice."
+                : "Is that the same person? If so, they are already on “Who needs a visit”: go back and search for them."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {duplicate.who === "person" ? (
+                <Button type="button" size="sm" onClick={() => navigate(exitTo)}>
+                  It&rsquo;s the same person: go back
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setSpouseMode("link");
+                    setSpouseSearch(`${spouse.first_name} ${spouse.last_name}`.trim());
+                    setDuplicate(null);
+                  }}
+                >
+                  Pick them as the spouse
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={saving}
+                onClick={() => void save(true)}
+              >
+                {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                It&rsquo;s someone else: add them
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           {/* Jump to a section; the form itself is one long page. */}
@@ -448,16 +542,22 @@ export default function MemberRegistrationPage({
                 two fields the database would overwrite anyway. */}
             {!selfService && (
               <>
+                {/* Visitation: everyone they add is a Member (the database
+                    sets it), so the status is shown, not chosen. */}
                 <Field label="Membership status">
-                  <PickOne
-                    value={person.membership_status_id}
-                    onChange={(v) => setP({ membership_status_id: v })}
-                    options={(statuses ?? []).map((s) => ({
-                      value: s.id,
-                      label: s.display_name,
-                    }))}
-                    placeholder="Not set"
-                  />
+                  {visitation ? (
+                    <Input value="Member" readOnly disabled aria-readonly />
+                  ) : (
+                    <PickOne
+                      value={person.membership_status_id}
+                      onChange={(v) => setP({ membership_status_id: v })}
+                      options={(statuses ?? []).map((s) => ({
+                        value: s.id,
+                        label: s.display_name,
+                      }))}
+                      placeholder="Not set"
+                    />
+                  )}
                 </Field>
                 <Field label="Member since">
                   <Input
@@ -989,7 +1089,7 @@ export default function MemberRegistrationPage({
           </Button>
           <Button type="submit" disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-            {saving ? "Registering…" : "Register member"}
+            {saving ? "Registering…" : visitation ? "Add member and family" : "Register member"}
           </Button>
         </div>
       </form>
